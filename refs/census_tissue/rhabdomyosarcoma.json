@@ -1,0 +1,16 @@
+{
+  "context": "rhabdomyosarcoma",
+  "tissues": [
+    "musculature"
+  ],
+  "tissue_details": [
+    {
+      "tissue": "musculature",
+      "classification": "origin",
+      "reason": "Rhabdomyosarcoma is a malignant tumor of skeletal muscle origin, arising from primitive mesenchymal cells committed to the myogenic (skeletal muscle) lineage."
+    }
+  ],
+  "rationale": "Rhabdomyosarcoma originates from primitive mesenchymal progenitor cells that are committed to skeletal muscle differentiation; the primary tissue of origin is skeletal musculature. While it can arise in sites lacking mature muscle (e.g., bladder, orbit), the cell of origin is always myogenic. No other vocabulary term more precisely captures this lineage without being a superset or anatomically unrelated site.",
+  "census_version": "2024-07-01",
+  "generated_at": "2026-07-23T22:29:40.854258+00:00"
+}

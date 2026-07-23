@@ -51,18 +51,40 @@ census_retry = _tenacity_retry(
 # land, which would silently change results between runs. Centralized in
 # src.config (env-configurable).
 CENSUS_VERSION = config.census_version
-CENSUS_TISSUE = config.census_tissue
 CENSUS_MIN_CELLS = config.census_min_cells
 CACHE_DIR = Path(config.census_cache_dir)
 ENABLE_CELLXGENE = config.enable_cellxgene
 
 CENSUS_ORGANISM = "Homo sapiens"
+DEFAULT_TISSUE = "lung"
 
 
-def _cache_path(gene: str, tissue: str) -> Path:
-    """Per-(gene, tissue) cache file. min_cells is applied after load, not here,
+def _parse_tissues(value) -> list[str]:
+    """Normalize a tissue spec (comma-separated string or list) to a tissue list.
+
+    ``config.census_tissue`` holds a comma-separated string (one or more
+    ``tissue_general`` values, set by ``src.census_tissue`` auto-derivation or a
+    manual ``CENSUS_TISSUE`` override). Empty → ``["lung"]``.
+    """
+    items = value if isinstance(value, (list, tuple)) else str(value or "").split(",")
+    tissues = [str(t).strip() for t in items if str(t).strip()]
+    return tissues or [DEFAULT_TISSUE]
+
+
+def _tissue_key(tissues: list[str]) -> str:
+    """Stable, order-independent cache-filename key for a tissue set.
+
+    Sorted + spaces→hyphens + ``+``-joined, so ``["adrenal gland", "central
+    nervous system"]`` → ``adrenal-gland+central-nervous-system`` and a single
+    ``["lung"]`` stays ``lung`` (backward-compatible with old single-tissue caches).
+    """
+    return "+".join(sorted(t.replace(" ", "-") for t in tissues))
+
+
+def _cache_path(gene: str, tissue_key: str) -> Path:
+    """Per-(gene, tissue-set) cache file. min_cells is applied after load, not here,
     so changing CENSUS_MIN_CELLS reuses one cache file rather than refetching."""
-    return CACHE_DIR / f"{gene}_{tissue}.json"
+    return CACHE_DIR / f"{gene}_{tissue_key}.json"
 
 
 def _load_cache(gene: str, tissue: str) -> dict | None:
@@ -88,8 +110,12 @@ def _write_cache(gene: str, tissue: str, stats: dict) -> None:
     tmp.rename(path)  # atomic: a partial write never looks complete
 
 
-def _get_anndata(census, gene: str, tissue: str):
-    """Slice the census to one gene in one tissue (primary cells only).
+def _get_anndata(census, gene: str, tissues: list[str]):
+    """Slice the census to one gene across one or more tissues (primary cells only).
+
+    Uses ``tissue_general in [...]`` so a disease spanning multiple tissues pools
+    all their cells; per-cell-type means stay correct because cell_type is
+    orthogonal to tissue (same cell type across tissues just gets more cells).
 
     get_anndata's column-selection kwarg was renamed across cellxgene_census
     releases (``column_names`` dict → ``obs_column_names``/``var_column_names``),
@@ -97,6 +123,7 @@ def _get_anndata(census, gene: str, tissue: str):
     """
     import cellxgene_census
 
+    tissue_list = ", ".join(f"'{t}'" for t in tissues)
     common = dict(
         organism=CENSUS_ORGANISM,
         measurement_name="RNA",
@@ -105,7 +132,7 @@ def _get_anndata(census, gene: str, tissue: str):
         # is_primary_data == True drops cells duplicated across datasets, so a
         # cell is never counted twice in the per-cell-type mean.
         obs_value_filter=(
-            f"tissue_general == '{tissue}' and is_primary_data == True"
+            f"tissue_general in [{tissue_list}] and is_primary_data == True"
         ),
     )
     try:
@@ -124,13 +151,13 @@ def _get_anndata(census, gene: str, tissue: str):
 
 
 @census_retry
-def _query_census(gene: str, tissue: str) -> dict:
+def _query_census(gene: str, tissues: list[str]) -> dict:
     """Blocking census query → ``{cell_type: {"mean": float, "n_cells": int}}``.
 
-    Computes the per-cell-type mean of raw counts and the cell count, unfiltered
-    (the caller applies min_cells). Returns an empty dict if the gene/tissue
-    combination has no cells. Runs in a worker thread — never call directly from
-    the event loop.
+    Computes the per-cell-type mean of raw counts and the cell count across the
+    given tissue set, unfiltered (the caller applies min_cells). Returns an empty
+    dict if the gene/tissues combination has no cells. Runs in a worker thread —
+    never call directly from the event loop.
     """
     import cellxgene_census  # noqa: F401 — defer import; presence checked here
 
@@ -138,13 +165,13 @@ def _query_census(gene: str, tissue: str) -> dict:
         "CellxGene: querying census %s for %s in tissue_general=%s",
         CENSUS_VERSION,
         gene,
-        tissue,
+        tissues,
     )
     with cellxgene_census.open_soma(census_version=CENSUS_VERSION) as census:
-        adata = _get_anndata(census, gene, tissue)
+        adata = _get_anndata(census, gene, tissues)
 
     if adata.n_obs == 0 or adata.n_vars == 0:
-        log.warning("CellxGene: no cells for %s in %s", gene, tissue)
+        log.warning("CellxGene: no cells for %s in %s", gene, tissues)
         return {}
 
     # adata.X is cells × 1 (single gene); densify the column and group by type.
@@ -166,7 +193,7 @@ def _query_census(gene: str, tissue: str) -> dict:
     log.info(
         "CellxGene: %s/%s → %d cell types, %d cells total",
         gene,
-        tissue,
+        tissues,
         len(stats),
         int(adata.n_obs),
     )
@@ -175,17 +202,23 @@ def _query_census(gene: str, tissue: str) -> dict:
 
 async def fetch_cellxgene(
     gene: str,
-    tissue: str | None = None,
+    tissue: str | list[str] | None = None,
     min_cells: int | None = None,
 ) -> dict[str, float]:
-    """Mean per-cell-type expression for a gene in a tissue, from CellxGene Census.
+    """Mean per-cell-type expression for a gene across a tissue set, from Census.
+
+    The tissue set comes from ``config.census_tissue`` (resolved at call time so it
+    reflects the ``src.census_tissue`` auto-derivation done at startup) unless an
+    explicit ``tissue`` is passed. A comma-separated string or list yields a
+    ``tissue_general in [...]`` query pooling all their cells.
 
     Returns ``{cell_type: mean_expr}`` (raw-count mean), restricted to cell types
     with at least ``min_cells`` cells and sorted by descending mean expression.
-    Results are cached to ``CENSUS_CACHE_DIR/{gene}_{tissue}.json``. Returns ``{}``
-    if the fetcher is disabled (ENABLE_CELLXGENE) or the gene/tissue has no data.
+    Results are cached to ``CENSUS_CACHE_DIR/{gene}_{tissue_key}.json``. Returns
+    ``{}`` if the fetcher is disabled (ENABLE_CELLXGENE) or there is no data.
     """
-    tissue = tissue or CENSUS_TISSUE
+    tissues = _parse_tissues(tissue if tissue is not None else config.census_tissue)
+    tissue_key = _tissue_key(tissues)
     min_cells = CENSUS_MIN_CELLS if min_cells is None else min_cells
     gene = gene.upper()  # census feature_name uses HGNC symbols
 
@@ -193,10 +226,10 @@ async def fetch_cellxgene(
         log.info("CellxGene disabled (ENABLE_CELLXGENE); skipping %s", gene)
         return {}
 
-    stats = _load_cache(gene, tissue)
+    stats = _load_cache(gene, tissue_key)
     if stats is None:
-        stats = await asyncio.to_thread(_query_census, gene, tissue)
-        _write_cache(gene, tissue, stats)
+        stats = await asyncio.to_thread(_query_census, gene, tissues)
+        _write_cache(gene, tissue_key, stats)
 
     filtered = {
         cell_type: s["mean"]

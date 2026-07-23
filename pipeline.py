@@ -38,6 +38,7 @@ from src.utils import (
     disease_terms_cache_path,
 )
 from src.disease_terms import ensure_disease_terms
+from src.census_tissue import ensure_census_tissue
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
@@ -809,6 +810,11 @@ async def main() -> None:
     # then synchronous cache hits.
     await ensure_disease_terms(config.disease_context)
     log.info("Disease query terms: %s", load_disease_context()["pubmed_query_terms"])
+    # Auto-derive the CellxGene tissue set from the same context (vocab + LLM,
+    # cached), unless CENSUS_TISSUE is set manually. Sets config.census_tissue so
+    # the fetcher and the final cache key both track the resolved set.
+    await ensure_census_tissue(config.disease_context)
+    log.info("Census tissue(s): %s", config.census_tissue)
 
     genes = load_gene_list("inputs/target_genes.txt")
     log.info("Processing %d genes", len(genes))

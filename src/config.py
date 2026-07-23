@@ -109,12 +109,32 @@ class PipelineConfig:
         default_factory=lambda: os.getenv("ENABLE_CELLXGENE", "true").lower() == "true")
     census_version: str = field(
         default_factory=lambda: os.getenv("CENSUS_VERSION", "2024-07-01"))
-    census_tissue: str = field(
-        default_factory=lambda: os.getenv("CENSUS_TISSUE", "lung"))
     census_min_cells: int = field(
         default_factory=lambda: int(os.getenv("CENSUS_MIN_CELLS", "50")))
     census_cache_dir: str = field(
         default_factory=lambda: os.getenv("CENSUS_CACHE_DIR", "refs/census_cache/"))
+    # Auto-derived Census tissue set. When enabled (and CENSUS_TISSUE is not set
+    # manually), the pipeline picks the most relevant `tissue_general` terms for
+    # DISEASE_CONTEXT once at startup — the live Census vocabulary constrains a
+    # ranked LLM choice — and caches them under census_tissue_cache_dir. Many
+    # diseases span >1 tissue (neuroblastoma: adrenal gland + central nervous
+    # system), so this is a ranked list; the fetcher queries `tissue_general in
+    # [...]`. The resolved set is written back onto census_tissue (comma-joined) so
+    # the final cache key tracks it. See src/census_tissue.py.
+    # NOTE: census_tissue holds a comma-separated string (one or more tissues).
+    census_tissue: str = field(
+        default_factory=lambda: os.getenv("CENSUS_TISSUE", "lung"))
+    auto_census_tissue: bool = field(
+        default_factory=lambda: os.getenv("AUTO_CENSUS_TISSUE", "true").lower() == "true")
+    refresh_census_tissue: bool = field(
+        default_factory=lambda: os.getenv("REFRESH_CENSUS_TISSUE", "false").lower() == "true")
+    census_tissue_model: str = field(
+        default_factory=lambda: os.getenv("CENSUS_TISSUE_MODEL", "claude-sonnet-4-6"))
+    census_tissue_cache_dir: str = field(
+        default_factory=lambda: os.getenv("CENSUS_TISSUE_CACHE_DIR", "refs/census_tissue/"))
+    # Cap on the number of tissues in the auto-derived ranked set.
+    census_tissue_max: int = field(
+        default_factory=lambda: int(os.getenv("CENSUS_TISSUE_MAX", "3")))
 
     # Scoring weights (must sum to 1.0)
     weight_betweenness: float = field(

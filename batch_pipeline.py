@@ -26,6 +26,7 @@ from src.utils import (
     load_disease_context,
 )
 from src.disease_terms import ensure_disease_terms
+from src.census_tissue import ensure_census_tissue
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
@@ -96,8 +97,10 @@ def main() -> None:
     # Auto-derive disease terms from DISEASE_CONTEXT (MeSH + LLM, cached) before
     # resolving the context, unless DISEASE_TERMS is set manually. One-time.
     asyncio.run(ensure_disease_terms(config.disease_context))
+    asyncio.run(ensure_census_tissue(config.disease_context))
     disease_context = load_disease_context()
     log.info("Running in disease context: %s", disease_context["context"])
+    log.info("Census tissue(s): %s", config.census_tissue)
     log.info("Batch processing %d genes", len(genes))
 
     # 1. Fetch all source text synchronously.

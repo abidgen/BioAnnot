@@ -1,0 +1,16 @@
+{
+  "context": "neuroblastoma",
+  "tissues": [
+    "adrenal gland"
+  ],
+  "tissue_details": [
+    {
+      "tissue": "adrenal gland",
+      "classification": "origin",
+      "reason": "Neuroblastoma most commonly arises in the adrenal medulla, which is composed of chromaffin cells derived from neural crest cells."
+    }
+  ],
+  "rationale": "Neuroblastoma is a pediatric cancer of the sympathoadrenal lineage, arising from neural crest-derived sympathoadrenal progenitor cells. The primary and most common site of origin is the adrenal medulla. It can also arise in extra-adrenal sympathetic ganglia, but the only allowed vocabulary term that precisely captures the disease's tissue of origin without being a superset is 'adrenal gland'. Terms like 'central nervous system' or 'spinal cord' do not represent the sympathetic/peripheral neural crest lineage that gives rise to neuroblastoma.",
+  "census_version": "2024-07-01",
+  "generated_at": "2026-07-23T22:29:31.717877+00:00"
+}
