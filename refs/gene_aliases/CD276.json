@@ -1,0 +1,50 @@
+{
+  "gene": "CD276",
+  "aliases": [
+    "B7-H3",
+    "B7H3",
+    "4Ig-B7-H3"
+  ],
+  "alias_tiers": {
+    "B7-H3": {
+      "tier": 1,
+      "count": 286
+    },
+    "B7H3": {
+      "tier": 1,
+      "count": 282
+    },
+    "4Ig-B7-H3": {
+      "tier": 1,
+      "count": 4
+    }
+  },
+  "provenance": {
+    "ncbi": [
+      "4Ig-B7-H3",
+      "B7-H3",
+      "B7H3",
+      "B7RP-2"
+    ],
+    "description": "CD276 molecule",
+    "llm": [
+      "B7-H3",
+      "B7H3",
+      "4Ig-B7-H3",
+      "B7RP-2",
+      "CD276"
+    ],
+    "cooccurrence_counts": {
+      "b7-h3": 286,
+      "b7h3": 282,
+      "4ig-b7-h3": 4
+    },
+    "dropped_no_cooccurrence": {
+      "B7RP-2": "ncbi",
+      "CD276 molecule": "ncbi"
+    },
+    "trimmed_by_cap": []
+  },
+  "generated_at": "2026-07-23T23:30:54.319063+00:00",
+  "schema_version": 1
+}

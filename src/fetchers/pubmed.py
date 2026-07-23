@@ -9,7 +9,13 @@ import httpx
 import xmltodict
 
 from src.config import config
-from src.utils import retry, validate_pmids, load_disease_context
+from src.gene_aliases import load_cached_gene_aliases
+from src.utils import (
+    retry,
+    validate_pmids,
+    load_disease_context,
+    broad_query_clause,
+)
 
 log = logging.getLogger("bio_annot.pubmed")
 
@@ -37,41 +43,83 @@ def _as_list(value) -> list:
 
 
 @retry
+async def _esearch(term: str, retmax: int) -> list[str]:
+    """Run one relevance-ranked ESearch and return its raw ID list."""
+    params = {
+        "db": "pubmed",
+        "term": term,
+        "retmax": str(retmax),
+        "retmode": "json",
+        # Rank by relevance so the abstracts that survive the extractor's
+        # word-budget truncation are the most on-target, not merely the newest.
+        "sort": "relevance",
+        **_entrez_params(),
+    }
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.get(ESEARCH_URL, params=params)
+        resp.raise_for_status()
+        data = resp.json()
+    return data.get("esearchresult", {}).get("idlist", [])
+
+
+def build_gene_clause(gene: str) -> str:
+    """Build the gene half of the PubMed query: symbol + aliases, anchored.
+
+    Searches the symbol and every cached alias in ``[tiab]``, so a hit is a paper
+    that actually *discusses* the gene rather than one that merely carries it in
+    an index term. Aliases come from the startup-populated cache
+    (``src.gene_aliases``); with none, this degrades to the bare symbol.
+
+    ``[gene]`` is unioned in only when ``PUBMED_INCLUDE_GENE_FIELD`` is set — see
+    ``config.pubmed_include_gene_field`` for the measurements behind that default.
+    """
+    aliases = load_cached_gene_aliases(gene) or []
+    parts = [f"{gene}[tiab]"]
+    parts += [f'"{a}"[tiab]' for a in aliases]
+    if config.pubmed_include_gene_field:
+        parts.append(f"{gene}[gene]")
+    return " OR ".join(parts)
+
+
 async def search_pmids(
     gene: str,
     max_results: int = config.pubmed_max_results,
     limit: int = config.pubmed_extract_limit,
 ) -> list[str]:
-    """Search PubMed for PMIDs related to a gene in a disease context.
+    """Search PubMed for PMIDs about a gene in the configured disease context.
 
-    Fetches up to ``max_results`` candidates ranked by relevance (sort=relevance,
-    not the ESearch default of most-recent), validates them, and returns the best
-    ``limit``. The candidate pool is deliberately deeper than ``limit`` so that
-    validate_pmids() drops don't erode the top relevance-ranked hits.
+    Builds a gene-anchored query — the symbol plus its cached aliases in
+    ``[tiab]``, AND the disease OR-clause — and fetches up to ``max_results``
+    candidates ranked by relevance (not the ESearch default of most-recent). The
+    candidate pool is deliberately deeper than ``limit`` so ``validate_pmids()``
+    drops don't erode the top relevance-ranked hits.
+
+    If that precise query under-fills the extraction budget (fewer than ``limit``
+    validated PMIDs — a sparsely-published gene), it backfills from a broader
+    query that drops the ``[tiab]`` anchor and adds the generic "disease"
+    catch-all. Backfilled PMIDs are appended *after* the precise hits, so
+    on-target papers always occupy the earliest slots.
 
     Returns validated PMID strings (digits only, 7-8 chars).
     """
-    query_terms = load_disease_context()["pubmed_query_terms"]
-    or_clause = " OR ".join(query_terms)
-    term = f"{gene}[gene] AND ({or_clause})"
-    params = {
-        "db": "pubmed",
-        "term": term,
-        "retmax": str(max_results),
-        "retmode": "json",
-        # Rank by relevance so the abstracts that survive the extractor's
-        # ~3000-word truncation are the most on-target, not merely the newest.
-        "sort": "relevance",
-        **_entrez_params(),
-    }
+    payload = load_disease_context()
+    disease_clause = " OR ".join(payload["pubmed_query_terms"])
+    term = f"({build_gene_clause(gene)}) AND ({disease_clause})"
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.get(ESEARCH_URL, params=params)
-        resp.raise_for_status()
-        data = resp.json()
+    pmids = validate_pmids(await _esearch(term, max_results))
 
-    idlist = data.get("esearchresult", {}).get("idlist", [])
-    pmids = validate_pmids(idlist)[:limit]
+    if len(pmids) < limit:
+        broad_term = f"{gene}[gene] AND ({broad_query_clause(payload)})"
+        log.info(
+            "search_pmids(%s): only %d precise hits (< limit=%d); backfilling "
+            "with broader query.", gene, len(pmids), limit,
+        )
+        seen = set(pmids)
+        extra = [p for p in validate_pmids(await _esearch(broad_term, max_results))
+                 if p not in seen]
+        pmids += extra
+
+    pmids = pmids[:limit]
     log.info(
         "search_pmids(%s): %d PMIDs after validation (pool=%d, limit=%d)",
         gene, len(pmids), max_results, limit,

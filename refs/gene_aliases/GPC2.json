@@ -1,0 +1,40 @@
+{
+  "gene": "GPC2",
+  "aliases": [
+    "glypican 2",
+    "glypican-2",
+    "cerebroglycan"
+  ],
+  "alias_tiers": {
+    "glypican 2": {
+      "tier": 1,
+      "count": 36
+    },
+    "glypican-2": {
+      "tier": 2,
+      "count": 36
+    },
+    "cerebroglycan": {
+      "tier": 2,
+      "count": 1
+    }
+  },
+  "provenance": {
+    "ncbi": [],
+    "description": "glypican 2",
+    "llm": [
+      "glypican 2",
+      "glypican-2",
+      "cerebroglycan"
+    ],
+    "cooccurrence_counts": {
+      "glypican 2": 36,
+      "glypican-2": 36,
+      "cerebroglycan": 1
+    },
+    "dropped_no_cooccurrence": {},
+    "trimmed_by_cap": []
+  },
+  "generated_at": "2026-07-23T23:30:52.055286+00:00",
+  "schema_version": 1
+}

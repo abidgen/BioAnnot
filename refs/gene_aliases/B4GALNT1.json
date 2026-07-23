@@ -1,0 +1,81 @@
+{
+  "gene": "B4GALNT1",
+  "aliases": [
+    "SPG26",
+    "beta-1,4-N-acetyl-galactosaminyltransferase 1",
+    "GALNACT",
+    "GD2 synthase",
+    "GM2/GD2 synthase",
+    "GM2 synthase",
+    "beta-1,4-N-acetylgalactosaminyltransferase 1"
+  ],
+  "alias_tiers": {
+    "SPG26": {
+      "tier": 1,
+      "count": 7
+    },
+    "beta-1,4-N-acetyl-galactosaminyltransferase 1": {
+      "tier": 1,
+      "count": 7
+    },
+    "GALNACT": {
+      "tier": 1,
+      "count": 3
+    },
+    "GD2 synthase": {
+      "tier": 2,
+      "count": 10
+    },
+    "GM2/GD2 synthase": {
+      "tier": 2,
+      "count": 9
+    },
+    "GM2 synthase": {
+      "tier": 2,
+      "count": 7
+    },
+    "beta-1,4-N-acetylgalactosaminyltransferase 1": {
+      "tier": 2,
+      "count": 2
+    }
+  },
+  "provenance": {
+    "ncbi": [
+      "GALGT",
+      "GALNACT",
+      "GalNAc-T",
+      "SPG26"
+    ],
+    "description": "beta-1,4-N-acetyl-galactosaminyltransferase 1",
+    "llm": [
+      "GD2 synthase",
+      "GM2 synthase",
+      "beta-1,4-GalNAc transferase",
+      "beta4GalNAcT1",
+      "GM2/GD2 synthase",
+      "GalNAc-T",
+      "GALGT",
+      "GALNACT",
+      "SPG26",
+      "beta-1,4-N-acetylgalactosaminyltransferase 1"
+    ],
+    "cooccurrence_counts": {
+      "gd2 synthase": 10,
+      "gm2/gd2 synthase": 9,
+      "spg26": 7,
+      "beta-1,4-n-acetyl-galactosaminyltransferase 1": 7,
+      "gm2 synthase": 7,
+      "galnact": 3,
+      "beta-1,4-n-acetylgalactosaminyltransferase 1": 2
+    },
+    "dropped_no_cooccurrence": {
+      "GALGT": "ncbi",
+      "GalNAc-T": "ncbi",
+      "beta-1,4-GalNAc transferase": "llm",
+      "beta4GalNAcT1": "llm"
+    },
+    "trimmed_by_cap": []
+  },
+  "generated_at": "2026-07-23T23:31:00.704361+00:00",
+  "schema_version": 1
+}

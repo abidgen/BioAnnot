@@ -39,6 +39,12 @@ from src.utils import (
 )
 from src.disease_terms import ensure_disease_terms
 from src.census_tissue import ensure_census_tissue
+from src.gene_aliases import (
+    alias_resolution_summary,
+    ensure_gene_aliases,
+    gene_aliases_cache_path,
+    load_cached_gene_aliases,
+)
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
@@ -139,6 +145,8 @@ class RunStats:
     cache_created_tokens: int = 0
     noncanonical_total: int = 0
     noncanonical_flagged: list[str] = field(default_factory=list)
+    # Populated in main() from src.gene_aliases.alias_resolution_summary.
+    alias_summary: dict = field(default_factory=dict)
 
     def add_usage(self, usage: dict) -> None:
         self.llm_calls += 1
@@ -170,6 +178,47 @@ class RunStats:
         cache_write_cost = (
             self.cache_created_tokens / 1_000_000) * 3.75
         return input_cost + output_cost + cache_read_cost + cache_write_cost
+
+    def _alias_rows(self) -> list[str]:
+        """Report rows for PubMed alias resolution, or [] when not derived.
+
+        A gene falling back to its bare symbol is normal; a gene falling back
+        because its co-occurrence checks *errored* means this run's fetch
+        precision was degraded and a REFRESH_GENE_ALIASES re-run would likely do
+        better. The cache file alone can't tell those apart at a glance, so the
+        degraded case gets its own flagged line rather than being folded into the
+        fallback count.
+        """
+        s = self.alias_summary
+        if not s:
+            return []
+        rows = [
+            _divider(),
+            _row(" Gene Aliases"),
+            _row(f"   Resolved:   {s['resolved']:<4}  Bare symbol: {s['bare_symbol']:<4}"),
+        ]
+        # Plain ASCII markers: the box is padded by character count, and glyphs
+        # like "⚠" are East-Asian-Ambiguous width, so they render two columns wide
+        # in some terminals and push the right border out of alignment.
+        def _genes(names: list[str]) -> str:
+            joined = ", ".join(names)
+            return joined if len(joined) <= _BOX_WIDTH - 8 else \
+                joined[:_BOX_WIDTH - 11] + "..."
+
+        if s.get("degraded"):
+            rows.append(_row(
+                f"   !! DEGRADED: {s['degraded']:<4} check failure, not absence"))
+            rows.append(_row(f"      {_genes(s['degraded_genes'])}"))
+        if s.get("partial_genes"):
+            rows.append(_row(
+                f"   !  Partial:  {len(s['partial_genes']):<4} resolved, some checks failed"))
+            rows.append(_row(f"      {_genes(s['partial_genes'])}"))
+        if s.get("no_cache"):
+            rows.append(_row(
+                f"   No cache:   {s['no_cache']:<4} (auto-derivation off/skipped)"))
+        if s.get("degraded") or s.get("partial_genes"):
+            rows.append(_row("      -> retry: REFRESH_GENE_ALIASES=true"))
+        return rows
 
     def print_report(self, annotations: dict) -> None:
         # Count NON-CANONICAL across all annotations
@@ -208,6 +257,7 @@ class RunStats:
             _row(f"   Failed:     {self.genes_failed:<4}  Cached:    {self.genes_cached:<4}"),
             _row(f"   Remerged:   {self.genes_remerged:<4} (raw-cache, no fetch/extract)"),
             *prune_rows,
+            *self._alias_rows(),
             _divider(),
             _row(" Pathway Quality"),
             _row(f"   NON-CANONICAL: {self.noncanonical_total}/{total_pathways} ({nc_pct:.1f}%)"),
@@ -396,7 +446,11 @@ async def run_enrich_stage(
 #   v4: disease terms auto-derived from DISEASE_CONTEXT (MeSH + LLM, src/disease_terms.py)
 #       and their fingerprint folded into make_extract_key — the PubMed query is now
 #       driven by the resolved term set, so v3 raw caches regenerate against it.
-EXTRACT_PROMPT_VERSION = "4"
+#   v5: PubMed query gene-anchored on symbol + auto-derived aliases in [tiab]
+#       (src/gene_aliases.py) and the generic "disease" catch-all dropped from the
+#       primary OR-clause (src/utils.py) — the fetched abstract set is materially
+#       more on-target, so v4 raw caches must regenerate against it.
+EXTRACT_PROMPT_VERSION = "5"
 
 RAW_CACHE_SUBDIR = "raw"
 FINAL_CACHE_SUBDIR = "final"
@@ -462,13 +516,43 @@ def _disease_terms_fingerprint(context: str) -> str:
     return digest
 
 
+def _gene_alias_fingerprint(gene: str) -> str:
+    """Content hash of the auto-derived PubMed aliases for ``gene``, or "absent".
+
+    Folded into the raw extraction key because the alias set shapes the PubMed
+    query (and therefore the fetched abstracts), so a ``REFRESH_GENE_ALIASES`` run
+    that changes a gene's aliases invalidates its cached extraction. Hashes ONLY
+    the ``aliases`` list, so the cache file's volatile ``generated_at`` timestamp
+    is ignored — a re-derivation yielding the same aliases keeps the same key.
+    Returns "absent" when no cache exists (AUTO_GENE_ALIASES off, or derivation
+    skipped), leaving the key determined by the gene symbol alone.
+    """
+    path = gene_aliases_cache_path(gene)
+    try:
+        st = path.stat()
+    except OSError:
+        return "absent"
+    cache_key = ("gene_aliases", str(path), st.st_mtime_ns, st.st_size)
+    digest = _FINGERPRINT_CACHE.get(cache_key)
+    if digest is None:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return "absent"
+        aliases = [str(a).lower() for a in data.get("aliases", []) if str(a).strip()]
+        digest = hashlib.md5("|".join(aliases).encode()).hexdigest()[:12]
+        _FINGERPRINT_CACHE[cache_key] = digest
+    return digest
+
+
 def make_extract_key(gene: str, config: PipelineConfig) -> str:
     """Cache key for the raw extraction layer (fetch + extract inputs only).
 
     Digests the gene, the disease context (which shapes the PubMed query and the
     extractor system prompt), the auto-derived disease-terms fingerprint (the
     resolved PubMed query terms, so a REFRESH_DISEASE_TERMS run with a changed term
-    set invalidates cached extractions), the extraction model, the PubMed
+    set invalidates cached extractions), the gene's auto-derived alias fingerprint
+    (which shapes the gene half of that query), the extraction model, the PubMed
     candidate-pool depth and extract limit, the extractor's word-truncation budget,
     and the extraction-prompt version. Deliberately excludes the synonym map, the
     Reactome reference, and every merge/enrich parameter so synonym/reference edits
@@ -477,8 +561,8 @@ def make_extract_key(gene: str, config: PipelineConfig) -> str:
     DO NOT add the synonym-map or Reactome-reference hash here — those belong in
     ``make_full_key`` (the final layer). Folding them in would couple the two cache
     layers and silently break the fetch/extract-free re-merge after a synonym
-    edit. (The disease-terms fingerprint IS a raw-layer input — it changes the
-    PubMed fetch — so it belongs here, unlike those two.) The test
+    edit. (The disease-terms and gene-alias fingerprints ARE raw-layer inputs —
+    both change the PubMed fetch — so they belong here, unlike those two.) The test
     ``tests/test_cache.py::test_extract_key_excludes_merge_and_enrich_params``
     guards this invariant.
     """
@@ -486,6 +570,7 @@ def make_extract_key(gene: str, config: PipelineConfig) -> str:
         gene,
         config.disease_context,
         _disease_terms_fingerprint(config.disease_context),
+        _gene_alias_fingerprint(gene),
         config.extraction_model,
         str(config.pubmed_max_results),
         str(config.pubmed_extract_limit),
@@ -818,9 +903,19 @@ async def main() -> None:
 
     genes = load_gene_list("inputs/target_genes.txt")
     log.info("Processing %d genes", len(genes))
+    # Auto-derive each gene's PubMed search aliases (NCBI Gene + LLM, cached) so
+    # search_pmids can anchor on the symbol in [tiab] without losing the
+    # literature published under a protein/common name (CD276 → "B7-H3"). Warm
+    # caches are a no-op; search_pmids then reads them synchronously.
+    await ensure_gene_aliases(genes)
+    log.info(
+        "Gene aliases: %s",
+        {g: load_cached_gene_aliases(g) or [] for g in genes},
+    )
 
     stats = RunStats()
     stats.genes_total = len(genes)
+    stats.alias_summary = alias_resolution_summary(genes)
 
     # Process genes with a concurrency limit (respect API rate limits).
     sem = asyncio.Semaphore(config.semaphore_limit)

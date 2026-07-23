@@ -1,0 +1,76 @@
+{
+  "gene": "MYCN",
+  "aliases": [
+    "N-myc",
+    "NMYC",
+    "MYCN proto-oncogene, bHLH transcription factor",
+    "FGLDS1",
+    "ODED",
+    "neuroblastoma MYC"
+  ],
+  "alias_tiers": {
+    "N-myc": {
+      "tier": 1,
+      "count": 231
+    },
+    "NMYC": {
+      "tier": 1,
+      "count": 221
+    },
+    "MYCN proto-oncogene, bHLH transcription factor": {
+      "tier": 1,
+      "count": 16
+    },
+    "FGLDS1": {
+      "tier": 1,
+      "count": 2
+    },
+    "ODED": {
+      "tier": 1,
+      "count": 1
+    },
+    "neuroblastoma MYC": {
+      "tier": 2,
+      "count": 1
+    }
+  },
+  "provenance": {
+    "ncbi": [
+      "FGLDS1",
+      "MODED",
+      "MPAPA",
+      "MYCNsORF",
+      "MYCNsPEP",
+      "N-myc",
+      "NMYC",
+      "ODED",
+      "bHLHe37"
+    ],
+    "description": "MYCN proto-oncogene, bHLH transcription factor",
+    "llm": [
+      "N-myc",
+      "NMYC",
+      "N-Myc",
+      "neuroblastoma MYC",
+      "bHLHe37"
+    ],
+    "cooccurrence_counts": {
+      "n-myc": 231,
+      "nmyc": 221,
+      "mycn proto-oncogene, bhlh transcription factor": 16,
+      "fglds1": 2,
+      "oded": 1,
+      "neuroblastoma myc": 1
+    },
+    "dropped_no_cooccurrence": {
+      "MODED": "ncbi",
+      "MPAPA": "ncbi",
+      "MYCNsORF": "ncbi",
+      "MYCNsPEP": "ncbi",
+      "bHLHe37": "ncbi"
+    },
+    "trimmed_by_cap": []
+  },
+  "generated_at": "2026-07-23T23:31:00.167744+00:00",
+  "schema_version": 1
+}

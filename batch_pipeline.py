@@ -27,6 +27,7 @@ from src.utils import (
 )
 from src.disease_terms import ensure_disease_terms
 from src.census_tissue import ensure_census_tissue
+from src.gene_aliases import ensure_gene_aliases
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
@@ -98,6 +99,8 @@ def main() -> None:
     # resolving the context, unless DISEASE_TERMS is set manually. One-time.
     asyncio.run(ensure_disease_terms(config.disease_context))
     asyncio.run(ensure_census_tissue(config.disease_context))
+    # Gene-alias derivation must precede fetch_all — search_pmids reads the cache.
+    asyncio.run(ensure_gene_aliases(genes))
     disease_context = load_disease_context()
     log.info("Running in disease context: %s", disease_context["context"])
     log.info("Census tissue(s): %s", config.census_tissue)

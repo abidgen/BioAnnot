@@ -77,6 +77,32 @@ class PipelineConfig:
     refresh_disease_terms: bool = field(
         default_factory=lambda: os.getenv("REFRESH_DISEASE_TERMS", "false").lower() == "true")
 
+    # Auto-derived gene aliases. The PubMed query anchors on the gene symbol in
+    # [tiab], which alone misses the literature that only uses a protein/common
+    # name (CD276 → "B7-H3", B4GALNT1 → "GD2 synthase"). When enabled, each gene's
+    # aliases are derived once at startup — NCBI Gene esummary + an LLM pass — and
+    # cached under gene_aliases_cache_dir. See src/gene_aliases.py.
+    auto_gene_aliases: bool = field(
+        default_factory=lambda: os.getenv("AUTO_GENE_ALIASES", "true").lower() == "true")
+    gene_aliases_cache_dir: str = field(
+        default_factory=lambda: os.getenv("GENE_ALIASES_CACHE_DIR", "refs/gene_aliases/"))
+    # Cap on aliases folded into the PubMed OR-clause (keeps the query bounded).
+    gene_alias_max: int = field(
+        default_factory=lambda: int(os.getenv("GENE_ALIAS_MAX", "8")))
+    # Force regeneration of the gene-alias cache even if a file already exists.
+    refresh_gene_aliases: bool = field(
+        default_factory=lambda: os.getenv("REFRESH_GENE_ALIASES", "false").lower() == "true")
+    # Union PubMed's [gene] field into the gene clause alongside the [tiab] anchor.
+    # Off by default: [gene] was only ever there to compensate for missing aliases,
+    # and now that they are derived properly it contributes almost no new on-target
+    # hits (measured, neuroblastoma context: CD276 +1, B4GALNT1 +0, GPC2 +4) while
+    # re-admitting papers that merely index the gene without discussing it — the
+    # GPC2 top-20 goes from one off-target paper at rank 1 to zero when it is off.
+    # Set PUBMED_INCLUDE_GENE_FIELD=true to restore the wider, noisier behavior.
+    pubmed_include_gene_field: bool = field(
+        default_factory=lambda: os.getenv(
+            "PUBMED_INCLUDE_GENE_FIELD", "false").lower() == "true")
+
     # NCBI
     ncbi_email: str = field(
         default_factory=lambda: os.getenv("NCBI_EMAIL", ""))

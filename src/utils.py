@@ -132,8 +132,12 @@ def validate_pmids(pmids: list[str]) -> list[str]:
 DEFAULT_DISEASE_CONTEXT = "cancer"
 DEFAULT_DISEASE_TERMS = "cancer,tumor,carcinoma,sarcoma,lymphoma,leukemia"
 
-# Appended to the disease-term-derived PubMed query as a generic catch-all so
-# the search still surfaces disease-relevant abstracts beyond the listed terms.
+# A generic catch-all disease term. Deliberately NOT part of the primary PubMed
+# OR-clause: "disease" matches nearly every biomedical abstract, so including it
+# admitted clearly off-target papers (an Alzheimer's microglia paper and a colon
+# adenocarcinoma paper both ranked inside GPC2's top 20 under a neuroblastoma
+# context). It is now used only by ``broad_query_clause()``, for the low-yield
+# backfill query in src/fetchers/pubmed.py.
 _GENERIC_QUERY_TERM = "disease"
 # How many of the (broad-first) DISEASE_TERMS to fold into the PubMed query,
 # keeping the Entrez OR-clause focused rather than exhaustive.
@@ -172,7 +176,8 @@ def build_disease_payload(
         used for disease-name matching during scoring.
       - ``pubmed_query_terms``: a short, deduped, order-preserving OR-clause —
         the context, then ``preferred_query_terms`` (or the first few scoring
-        terms), then the generic "disease" catch-all.
+        terms). The generic "disease" catch-all is deliberately excluded; see
+        ``_GENERIC_QUERY_TERM`` and ``broad_query_clause()``.
     """
     terms = [str(t).strip() for t in scoring_terms if str(t).strip()]
     scoring_set = {context.lower()} | {t.lower() for t in terms}
@@ -182,7 +187,7 @@ def build_disease_payload(
 
     pubmed_query_terms: list[str] = []
     seen: set[str] = set()
-    for term in [context, *query_source, _GENERIC_QUERY_TERM]:
+    for term in [context, *query_source]:
         lowered = str(term).lower().strip()
         if lowered and lowered not in seen:
             seen.add(lowered)
@@ -193,6 +198,21 @@ def build_disease_payload(
         "pubmed_query_terms": pubmed_query_terms,
         "scoring_terms": scoring_set,
     }
+
+
+def broad_query_clause(payload: dict) -> str:
+    """PubMed OR-clause including the generic "disease" catch-all.
+
+    Only for the low-yield backfill in ``src.fetchers.pubmed.search_pmids``: when
+    the precise gene-anchored query returns fewer candidates than the extraction
+    budget, this widens the net so a sparsely-published gene still gets abstracts.
+    The precise query (``payload["pubmed_query_terms"]``) deliberately omits the
+    catch-all — see ``_GENERIC_QUERY_TERM``.
+    """
+    terms = list(payload.get("pubmed_query_terms", []))
+    if _GENERIC_QUERY_TERM not in {t.lower() for t in terms}:
+        terms.append(_GENERIC_QUERY_TERM)
+    return " OR ".join(terms)
 
 
 def load_cached_disease_terms(context: str) -> dict | None:

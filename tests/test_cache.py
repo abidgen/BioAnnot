@@ -30,7 +30,7 @@ from pipeline import (  # noqa: E402
 _os.environ.clear()
 _os.environ.update(_ENV_SNAPSHOT)
 
-from src.config import PipelineConfig  # noqa: E402
+from src.config import PipelineConfig, config  # noqa: E402
 
 
 def _config(**overrides):
@@ -189,6 +189,49 @@ def test_extract_key_changes_with_disease_terms_query_set(tmp_path, monkeypatch)
     }))
     pipeline._FINGERPRINT_CACHE.clear()
     assert make_extract_key("TP53", c) != ek_before
+
+
+def test_extract_key_changes_with_gene_aliases(tmp_path, monkeypatch):
+    # A REFRESH_GENE_ALIASES run whose new alias set changes the PubMed query must
+    # invalidate the raw layer; a re-derivation timestamp bump (same aliases) must
+    # NOT. The fingerprint is per-gene, so an edit to one gene leaves others alone.
+    monkeypatch.setattr(config, "gene_aliases_cache_dir", str(tmp_path))
+    pipeline._FINGERPRINT_CACHE.clear()
+    cache = tmp_path / "CD276.json"
+    c = _config(disease_context="neuroblastoma")
+
+    cache.write_text(json.dumps({
+        "gene": "CD276", "aliases": ["B7-H3", "B7H3"],
+        "generated_at": "2026-07-23T00:00:00+00:00",
+    }))
+    pipeline._FINGERPRINT_CACHE.clear()
+    ek_before = make_extract_key("CD276", c)
+    other_before = make_extract_key("GPC2", c)
+
+    # Timestamp-only change, identical aliases → raw key unchanged.
+    cache.write_text(json.dumps({
+        "gene": "CD276", "aliases": ["B7-H3", "B7H3"],
+        "generated_at": "2099-01-01T00:00:00+00:00",
+    }))
+    pipeline._FINGERPRINT_CACHE.clear()
+    assert make_extract_key("CD276", c) == ek_before
+
+    # Changed aliases → this gene's raw key invalidated, others untouched.
+    cache.write_text(json.dumps({
+        "gene": "CD276", "aliases": ["B7-H3", "B7H3", "4Ig-B7-H3"],
+        "generated_at": "2026-07-23T00:00:00+00:00",
+    }))
+    pipeline._FINGERPRINT_CACHE.clear()
+    assert make_extract_key("CD276", c) != ek_before
+    assert make_extract_key("GPC2", c) == other_before
+
+
+def test_extract_key_absent_alias_cache_is_stable(tmp_path, monkeypatch):
+    # AUTO_GENE_ALIASES off (no cache file) must still produce a stable key.
+    monkeypatch.setattr(config, "gene_aliases_cache_dir", str(tmp_path))
+    pipeline._FINGERPRINT_CACHE.clear()
+    c = _config(disease_context="neuroblastoma")
+    assert make_extract_key("CD276", c) == make_extract_key("CD276", c)
 
 
 # --- Layer 2 (full) key: sensitive to synonym/reference file content ---
