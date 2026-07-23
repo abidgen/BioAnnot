@@ -10,6 +10,7 @@ Importing ``pipeline`` runs ``load_dotenv()`` at module import, which would leak
 restore so this module's import has no global side effect.
 """
 
+import json
 import os as _os
 
 _ENV_SNAPSHOT = dict(_os.environ)
@@ -151,6 +152,43 @@ def test_extract_key_changes_with_extraction_inputs():
     assert make_extract_key("TP53", _config(disease_context="fibrosis")) != ek
     assert make_extract_key("TP53", _config(extraction_model="x")) != ek
     assert make_extract_key("TP53", _config(pubmed_max_results=99)) != ek
+
+
+def test_extract_key_changes_with_disease_terms_query_set(tmp_path, monkeypatch):
+    # A REFRESH_DISEASE_TERMS run whose new term set changes the PubMed query terms
+    # must invalidate the raw layer; a scoring-only synonym edit or a re-derivation
+    # timestamp bump (same query terms) must NOT.
+    monkeypatch.setenv("DISEASE_TERMS_CACHE_DIR", str(tmp_path))
+    monkeypatch.delenv("DISEASE_TERMS", raising=False)
+    pipeline._FINGERPRINT_CACHE.clear()
+    cache = tmp_path / "neuroblastoma.json"
+    c = _config(disease_context="neuroblastoma")
+
+    cache.write_text(json.dumps({
+        "pubmed_query_terms": ["neuroblastoma", "nb", "disease"],
+        "scoring_terms": ["neuroblastoma", "nb"],
+        "generated_at": "2026-07-23T00:00:00+00:00",
+    }))
+    pipeline._FINGERPRINT_CACHE.clear()
+    ek_before = make_extract_key("TP53", c)
+
+    # Scoring-only + timestamp change, identical query terms → raw key unchanged.
+    cache.write_text(json.dumps({
+        "pubmed_query_terms": ["neuroblastoma", "nb", "disease"],
+        "scoring_terms": ["neuroblastoma", "nb", "high-risk neuroblastoma"],
+        "generated_at": "2099-01-01T00:00:00+00:00",
+    }))
+    pipeline._FINGERPRINT_CACHE.clear()
+    assert make_extract_key("TP53", c) == ek_before
+
+    # Changed query terms → raw key invalidated.
+    cache.write_text(json.dumps({
+        "pubmed_query_terms": ["neuroblastoma", "neuroblastomas", "disease"],
+        "scoring_terms": ["neuroblastoma", "nb"],
+        "generated_at": "2026-07-23T00:00:00+00:00",
+    }))
+    pipeline._FINGERPRINT_CACHE.clear()
+    assert make_extract_key("TP53", c) != ek_before
 
 
 # --- Layer 2 (full) key: sensitive to synonym/reference file content ---

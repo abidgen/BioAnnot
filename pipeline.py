@@ -33,7 +33,11 @@ from tqdm import tqdm
 load_dotenv()
 
 from src.config import config, PipelineConfig
-from src.utils import setup_logging, load_gene_list, load_ref_set
+from src.utils import (
+    setup_logging, load_gene_list, load_ref_set, load_disease_context,
+    disease_terms_cache_path,
+)
+from src.disease_terms import ensure_disease_terms
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
@@ -388,7 +392,10 @@ async def run_enrich_stage(
 #   v3: PubMed search switched to sort=relevance and a 50-deep pool sliced to the best
 #       20 (src/fetchers/pubmed.py) — the fetched abstract set changes, so v2 raw caches
 #       must regenerate against the new content.
-EXTRACT_PROMPT_VERSION = "3"
+#   v4: disease terms auto-derived from DISEASE_CONTEXT (MeSH + LLM, src/disease_terms.py)
+#       and their fingerprint folded into make_extract_key — the PubMed query is now
+#       driven by the resolved term set, so v3 raw caches regenerate against it.
+EXTRACT_PROMPT_VERSION = "4"
 
 RAW_CACHE_SUBDIR = "raw"
 FINAL_CACHE_SUBDIR = "final"
@@ -422,26 +429,62 @@ def _file_fingerprint(path) -> str:
     return digest
 
 
+def _disease_terms_fingerprint(context: str) -> str:
+    """Content hash of the auto-derived disease-terms set for ``context``, or "absent".
+
+    Folded into the raw extraction key so a ``REFRESH_DISEASE_TERMS`` run whose new
+    term set changes the PubMed query invalidates cached extractions. Hashes ONLY
+    ``pubmed_query_terms`` — the slice of the term set that shapes the raw fetch —
+    so scoring-only synonym edits (an enrich-layer input) don't needlessly re-run
+    fetch/extract, and the cache file's volatile ``generated_at`` timestamp is
+    ignored (a re-derivation with an unchanged term set keeps the same key). Reads
+    the cache file at ``disease_terms_cache_path(context)``; returns "absent" when
+    no cache exists (manual DISEASE_TERMS or fallback path), leaving the key
+    determined by ``disease_context`` alone.
+    """
+    path = disease_terms_cache_path(context)
+    try:
+        st = path.stat()
+    except OSError:
+        return "absent"
+    cache_key = ("disease_terms", str(path), st.st_mtime_ns, st.st_size)
+    digest = _FINGERPRINT_CACHE.get(cache_key)
+    if digest is None:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return "absent"
+        query = [str(t).lower() for t in data.get("pubmed_query_terms", [])
+                 if str(t).strip()]
+        digest = hashlib.md5("|".join(query).encode()).hexdigest()[:12]
+        _FINGERPRINT_CACHE[cache_key] = digest
+    return digest
+
+
 def make_extract_key(gene: str, config: PipelineConfig) -> str:
     """Cache key for the raw extraction layer (fetch + extract inputs only).
 
     Digests the gene, the disease context (which shapes the PubMed query and the
-    extractor system prompt), the extraction model, the PubMed candidate-pool depth
-    and extract limit, the extractor's word-truncation budget, and the
-    extraction-prompt version. Deliberately excludes the synonym map, the Reactome
-    reference, and every merge/enrich parameter so synonym/reference edits leave
-    the raw layer valid.
+    extractor system prompt), the auto-derived disease-terms fingerprint (the
+    resolved PubMed query terms, so a REFRESH_DISEASE_TERMS run with a changed term
+    set invalidates cached extractions), the extraction model, the PubMed
+    candidate-pool depth and extract limit, the extractor's word-truncation budget,
+    and the extraction-prompt version. Deliberately excludes the synonym map, the
+    Reactome reference, and every merge/enrich parameter so synonym/reference edits
+    leave the raw layer valid.
 
     DO NOT add the synonym-map or Reactome-reference hash here — those belong in
     ``make_full_key`` (the final layer). Folding them in would couple the two cache
     layers and silently break the fetch/extract-free re-merge after a synonym
-    edit. The test
+    edit. (The disease-terms fingerprint IS a raw-layer input — it changes the
+    PubMed fetch — so it belongs here, unlike those two.) The test
     ``tests/test_cache.py::test_extract_key_excludes_merge_and_enrich_params``
     guards this invariant.
     """
     components = "|".join([
         gene,
         config.disease_context,
+        _disease_terms_fingerprint(config.disease_context),
         config.extraction_model,
         str(config.pubmed_max_results),
         str(config.pubmed_extract_limit),
@@ -760,6 +803,13 @@ async def main() -> None:
         )
 
     log.info("Running in disease context: %s", config.disease_context)
+    # Auto-derive the disease synonym/search-term set from the single context
+    # label (MeSH + LLM, cached) unless DISEASE_TERMS is set manually. Runs once;
+    # a warm cache is a no-op. All downstream load_disease_context() reads are
+    # then synchronous cache hits.
+    await ensure_disease_terms(config.disease_context)
+    log.info("Disease query terms: %s", load_disease_context()["pubmed_query_terms"])
+
     genes = load_gene_list("inputs/target_genes.txt")
     log.info("Processing %d genes", len(genes))
 

@@ -25,6 +25,7 @@ from src.utils import (
     load_ref_set,
     load_disease_context,
 )
+from src.disease_terms import ensure_disease_terms
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
@@ -92,6 +93,9 @@ def main() -> None:
 
     genes = load_gene_list("inputs/target_genes.txt")
     reactome_ref = load_ref_set("refs/reactome_pathways.txt")
+    # Auto-derive disease terms from DISEASE_CONTEXT (MeSH + LLM, cached) before
+    # resolving the context, unless DISEASE_TERMS is set manually. One-time.
+    asyncio.run(ensure_disease_terms(config.disease_context))
     disease_context = load_disease_context()
     log.info("Running in disease context: %s", disease_context["context"])
     log.info("Batch processing %d genes", len(genes))

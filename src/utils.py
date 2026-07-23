@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -139,46 +140,124 @@ _GENERIC_QUERY_TERM = "disease"
 _PUBMED_QUERY_TERM_COUNT = 2
 
 
-def load_disease_context() -> dict:
-    """Resolve the active disease context from the environment.
+def _disease_slug(context: str) -> str:
+    """Filesystem-safe slug for a disease label (cache filename stem)."""
+    slug = re.sub(r"[^a-z0-9]+", "_", context.strip().lower()).strip("_")
+    return slug or "context"
 
-    Reads ``DISEASE_CONTEXT`` (a single label, e.g. "cancer") and
-    ``DISEASE_TERMS`` (a comma-separated list, e.g.
-    "cancer,tumor,carcinoma,..."), and returns:
 
-      - ``context``: the DISEASE_CONTEXT label.
-      - ``pubmed_query_terms``: a short, deduped, lowercase OR-clause for the
-        PubMed search — the context plus the first couple of (broad-first)
-        DISEASE_TERMS plus a generic "disease" catch-all. For the default
-        cancer config this is ``["cancer", "tumor", "disease"]``.
-      - ``scoring_terms``: the full DISEASE_TERMS set (plus the context),
-        lowercased, used to match disease names during prioritization scoring.
+def disease_terms_cache_path(context: str) -> Path:
+    """Path to the auto-derived disease-terms cache file for ``context``.
+
+    Reads ``DISEASE_TERMS_CACHE_DIR`` directly (default ``refs/disease_terms/``)
+    to keep this module free of a config import, matching how the rest of this
+    function family resolves its environment.
     """
-    context = (
-        os.getenv("DISEASE_CONTEXT", DEFAULT_DISEASE_CONTEXT).strip()
-        or DEFAULT_DISEASE_CONTEXT
-    )
-    raw_terms = os.getenv("DISEASE_TERMS", DEFAULT_DISEASE_TERMS)
-    terms = [t.strip() for t in raw_terms.split(",") if t.strip()]
-    if not terms:
-        terms = [context]
+    cache_dir = os.getenv("DISEASE_TERMS_CACHE_DIR", "refs/disease_terms/")
+    return Path(cache_dir) / f"{_disease_slug(context)}.json"
 
-    scoring_terms = {context.lower()} | {t.lower() for t in terms}
 
-    # Build the focused PubMed OR-clause, deduped and order-preserving.
+def build_disease_payload(
+    context: str,
+    scoring_terms,
+    preferred_query_terms: list[str] | None = None,
+) -> dict:
+    """Assemble the ``load_disease_context()`` return shape from a term list.
+
+    Shared by the manual-override path, the auto-derived cache population
+    (``src.disease_terms``), and the unconfigured fallback so all three emit an
+    identical structure:
+
+      - ``scoring_terms``: a lowercased set (the context is always included),
+        used for disease-name matching during scoring.
+      - ``pubmed_query_terms``: a short, deduped, order-preserving OR-clause —
+        the context, then ``preferred_query_terms`` (or the first few scoring
+        terms), then the generic "disease" catch-all.
+    """
+    terms = [str(t).strip() for t in scoring_terms if str(t).strip()]
+    scoring_set = {context.lower()} | {t.lower() for t in terms}
+
+    query_source = preferred_query_terms if preferred_query_terms else terms
+    query_source = [q for q in query_source if str(q).strip()][:_PUBMED_QUERY_TERM_COUNT]
+
     pubmed_query_terms: list[str] = []
     seen: set[str] = set()
-    for term in [context, *terms[:_PUBMED_QUERY_TERM_COUNT], _GENERIC_QUERY_TERM]:
-        lowered = term.lower()
-        if lowered not in seen:
+    for term in [context, *query_source, _GENERIC_QUERY_TERM]:
+        lowered = str(term).lower().strip()
+        if lowered and lowered not in seen:
             seen.add(lowered)
             pubmed_query_terms.append(lowered)
 
     return {
         "context": context,
         "pubmed_query_terms": pubmed_query_terms,
-        "scoring_terms": scoring_terms,
+        "scoring_terms": scoring_set,
     }
+
+
+def load_cached_disease_terms(context: str) -> dict | None:
+    """Load the auto-derived disease-terms cache for ``context``, or None.
+
+    Returns the ``load_disease_context()`` shape (``scoring_terms`` as a set)
+    when a valid cache file exists, else ``None`` (missing or malformed — the
+    caller falls back). Populated by ``src.disease_terms.ensure_disease_terms``.
+    """
+    path = disease_terms_cache_path(context)
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        query = [str(t) for t in data.get("pubmed_query_terms", []) if str(t).strip()]
+        scoring = {str(t).lower() for t in data.get("scoring_terms", []) if str(t).strip()}
+    except (json.JSONDecodeError, OSError, AttributeError) as exc:
+        logging.getLogger("bio_annot.utils").warning(
+            "Ignoring malformed disease-terms cache %s: %s", path, exc
+        )
+        return None
+    if not query or not scoring:
+        return None
+    scoring.add(context.lower())
+    return {"context": context, "pubmed_query_terms": query, "scoring_terms": scoring}
+
+
+def load_disease_context() -> dict:
+    """Resolve the active disease context from the environment.
+
+    Reads ``DISEASE_CONTEXT`` (a single label, e.g. "cancer"). Term resolution
+    follows a three-way precedence:
+
+      1. **Manual override** — if ``DISEASE_TERMS`` is set (comma-separated),
+         it wins verbatim, exactly as before.
+      2. **Auto-derived cache** — otherwise, if
+         ``refs/disease_terms/{slug}.json`` exists (populated once at startup by
+         ``src.disease_terms.ensure_disease_terms`` from MeSH + an LLM pass), use
+         it. This lets a single ``DISEASE_CONTEXT`` label replace the manual list.
+      3. **Fallback** — no manual terms and no cache yet: the historical default
+         cancer set when unconfigured, else the context label alone until the
+         cache populates.
+
+    Returns ``{context, pubmed_query_terms, scoring_terms}`` (see
+    ``build_disease_payload``).
+    """
+    context = (
+        os.getenv("DISEASE_CONTEXT", DEFAULT_DISEASE_CONTEXT).strip()
+        or DEFAULT_DISEASE_CONTEXT
+    )
+
+    raw_terms = os.getenv("DISEASE_TERMS")
+    if raw_terms is not None and raw_terms.strip():
+        terms = [t.strip() for t in raw_terms.split(",") if t.strip()] or [context]
+        return build_disease_payload(context, terms)
+
+    cached = load_cached_disease_terms(context)
+    if cached is not None:
+        return cached
+
+    if context.lower() == DEFAULT_DISEASE_CONTEXT:
+        fallback_terms = [t.strip() for t in DEFAULT_DISEASE_TERMS.split(",") if t.strip()]
+    else:
+        fallback_terms = [context]
+    return build_disease_payload(context, fallback_terms)
 
 
 def load_gene_list(path: str) -> list[str]:

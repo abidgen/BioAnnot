@@ -59,6 +59,23 @@ class PipelineConfig:
         "melanoma,adenocarcinoma,glioma,myeloma,blastoma,"
         "tumour,neoplasm,malignancy").split(",")
     ))
+    # Auto-derived disease terms. When enabled (and DISEASE_TERMS is not set
+    # manually), the pipeline expands DISEASE_CONTEXT into a synonym set once at
+    # startup — MeSH entry terms + an LLM pass — and caches it under
+    # disease_terms_cache_dir, so a single DISEASE_CONTEXT label replaces the
+    # manual DISEASE_TERMS list. See src/disease_terms.py.
+    auto_disease_terms: bool = field(
+        default_factory=lambda: os.getenv("AUTO_DISEASE_TERMS", "true").lower() == "true")
+    disease_terms_cache_dir: str = field(
+        default_factory=lambda: os.getenv("DISEASE_TERMS_CACHE_DIR", "refs/disease_terms/"))
+    # Cap on the number of LLM-suggested synonyms folded into scoring_terms.
+    disease_terms_max: int = field(
+        default_factory=lambda: int(os.getenv("DISEASE_TERMS_MAX", "12")))
+    disease_term_model: str = field(
+        default_factory=lambda: os.getenv("DISEASE_TERM_MODEL", "claude-sonnet-4-6"))
+    # Force regeneration of the disease-terms cache even if a file already exists.
+    refresh_disease_terms: bool = field(
+        default_factory=lambda: os.getenv("REFRESH_DISEASE_TERMS", "false").lower() == "true")
 
     # NCBI
     ncbi_email: str = field(
