@@ -1,9 +1,16 @@
 # Information Flow — From Gene List to Ranked Targets
 
-> A top-to-bottom trace of how data moves through the pipeline, using a real
-> validation run in `outputs/`, followed end-to-end through **FOXF1** (with
-> `TP53, EGFR, KRAS` as the rest of the run). Every number below is taken from the
-> actual run logs and output files, not illustrative placeholders.
+> A top-to-bottom trace of how data moves through the pipeline, followed
+> end-to-end through **FOXF1** (with `TP53, EGFR, KRAS` as the rest of the run).
+> The numbers are taken from that run's actual logs and output files.
+>
+> ⚠️ **This end-to-end trace is from an *earlier* run.** A few per-stage details
+> reflect that run's older code — the PubMed query used the `[gene] AND (cancer OR
+> tumor OR disease)` form (now gene-anchored `[tiab]` + aliases, see §1), and the
+> safety penalty was a flat `×0.75` (now two-tier `×0.60`/`×0.80`, see §4a). The
+> **mechanics described in prose are current**, and the
+> [rhabdomyosarcoma example in §6](#worked-example--a-rhabdomyosarcoma-run-real-current-signals)
+> shows current output (tractability, five-tier pathways, GO-BP edge).
 
 ---
 
@@ -33,9 +40,9 @@ happened for FOXF1 (from `outputs/pipeline.log`):
 
 | Source | Query sent | What came back |
 |---|---|---|
-| **PubMed** (Entrez) | `esearch` `term=FOXF1[gene] AND (cancer OR tumor OR disease)`, `retmax=20`, then `efetch` the abstracts | **20 PMIDs** → 20 abstracts (title + abstract + year + journal) |
-| **UniProt** | `gene_exact:FOXF1 AND organism_id:9606 AND reviewed:true` | accession **Q12946**, 32 GO terms, 1 subcellular location, function text |
-| **OpenTargets** | GraphQL: resolve symbol → `ENSG00000103241`, then fetch target associations | **2 pathways, 10 disease associations**, function descriptions |
+| **PubMed** (Entrez) | `esearch` `term=FOXF1[gene] AND (cancer OR tumor OR disease)` *(older form; current is gene-anchored `[tiab]` + aliases — see intro)*, then `efetch` the abstracts | **20 PMIDs** → 20 abstracts (title + abstract + year + journal) |
+| **UniProt** | `gene_exact:FOXF1 AND organism_id:9606 AND reviewed:true` | accession **Q12946**, 32 GO terms (incl. biological-process terms routed structurally), 1 subcellular location, function text |
+| **OpenTargets** | GraphQL: resolve symbol → `ENSG00000103241`, then fetch target associations | **pathways** (Reactome IDs), **tractability**, **known drugs / clinical candidates**, disease associations, function descriptions |
 | **STRING** | `interaction_partners?identifiers=FOXF1&species=9606&required_score=700` | **10 partners** (SHH 915, BMP4 886, GATA4 871, …) |
 
 Two more data sources attach later (they don't go through the LLM):
@@ -257,10 +264,9 @@ eliminated (the note even warns that for a tissue-specific TF, high normal
 expression may be on-target biology, so it's a "review before advancing" prompt).
 Penalties are config-driven (`GTEX_TIER1_PENALTY`/`GTEX_TIER2_PENALTY`).
 
-> **Note:** the worked FOXF1/TP53 example numbers below (`×0.75`) are from an
-> earlier single-tier run (flat 0.75 penalty, >10 TPM in ≥3 of 9 tissues). The
-> mechanism is now two-tier as described above; the illustrative ranking logic is
-> unchanged (flagged genes are deprioritized relative to clean ones).
+> **Note:** the FOXF1 example values (`×0.75`) are from the earlier single-tier run
+> (flat 0.75 penalty). The mechanism is now two-tier as described above; the ranking
+> logic is unchanged (flagged genes are deprioritized relative to clean ones).
 
 ### CellxGene grounding — `src/fetchers/cellxgene.py`
 
@@ -304,10 +310,10 @@ data over those that aren't.
 |---|---|---|
 | Source | GTEx v8 median-TPM bulk table | CellxGene Census single-cell atlas |
 | Question | "Is it expressed in *sensitive normal* tissue?" | "In how many cell types is it *measurably* expressed?" |
-| Threshold | > 10 TPM in ≥ 3 of 9 sensitive tissues | ≥ 50 cells per cell type to count |
-| Direction | **Penalty** (×0.75 if flagged) | **Reward** (cellxgene_score, weight 0.15) |
+| Threshold | tier-1: > 5 TPM in **any** vital organ; tier-2: > 10 TPM in ≥ 2 secondary tissues | ≥ 50 cells per cell type to count |
+| Direction | **Penalty** (×0.60 tier-1 / ×0.80 tier-2) | **Reward** (cellxgene_score, weight 0.15) |
 | Drops genes? | No — deprioritizes | No — adds evidence + score |
-| FOXF1 result | flagged, max 122.1 TPM lung → ×0.75 | 170 cell types → score 1.0 |
+| FOXF1 result | flagged, max 122.1 TPM lung → ×0.75 *(earlier flat penalty; see intro)* | 170 cell types → score 1.0 |
 
 ---
 
@@ -482,10 +488,10 @@ names), and builds the network/TSV exactly as the standard pipeline.
  │        │                                                                │
  │        ▼   {run}/final_annotations.json                                 │
  └────────┼────────────────────────────────────────────────────────────────┘
-          │  (all 5 genes merged)
+          │  (all genes merged)
                 ▼
-   5. NETWORK   build MultiDiGraph: pathway_comembership / direct /
-                string_interaction edges → target_network.gpickle
+   5. NETWORK   build MultiDiGraph: pathway_comembership / go_bp_comembership /
+                direct_interaction / string_interaction → target_network.gpickle
           │
                 ▼
    6. SCORE     composite = (0.25·btwn + 0.15·deg + 0.35·disease
@@ -501,6 +507,10 @@ names), and builds the network/TSV exactly as the standard pipeline.
    └─────────────────────────────────────┘
 ```
 
+_(This diagram summarizes the earlier FOXF1 run — hence the flat `×0.75` penalty;
+current runs use two-tier `×0.60`/`×0.80`. See the intro banner and the
+rhabdomyosarcoma example in §6 for current output.)_
+
 ---
 
 ## One-line summary per stage
@@ -510,9 +520,9 @@ names), and builds the network/TSV exactly as the standard pipeline.
 | Fetch | gene symbol | PMIDs, UniProt JSON, OT associations, STRING partners | PMID regex `^\d{7,8}$` |
 | Extract | source text | structured record + **LLM-rated confidence** | force tool, ~3000-word cap |
 | Filter | 3 records | high-conf subset | `confidence ≥ 0.65` |
-| Merge | surviving records | one merged record | ≥2 sources or conf ≥0.85 per pathway; 4-tier canonicalization |
-| Enrich | merged record | + STRING / GTEx / CellxGene fields | non-LLM lookups; mutates record |
+| Merge | surviving records | one merged record | ≥2 sources or conf ≥0.85; 5-tier pathway provenance (ID-matched) |
+| Enrich | merged record | + STRING / GTEx / CellxGene / tractability / known-drugs | non-LLM lookups; mutates record |
 | Network | all merged records | graph | centrality on undirected projection |
-| Score | graph | ranked TSV | disease_score capped at 1.0; safety ×0.75 |
+| Score | graph | ranked TSV | disease_score capped at 1.0; safety ×0.60/×0.80 |
 | *(wrap)* | a run | cache + report | two-layer cache, stale-prune, token/cost report |
 ```

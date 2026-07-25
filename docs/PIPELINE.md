@@ -79,9 +79,14 @@ standalone against an existing run (`outputs/latest` / `RUN_DIR`):
 ## 3. Stage logic
 
 ### 3.1 Fetch (`run_fetch_stage`)
-- **PubMed**: ESearch for `"{gene}[gene] AND ({disease OR-clause})"` (built from
-  `DISEASE_CONTEXT` + `DISEASE_TERMS`), up to `PUBMED_MAX_RESULTS` PMIDs, validated to 7–8
-  digits, then EFetch abstracts. Missing abstracts are logged and skipped.
+- **PubMed**: ESearch for a **gene-anchored** query —
+  `"({gene}[tiab] OR "alias"[tiab] … ) AND ({disease OR-clause})"` — where the aliases
+  are the gene's auto-derived synonyms (`src/gene_aliases.py`) and the disease clause
+  is built from `DISEASE_CONTEXT` + `DISEASE_TERMS`. `sort=relevance`, a
+  `PUBMED_MAX_RESULTS` (50) candidate pool sliced to `PUBMED_EXTRACT_LIMIT` (20),
+  validated to 7–8 digits, then EFetch abstracts. If the tight query under-fills, it
+  backfills from a broader `{gene}[gene] AND (…)` query (on-target hits kept first).
+  Missing abstracts are logged and skipped.
 - **UniProt**: reviewed human entry (`gene_exact` + `organism_id:9606 + reviewed:true`) →
   function text, subcellular locations, GO terms, keywords.
 - **OpenTargets**: GraphQL — resolve symbol → Ensembl ID, then function descriptions,

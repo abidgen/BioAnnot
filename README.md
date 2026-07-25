@@ -56,10 +56,10 @@ inputs/target_genes.txt
         ▼
 ┌───────────────────────────────────────────────┐
 │  merger.py      (model: MERGE_MODEL, tool use)│
-│   reconcile sources, resolve conflicts, then  │
-│   canonicalize pathways via src/pathways.py   │
-│   (exact → synonym map → gene-token-guarded   │
-│   fuzzy); unresolved → NON-CANONICAL: prefix  │
+│   reconcile sources, resolve conflicts; then  │
+│   reconcile_pathways: 5-tier provenance,      │
+│   structured (Reactome/GO ID) + literature;   │
+│   fuzzy only for literature-only names        │
 └───────────────────────────────────────────────┘
         │  one merged annotation per gene
         ▼
@@ -80,9 +80,9 @@ inputs/target_genes.txt
         ▼
 ┌──────────────────────────────────────────────────────┐
 │  network.py     (NetworkX)                           │
-│   build graph (pathway_comembership, direct_inter-   │
-│   action, string_interaction edges; + STRING         │
-│   satellite nodes) + compute priority scores         │
+│   build graph — edges: pathway_comembership,         │
+│   go_bp_comembership, direct_interaction,            │
+│   string_interaction (+ STRING satellites) → score   │
 │   (cellxgene_score term; GTEx tier-1 ×0.60 /          │
 │    tier-2 ×0.80 safety penalty)                       │
 └──────────────────────────────────────────────────────┘
