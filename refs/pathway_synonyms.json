@@ -28,6 +28,7 @@
   "NF-kB signaling": null,
   "PARP inhibitor response \u2014 Homologous Recombination Deficiency": "HDR through Homologous Recombination (HRR) or Single Strand Annealing (SSA)",
   "PARP-mediated DNA damage response": null,
+  "PAX3-FKHR mediated myogenic transcription program": null,
   "PI3K/AKT Signaling": "PI3K/AKT Signaling in Cancer",
   "PI3K/AKT/mTOR signaling": "PI3K/AKT Signaling in Cancer",
   "RAF/MAP kinase cascade (MYCN context)": "RAF/MAP kinase cascade",
@@ -41,9 +42,11 @@
   "Signaling by MYC": null,
   "Signaling by NF-kB": null,
   "Signaling by NF-kappa-B": null,
+  "Signaling by NF-kappaB": null,
   "Signaling by TGF-beta family members": "Signaling by TGF-beta Receptor Complex",
   "Transcriptional activation of cell cycle inhibitor p21": "Transcriptional  activation of  cell cycle inhibitor p21",
   "Transcriptional regulation of bile acid synthesis": null,
+  "Transcriptional regulation of skeletal muscle differentiation": null,
   "Ubiquitin-mediated proteolysis": "Protein ubiquitination",
   "mRNA Translation": "Translation"
 }
