@@ -324,11 +324,84 @@ def _render_cellxgene(cx: dict) -> str:
 
 
 def _render_druggability(notes: str) -> str:
+    """PubMed/literature-mined drug info — kept separate from OpenTargets tractability."""
     if not notes:
         return ""
     return (
-        "<div class='section'><h3>Druggability Notes</h3>"
+        "<div class='section'><h3>Druggability — PubMed literature</h3>"
         f"<p class='druggability'>{_esc(notes)}</p></div>"
+    )
+
+
+def _render_tractability(tract: dict) -> str:
+    """OpenTargets structured tractability — distinct from the PubMed drug notes."""
+    tract = tract or {}
+    buckets = tract.get("buckets") or []
+    if not buckets:
+        return (
+            "<div class='section'><h3>Tractability — OpenTargets</h3>"
+            "<p class='empty'>No tractability data.</p></div>"
+        )
+    score = float(tract.get("score", 0.0) or 0.0)
+    modalities = ", ".join(tract.get("modalities") or []) or "—"
+    top = tract.get("top_bucket") or "—"
+    chips = "".join(
+        f"<span class='tract-chip' title='{_esc(b.get('modality', ''))}'>"
+        f"{_esc(b.get('id', ''))}</span>"
+        for b in buckets
+    )
+    return (
+        "<div class='section'><h3>Tractability — OpenTargets</h3>"
+        f"<p class='tract-meta'>Score <b>{score:.2f}</b> &nbsp;·&nbsp; "
+        f"top: <b>{_esc(top)}</b> &nbsp;·&nbsp; modalities: {_esc(modalities)}</p>"
+        f"<div class='tract-chips'>{chips}</div></div>"
+    )
+
+
+# OpenTargets max-clinical-stage codes → human labels.
+_DRUG_STAGE_LABELS = {
+    "APPROVAL": "Approved",
+    "PHASE_4": "Phase 4",
+    "PHASE_3": "Phase 3",
+    "PHASE_2_3": "Phase 2/3",
+    "PHASE_2": "Phase 2",
+    "PHASE_1_2": "Phase 1/2",
+    "PHASE_1": "Phase 1",
+    "EARLY_PHASE_1": "Early Phase 1",
+    "PRECLINICAL": "Preclinical",
+}
+
+
+def _render_known_drugs(drugs: list) -> str:
+    """OpenTargets known drugs & clinical candidates — actual therapies.
+
+    Distinct from tractability (druggability potential) and the PubMed drug notes:
+    these are named drugs/candidates with their modality and furthest clinical
+    stage. Approved rows are highlighted.
+    """
+    drugs = drugs or []
+    if not drugs:
+        return (
+            "<div class='section'><h3>Known Drugs &amp; Candidates — OpenTargets</h3>"
+            "<p class='empty'>No known drugs or clinical candidates.</p></div>"
+        )
+    rows = []
+    for d in drugs[:25]:
+        stage = str(d.get("max_stage", "") or "")
+        approved = stage == "APPROVAL"
+        stage_txt = _DRUG_STAGE_LABELS.get(stage, stage.replace("_", " ").title())
+        rows.append(
+            f"<tr class='drug-row{' approved' if approved else ''}'>"
+            f"<td class='drug-name'>{_esc(d.get('name', ''))}</td>"
+            f"<td>{_esc(d.get('drug_type', ''))}</td>"
+            f"<td>{_esc(stage_txt)}</td></tr>"
+        )
+    return (
+        "<div class='section'><h3>Known Drugs &amp; Candidates — OpenTargets</h3>"
+        "<table class='drug-table'><thead><tr><th>Drug</th><th>Modality</th>"
+        "<th>Max stage</th></tr></thead><tbody>"
+        + "".join(rows)
+        + "</tbody></table></div>"
     )
 
 
@@ -358,6 +431,8 @@ def _render_gene_panel(symbol: str, gene: dict, composite: float, active: bool) 
         "<div class='section'><h3>Pathways</h3>"
         f"{_render_list(gene.get('pathways', []), _pathway_class)}</div>"
         f"{_render_druggability(gene.get('druggability_notes', ''))}"
+        f"{_render_tractability(gene.get('tractability', {}))}"
+        f"{_render_known_drugs(gene.get('known_drugs', []))}"
         "</div>"
     )
 
@@ -392,6 +467,7 @@ TIER_HEX = {
 }
 EDGE_HEX = {
     "pathway_comembership": COLORS["teal"],
+    "go_bp_comembership": "#9370DB",
     "direct_interaction": COLORS["navy"],
     "string_interaction": COLORS["weak"],
 }
@@ -423,7 +499,7 @@ def _render_priority_table(
         ("Rank", "num"), ("Gene", "str"), ("Composite", "num"),
         ("Betweenness", "num"), ("Degree", "num"), ("Disease Score", "num"),
         ("CellxGene Score", "num"), ("Confidence", "num"),
-        ("Druggability", "num"), ("Safety Tier", "str"), ("Penalty", "num"),
+        ("Tractability", "num"), ("Safety Tier", "str"), ("Penalty", "num"),
     ]
     head = "".join(
         f"<th data-type='{t}' onclick='sortTable(this)'>{_esc(label)}"
@@ -447,7 +523,7 @@ def _render_priority_table(
             f"<td data-v='{_esc(row.get('disease_score',''))}'>{_fmt(row.get('disease_score'),2)}</td>",
             f"<td data-v='{_esc(row.get('cellxgene_score',''))}'>{_fmt(row.get('cellxgene_score'),2)}</td>",
             f"<td data-v='{_esc(row.get('confidence',''))}'>{_fmt(row.get('confidence'),2)}</td>",
-            f"<td data-v='{_esc(row.get('druggability_bonus',''))}'>{_fmt(row.get('druggability_bonus'),2)}</td>",
+            f"<td data-v='{_esc(row.get('tractability_score',''))}'>{_fmt(row.get('tractability_score'),2)}</td>",
             f"<td data-v='{_esc(label)}' class='tier-cell tier-{css}'>{_esc(label)}</td>",
             f"<td data-v='{penalty:.2f}'>{penalty:.2f}</td>",
         ]
@@ -511,6 +587,7 @@ def _render_network_section(payload: dict | None) -> str:
         f"<span><i style='background:{COLORS['strong']}'></i>Clean</span>"
         f"<span><i style='background:{COLORS['weak']}'></i>Interactor</span>"
         f"<span><i class='edge' style='background:{COLORS['teal']}'></i>pathway</span>"
+        f"<span><i class='edge' style='background:#9370DB'></i>GO-BP</span>"
         f"<span><i class='edge' style='background:{COLORS['navy']}'></i>interaction</span>"
         f"<span><i class='edge' style='background:{COLORS['weak']}'></i>STRING</span>"
         "</div>"
@@ -548,49 +625,144 @@ def _render_plots_section(run_dir: Path) -> str:
     return "<div class='plot-stack'>" + "".join(cards) + "</div>"
 
 
-def _render_pathway_matrix(genes: list[str], annotations: dict) -> str:
-    """genes × canonical-pathway presence matrix (rows composite-desc, cols by freq)."""
-    gene_paths = {
-        g: {
-            p for p in (annotations.get(g, {}).get("pathways") or [])
-            if not str(p).startswith("NON-CANONICAL:")
-        }
-        for g in genes
-    }
-    freq: Counter = Counter()
-    for paths in gene_paths.values():
-        freq.update(paths)
-    if not freq:
-        return "<p class='empty'>No canonical pathways to display.</p>"
-    cols = sorted(freq, key=lambda p: (-freq[p], p))
+# Pathway provenance tiers, in column-group / priority order (earlier = more
+# confirmed). A pathway that appears with different provenance across genes is
+# grouped by its best (highest-priority) provenance.
+_TIER_ORDER = (
+    "structured_supported",
+    "go_supported",
+    "literature_only",
+    "structured_unsupported",
+    "go_unsupported",
+)
+_TIER_PRIORITY = {t: len(_TIER_ORDER) - i for i, t in enumerate(_TIER_ORDER)}
+_AUDIT_TIERS = {"structured_unsupported", "go_unsupported"}
 
-    header = "<th class='corner'></th>" + "".join(
-        f"<th class='colh'>{_esc(p)}</th>" for p in cols
-    )
+# Per-tier CSS class. Tiers in _EVIDENCE_TIERS use the cell's own
+# supporting_evidence quote as the tooltip; the rest use a fixed reason built at
+# render time (the two unsupported ones name the active disease context).
+_TIER_CLASS = {
+    "structured_supported": "t-ss",
+    "go_supported": "t-gs",
+    "literature_only": "t-lo",
+    "structured_unsupported": "t-su",
+    "go_unsupported": "t-gu",
+}
+_EVIDENCE_TIERS = {"structured_supported", "go_supported"}
+
+
+def _render_pathway_matrix(
+    genes: list[str], annotations: dict, disease_context: str = "disease"
+) -> str:
+    """genes × pathway matrix, colored by per-gene provenance tier.
+
+    Reads ``pathway_details`` (name, provenance, supporting_evidence) so every tier
+    is shown — including the two ``*_unsupported`` (audit-only) tiers that are
+    withheld from the flat ``pathways`` list. Columns are grouped by their best
+    provenance across genes: literature-confirmed tiers first, then the unconfirmed
+    tiers behind a divider under an "Unconfirmed (audit only)" header. Each cell is
+    colored by that gene's own provenance for the pathway; the hover tooltip is the
+    supporting-evidence quote (confirmed tiers) or a fixed reason (the rest) — the
+    two unsupported reasons name ``disease_context`` so they track DISEASE_CONTEXT.
+    """
+    disease = disease_context or "disease"
+    fixed_tips = {
+        "literature_only": "Named in literature, absent from structured sources",
+        "structured_unsupported":
+            f"In OpenTargets but not supported by {disease} literature",
+        "go_unsupported":
+            f"In UniProt GO-BP but not supported by {disease} literature",
+    }
+
+    detail: dict[str, dict[str, dict]] = {}
+    for g in genes:
+        dmap: dict[str, dict] = {}
+        for d in annotations.get(g, {}).get("pathway_details") or []:
+            name = d.get("name")
+            prov = d.get("provenance")
+            if not name or prov not in _TIER_CLASS:
+                continue
+            dmap[name] = {
+                "provenance": prov,
+                "evidence": d.get("supporting_evidence") or "",
+            }
+        detail[g] = dmap
+
+    freq: Counter = Counter()
+    best: dict[str, str] = {}
+    for g in genes:
+        for name, info in detail[g].items():
+            freq[name] += 1
+            pr = _TIER_PRIORITY.get(info["provenance"], 0)
+            if name not in best or pr > _TIER_PRIORITY.get(best[name], 0):
+                best[name] = info["provenance"]
+    if not freq:
+        return "<p class='empty'>No pathways to display.</p>"
+
+    def col_group(name: str) -> str:
+        return "audit" if best[name] in _AUDIT_TIERS else best[name]
+
+    ordered_cols: list[str] = []
+    for grp in ("structured_supported", "go_supported", "literature_only", "audit"):
+        members = [n for n in freq if col_group(n) == grp]
+        members.sort(key=lambda n: (-freq[n], n.lower()))
+        ordered_cols.extend(members)
+
+    n_conf = sum(1 for n in ordered_cols if col_group(n) != "audit")
+    n_audit = len(ordered_cols) - n_conf
+
+    # Group-header row: a section label spanning each block, divider before audit.
+    ghead = "<th class='corner-top'></th>"
+    if n_conf:
+        ghead += f"<th class='ghead' colspan='{n_conf}'>Literature-confirmed</th>"
+    if n_audit:
+        ghead += (
+            f"<th class='ghead divcol' colspan='{n_audit}'>"
+            "Unconfirmed (audit only)</th>"
+        )
+
+    colh = ["<th class='corner'></th>"]
+    for i, name in enumerate(ordered_cols):
+        cls = "colh divcol" if (i == n_conf and n_audit) else "colh"
+        colh.append(f"<th class='{cls}'>{_esc(name)}</th>")
+
     body_rows = []
     for g in genes:
         cells = [f"<th class='rowh'>{_esc(g)}</th>"]
-        for p in cols:
-            if p in gene_paths[g]:
-                cells.append(
-                    f"<td class='cell on' title='{_esc(g)} — {_esc(p)}'></td>"
-                )
-            else:
-                cells.append(f"<td class='cell' title='{_esc(g)} — {_esc(p)}'></td>")
+        for i, name in enumerate(ordered_cols):
+            divider = " divcol" if (i == n_conf and n_audit) else ""
+            info = detail[g].get(name)
+            if not info:
+                cells.append(f"<td class='cell{divider}'></td>")
+                continue
+            prov = info["provenance"]
+            css = _TIER_CLASS[prov]
+            tip = info["evidence"] if prov in _EVIDENCE_TIERS else fixed_tips[prov]
+            tip = tip or name  # never emit an empty tooltip
+            cells.append(
+                f"<td class='cell {css}{divider}' data-tip='{_esc(tip)}'></td>"
+            )
         body_rows.append("<tr>" + "".join(cells) + "</tr>")
+
     legend = (
         "<div class='matrix-legend'>"
-        "<span><i class='sq on'></i>Pathway present</span>"
-        "<span><i class='sq'></i>Pathway absent</span>"
+        "<span><i class='sq t-ss'></i>OpenTargets pathway, literature-confirmed</span>"
+        "<span><i class='sq t-gs'></i>UniProt GO-BP pathway, literature-confirmed</span>"
+        "<span><i class='sq t-su'></i>OpenTargets pathway, no literature support</span>"
+        "<span><i class='sq t-gu'></i>UniProt GO-BP, no literature support</span>"
+        "<span><i class='sq t-lo'></i>Literature-only pathway</span>"
+        "<span><i class='sq'></i>Absent</span>"
         "</div>"
     )
     return (
-        "<div class='matrix-wrap'><table class='matrix'><thead><tr>"
-        + header
-        + "</tr></thead><tbody>"
+        "<div class='matrix-wrap'><table class='matrix'><thead>"
+        f"<tr class='grouphead'>{ghead}</tr>"
+        f"<tr class='colhead'>{''.join(colh)}</tr>"
+        "</thead><tbody>"
         + "".join(body_rows)
         + "</tbody></table></div>"
         + legend
+        + "<div id='matrix-tip'></div>"
     )
 
 
@@ -653,6 +825,21 @@ li.noncanon { color: var(--noncanon); font-weight: 600; }
   background: #fff; border: 1px solid #E2E8F0; border-radius: 8px;
   padding: 12px 14px; font-style: italic; margin: 0;
 }
+.tract-meta { margin: 0 0 8px; font-size: 13px; color: #334155; }
+.tract-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tract-chip {
+  background: #E6F6F3; color: #036; border: 1px solid var(--strong);
+  border-radius: 12px; padding: 2px 10px; font-size: 12px; white-space: nowrap;
+}
+.drug-table { font-size: 13px; margin-top: 4px; }
+.drug-table th {
+  background: #EEF2F6; color: #475569; text-align: left; padding: 6px 10px;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .03em;
+}
+.drug-table td { padding: 6px 10px; border-top: 1px solid #E2E8F0; }
+.drug-table .drug-name { font-weight: 700; color: var(--navy); }
+.drug-table .drug-row.approved { background: #E6F6F3; }
+.drug-table .drug-row.approved .drug-name { color: #036; }
 .safety-banner {
   display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
   color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
@@ -779,14 +966,43 @@ nav.toptabs .toptab.active { background: var(--navy); color: #fff; }
   position: sticky; top: 0; background: #fff; z-index: 2;
   min-width: 28px;
 }
+/* Absent cells: near-white fill with a thin visible border. */
 .matrix td.cell { min-width: 28px; width: 28px; height: 28px;
-  border: 1px solid #EEF2F6; }
-.matrix td.cell.on { background: var(--teal); }
-.matrix-legend { display: flex; gap: 18px; margin-top: 12px; font-size: 13px; }
+  border: 1px solid #E2E8F0; background: #F8FAFC; }
+/* Group-header row (Literature-confirmed / Unconfirmed) above the pathway names. */
+.matrix th.corner-top { position: sticky; left: 0; z-index: 2; background: var(--bg); }
+.matrix th.ghead {
+  background: var(--bg); color: #475569; font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .04em; text-align: center;
+  padding: 6px 4px; border-bottom: 1px solid #CBD5E1; white-space: nowrap;
+}
+/* Provenance tiers — solid fills, no dashed/dotted borders; the two unconfirmed
+   tiers are told apart by fill (gray vs blue-gray) rather than border style. */
+.matrix td.cell.t-ss { background: #028090; }
+.matrix td.cell.t-gs { background: #02C39A; }
+.matrix td.cell.t-su { background: #94A3B8; }
+.matrix td.cell.t-gu { background: #BFD9E8; }
+.matrix td.cell.t-lo { background: #F0A500; }
+/* Thin vertical divider between the confirmed and audit column blocks. */
+.matrix .divcol { border-left: 3px solid #94A3B8; }
+.matrix-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px;
+  font-size: 13px; }
 .matrix-legend span { display: flex; align-items: center; gap: 6px; }
+/* Legend swatches: solid filled squares for every tier (absent = the base rule). */
 .matrix-legend i.sq { width: 16px; height: 16px; display: inline-block;
-  border: 1px solid #CBD5E1; }
-.matrix-legend i.sq.on { background: var(--teal); border-color: var(--teal); }
+  border: 1px solid #E2E8F0; background: #F8FAFC; }
+.matrix-legend i.sq.t-ss { background: #028090; border-color: #028090; }
+.matrix-legend i.sq.t-gs { background: #02C39A; border-color: #02C39A; }
+.matrix-legend i.sq.t-su { background: #94A3B8; border-color: #94A3B8; }
+.matrix-legend i.sq.t-gu { background: #BFD9E8; border-color: #BFD9E8; }
+.matrix-legend i.sq.t-lo { background: #F0A500; border-color: #F0A500; }
+/* Supporting-evidence tooltip: dark, wrapping, viewport-clamped in JS. */
+#matrix-tip {
+  position: fixed; display: none; z-index: 9999; max-width: 320px;
+  background: #0F172A; color: #fff; padding: 8px 10px; border-radius: 6px;
+  font-size: 12px; line-height: 1.4; pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,.3); white-space: normal; overflow-wrap: break-word;
+}
 """
 
 
@@ -924,9 +1140,36 @@ function renderNetwork() {
   }
 }
 
+function initMatrixTooltip() {
+  var tip = document.getElementById('matrix-tip');
+  if (!tip) return;
+  var cells = document.querySelectorAll('.matrix td.cell[data-tip]');
+  cells.forEach(function (cell) {
+    cell.addEventListener('mouseenter', function () {
+      tip.textContent = cell.getAttribute('data-tip');
+      tip.style.display = 'block';
+    });
+    cell.addEventListener('mousemove', function (e) {
+      var pad = 14, tw = tip.offsetWidth, th = tip.offsetHeight;
+      var x = e.clientX + pad, y = e.clientY + pad;
+      // Clamp near the right/bottom edges: flip to the other side of the cursor.
+      if (x + tw > window.innerWidth - 8) x = e.clientX - tw - pad;
+      if (y + th > window.innerHeight - 8) y = e.clientY - th - pad;
+      if (x < 4) x = 4;
+      if (y < 4) y = 4;
+      tip.style.left = x + 'px';
+      tip.style.top = y + 'px';
+    });
+    cell.addEventListener('mouseleave', function () {
+      tip.style.display = 'none';
+    });
+  });
+}
+
 window.addEventListener('hashchange', applyHash);
 window.addEventListener('DOMContentLoaded', function () {
   if (!location.hash) { location.hash = 'genes/' + FIRST_GENE; } else { applyHash(); }
+  initMatrixTooltip();
 });
 """
 
@@ -991,7 +1234,7 @@ def render_html(
     matrix_section = (
         "<section class='topsec' id='sec-matrix'>"
         "<div class='section'><h3>Pathway Matrix</h3>"
-        + _render_pathway_matrix(genes, annotations)
+        + _render_pathway_matrix(genes, annotations, disease_context)
         + "</div></section>"
     )
 

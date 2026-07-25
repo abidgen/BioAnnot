@@ -71,6 +71,23 @@ def annotations():
             "gene_symbol": "MYCN",
             "functions": ["transcription activator"],
             "pathways": ["Signaling by WNT", "NON-CANONICAL: Ferroptosis"],
+            "pathway_details": [
+                {"name": "Signaling by WNT", "reactome_id": "R-HSA-195721",
+                 "go_id": None, "provenance": "structured_supported",
+                 "supporting_evidence": "MYCN activates canonical WNT target genes"},
+                {"name": "muscle cell differentiation", "reactome_id": None,
+                 "go_id": "GO:0042692", "provenance": "go_supported",
+                 "supporting_evidence": "MYCN represses muscle differentiation"},
+                {"name": "Cell Cycle", "reactome_id": "R-HSA-1640170",
+                 "go_id": None, "provenance": "structured_unsupported",
+                 "supporting_evidence": ""},
+                {"name": "apoptotic process", "reactome_id": None,
+                 "go_id": "GO:0006915", "provenance": "go_unsupported",
+                 "supporting_evidence": ""},
+                {"name": "NON-CANONICAL: Ferroptosis", "reactome_id": None,
+                 "go_id": None, "provenance": "literature_only",
+                 "supporting_evidence": "ferroptosis induced upon MYCN knockdown"},
+            ],
             "cellular_states": ["nucleus", "CellxGene: chromaffin cell"],
             "disease_associations": [
                 {"disease": "neuroblastoma", "role": "oncogene",
@@ -78,6 +95,15 @@ def annotations():
             ],
             "interactors": ["USF1", "CDK2"],
             "druggability_notes": "fadraciclib shows response",
+            "tractability": {
+                "score": 0.9, "top_bucket": "Advanced Clinical",
+                "modalities": ["small molecule", "antibody"],
+                "buckets": [
+                    {"id": "Advanced Clinical", "modality": "SM"},
+                    {"id": "High-Quality Pocket", "modality": "SM"},
+                    {"id": "GO CC high conf", "modality": "AB"},
+                ],
+            },
             "confidence": 0.84,
             "source_pmids": ["42233020", "42255978"],
             "source_count": 2,
@@ -98,7 +124,21 @@ def annotations():
         "CD276": {
             "gene_symbol": "CD276",
             "functions": ["immune checkpoint"],
+            "known_drugs": [
+                {"id": "CHEMBL1", "name": "Enoblituzumab",
+                 "drug_type": "Antibody", "max_stage": "PHASE_2_3"},
+                {"id": "CHEMBL2", "name": "8H9 131I",
+                 "drug_type": "Unknown", "max_stage": "PHASE_1"},
+            ],
             "pathways": ["Signaling by WNT", "Immune System"],
+            "pathway_details": [
+                {"name": "Signaling by WNT", "reactome_id": "R-HSA-195721",
+                 "go_id": None, "provenance": "structured_unsupported",
+                 "supporting_evidence": ""},
+                {"name": "T cell activation", "reactome_id": None,
+                 "go_id": "GO:0042110", "provenance": "go_supported",
+                 "supporting_evidence": "B7-H3 modulates T cell activation"},
+            ],
             "cellular_states": ["cell surface"],
             "disease_associations": [
                 {"disease": "neuroblastoma", "role": "therapeutic_target",
@@ -219,13 +259,73 @@ def test_plot_placeholders_when_pngs_absent(tmp_path, annotations):
     assert "visualize_network.py" in html
 
 
-def test_pathway_matrix_excludes_noncanonical(tmp_path, annotations):
+def test_pathway_matrix_five_tier_provenance(tmp_path, annotations):
     html = _render(tmp_path, annotations)
     matrix = html.split("id='sec-matrix'", 1)[1].split("</section>", 1)[0]
     assert "matrix-wrap" in matrix
-    assert "Signaling by WNT" in matrix   # canonical, shared by both genes
-    assert "Immune System" in matrix
-    assert "Ferroptosis" not in matrix    # NON-CANONICAL excluded
+    assert "Signaling by WNT" in matrix           # shared column
+    # Section headers + the divider between confirmed and audit blocks.
+    assert "Literature-confirmed" in matrix
+    assert "Unconfirmed (audit only)" in matrix
+    assert "divcol" in matrix
+    # All five provenance tiers are exercised by the fixture and rendered.
+    for cls in ("t-ss", "t-gs", "t-su", "t-gu", "t-lo"):
+        assert cls in matrix
+    # Supporting-evidence quotes surface as tooltips on the confirmed cells.
+    assert "MYCN activates canonical WNT target genes" in matrix
+    assert "B7-H3 modulates T cell activation" in matrix
+    # Fixed tooltips for the unconfirmed / literature-only tiers (the disease word
+    # tracks DISEASE_CONTEXT, so assert only the stable part here).
+    assert "In OpenTargets but not supported by" in matrix and "literature" in matrix
+    assert "In UniProt GO-BP but not supported by" in matrix
+    assert "Named in literature, absent from structured sources" in matrix
+    # literature_only pathways ARE now shown (unlike the old canonical-only matrix).
+    assert "Ferroptosis" in matrix
+    # Legend (solid-swatch labels) + tooltip container present.
+    assert "OpenTargets pathway, literature-confirmed" in matrix
+    assert "UniProt GO-BP pathway, literature-confirmed" in matrix
+    assert "id='matrix-tip'" in matrix
+
+
+def test_druggability_and_tractability_reported_separately(tmp_path, annotations):
+    html = _render(tmp_path, annotations)
+    # PubMed literature-mined drug notes — its own labeled section.
+    assert "Druggability — PubMed literature" in html
+    assert "fadraciclib shows response" in html
+    # OpenTargets structured tractability — a distinct section with its buckets.
+    assert "Tractability — OpenTargets" in html
+    assert "Advanced Clinical" in html          # a tractability bucket chip
+    assert "tract-chip" in html
+    # Priority table column relabeled from Druggability → Tractability.
+    assert ">Tractability<" in html
+
+
+def test_known_drugs_listed_from_opentargets(tmp_path, annotations):
+    html = _render(tmp_path, annotations)
+    # A third, distinct drug-info section: actual named therapies + stage.
+    assert "Known Drugs &amp; Candidates — OpenTargets" in html
+    assert "Enoblituzumab" in html and "Antibody" in html
+    assert "Phase 2/3" in html                      # PHASE_2_3 humanized
+    assert "drug-table" in html
+    # A gene with no known-drug data shows the empty-state, not a broken table.
+    assert "No known drugs or clinical candidates." in html   # MYCN has none
+
+
+def test_pathway_matrix_tooltip_tracks_disease_context():
+    from scripts.generate_report import _render_pathway_matrix
+
+    ann = {"G": {"pathway_details": [
+        {"name": "P", "provenance": "structured_unsupported",
+         "reactome_id": "R-HSA-1", "go_id": None, "supporting_evidence": ""},
+        {"name": "Q", "provenance": "go_unsupported",
+         "reactome_id": None, "go_id": "GO:0000001", "supporting_evidence": ""},
+    ]}}
+    html = _render_pathway_matrix(["G"], ann, "neuroblastoma")
+    assert "In OpenTargets but not supported by neuroblastoma literature" in html
+    assert "In UniProt GO-BP but not supported by neuroblastoma literature" in html
+    # A different context re-labels the tooltips.
+    html2 = _render_pathway_matrix(["G"], ann, "pulmonary fibrosis")
+    assert "not supported by pulmonary fibrosis literature" in html2
 
 
 def test_hash_routing_and_gene_selection(tmp_path, annotations):

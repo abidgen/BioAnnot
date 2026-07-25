@@ -31,6 +31,40 @@ _NODE_ATTRS = (
     "source_count",
 )
 
+# Pathway-detail provenances that feed the network (the two *_unsupported tiers are
+# withheld from the flat list, so they carry no edge). go_supported → GO-BP edge;
+# the rest → Reactome/literature pathway edge.
+_GO_BP_PROVENANCE = "go_supported"
+_REACTOME_PROVENANCES = frozenset({"structured_supported", "literature_only"})
+
+
+def _split_pathways_by_source(ann: dict) -> tuple[set[str], set[str]]:
+    """Split a gene's network pathways into (reactome_or_literature, go_bp) name sets.
+
+    Uses ``pathway_details`` provenance so GO biological-process co-membership can be
+    drawn as its own edge type. When a record predates ``pathway_details`` the whole
+    flat ``pathways`` list is treated as Reactome/literature (GO-BP set empty),
+    preserving the original single-edge behavior. In both cases the union of the two
+    sets equals the flat list, so connectivity — and thus centrality/composite — is
+    unchanged by the split.
+    """
+    details = ann.get("pathway_details")
+    if not details:
+        return set(ann.get("pathways", [])), set()
+    reactome: set[str] = set()
+    go_bp: set[str] = set()
+    for d in details:
+        name = d.get("name")
+        if not name:
+            continue
+        prov = d.get("provenance")
+        if prov == _GO_BP_PROVENANCE:
+            go_bp.add(name)
+        elif prov in _REACTOME_PROVENANCES:
+            reactome.add(name)
+        # *_unsupported tiers are not in the flat list → no edge.
+    return reactome, go_bp
+
 
 def build_target_network(
     final_annotations: dict[str, Any], include_interactor_nodes: bool = True
@@ -63,6 +97,7 @@ def build_target_network(
             pathways=ann.get("pathways", []),
             disease_associations=ann.get("disease_associations", []),
             druggability_notes=ann.get("druggability_notes", ""),
+            tractability=ann.get("tractability", {}),
             confidence=ann.get("confidence", 0.0),
             source_count=ann.get("source_count", 0),
             string_interactors=ann.get("string_interactors", []),
@@ -70,23 +105,37 @@ def build_target_network(
             cellxgene_expression=ann.get("cellxgene_expression", {}),
         )
 
-    # Pathway co-membership: any two genes sharing ≥1 pathway. Symmetric, so
-    # stored as one directed edge per unordered pair (direction is nominal).
-    pathway_sets = {
-        gene: set(ann.get("pathways", []))
-        for gene, ann in final_annotations.items()
-    }
+    # Pathway co-membership, split by pathway source so GO biological-process
+    # sharing shows as its own edge:
+    #   - pathway_comembership: shared Reactome / literature-only pathways
+    #   - go_bp_comembership:   shared UniProt GO-BP (go_supported) terms
+    # Their union is exactly the flat `pathways` list (structured_supported +
+    # go_supported + literature_only), so the set of connected gene pairs — and
+    # therefore centrality/composite, computed on the collapsed nx.Graph(G) — is
+    # identical to the old single pathway edge. The *_unsupported tiers are withheld
+    # from the flat list and so carry no edge. Symmetric → one directed edge per
+    # unordered pair (direction nominal).
+    reactome_sets: dict[str, set[str]] = {}
+    go_bp_sets: dict[str, set[str]] = {}
+    for gene, ann in final_annotations.items():
+        reactome_sets[gene], go_bp_sets[gene] = _split_pathways_by_source(ann)
+
     for gene_a, gene_b in itertools.combinations(final_annotations, 2):
-        shared = pathway_sets[gene_a] & pathway_sets[gene_b]
-        if shared:
-            shared_list = sorted(shared)
+        shared_pathways = reactome_sets[gene_a] & reactome_sets[gene_b]
+        if shared_pathways:
+            names = sorted(shared_pathways)
             G.add_edge(
-                gene_a,
-                gene_b,
-                key="pathway_comembership",
-                type="pathway_comembership",
-                shared_pathways=shared_list,
-                weight=len(shared_list),
+                gene_a, gene_b, key="pathway_comembership",
+                type="pathway_comembership", shared_pathways=names,
+                weight=len(names),
+            )
+        shared_go_bp = go_bp_sets[gene_a] & go_bp_sets[gene_b]
+        if shared_go_bp:
+            names = sorted(shared_go_bp)
+            G.add_edge(
+                gene_a, gene_b, key="go_bp_comembership",
+                type="go_bp_comembership", shared_go_bp=names,
+                weight=len(names),
             )
 
     # Direct interaction: directed edge gene → any interactor that is a node.
@@ -160,9 +209,13 @@ def compute_priority_scores(
 
     Composite =
         (w_betweenness·betweenness + w_degree·degree
-         + w_disease·min(disease_score, 1.0) + w_druggability·druggability_bonus
+         + w_disease·min(disease_score, 1.0) + w_druggability·druggability_score
          + w_cellxgene·cellxgene_score)
         × confidence × safety_penalty
+
+    ``druggability_score`` is the OpenTargets tractability score (structured, graded
+    [0, 1]); when a target has no tractability data it falls back to a weak binary
+    0.2 for a literature-mined ``druggability_notes`` mention, else 0.0.
 
     The five weights come from src.config (defaults 0.25 / 0.15 / 0.35 / 0.10 /
     0.15, validated to sum to 1.0). ``safety_penalty`` is the per-tier GTEx
@@ -202,7 +255,17 @@ def compute_priority_scores(
             if any(term in d.get("disease", "").lower() for term in match_terms)
         )
 
-        druggability_bonus = 0.2 if attrs.get("druggability_notes") else 0.0
+        # Druggability term: OpenTargets tractability (structured, graded [0,1]) is
+        # the primary signal; the literature-mined druggability_notes (PubMed) is a
+        # weak binary fallback used only when tractability is absent. The two stay
+        # distinct on the record and in the report; this only decides the score.
+        tractability = attrs.get("tractability") or {}
+        tractability_score = float(tractability.get("score", 0.0))
+        drug_notes = attrs.get("druggability_notes")
+        druggability_score = (
+            tractability_score if tractability
+            else (0.2 if drug_notes else 0.0)
+        )
         confidence = attrs.get("confidence", 0.0)
 
         # CellxGene single-cell expression breadth: reward targets grounded in
@@ -228,7 +291,7 @@ def compute_priority_scores(
             config.weight_betweenness * betweenness[node]
             + config.weight_degree * degree[node]
             + config.weight_disease * min(disease_score, 1.0)
-            + config.weight_druggability * druggability_bonus
+            + config.weight_druggability * druggability_score
             + config.weight_cellxgene * cellxgene_score
         ) * confidence * safety_penalty
 
@@ -239,7 +302,10 @@ def compute_priority_scores(
                 "betweenness": betweenness[node],
                 "degree": degree[node],
                 "disease_score": disease_score,
-                "druggability_bonus": druggability_bonus,
+                "druggability_score": druggability_score,
+                "tractability_score": tractability_score,
+                "tractability_top": tractability.get("top_bucket", ""),
+                "tractability_modalities": tractability.get("modalities", []),
                 "cellxgene_score": cellxgene_score,
                 "confidence": confidence,
                 "safety_flag": safety_flag,

@@ -28,6 +28,11 @@ query ($ensemblId: String!) {
     approvedName
     functionDescriptions
     pathways { pathway pathwayId }
+    tractability { label modality value }
+    drugAndClinicalCandidates {
+      count
+      rows { maxClinicalStage drug { id name drugType } }
+    }
     associatedDiseases(page: {index: 0, size: 10}) {
       rows {
         disease { name id }
@@ -86,6 +91,37 @@ async def fetch_opentargets(gene_symbol: str) -> dict:
         for p in (target.get("pathways") or [])
     ]
 
+    # Tractability: keep only the buckets that actually apply (value == true).
+    # OpenTargets names each bucket in ``label`` (e.g. "Approved Drug"); we store it
+    # under ``id`` (the bucket identifier for our scorer) with the modality
+    # (SM/AB/PR/OC). These bypass the LLM and are routed structurally into the
+    # merged record, like pathways.
+    tractability = [
+        {"id": t.get("label", ""), "modality": t.get("modality", "")}
+        for t in (target.get("tractability") or [])
+        if t.get("value") and t.get("label")
+    ]
+
+    # Known drugs & clinical candidates: actual therapies hitting the target
+    # (distinct from tractability, which is druggability *potential*). Deduped by
+    # drug id — a drug recurs across the rows for different diseases. Routed
+    # structurally into the merged record and listed in the report.
+    known_drugs: list[dict] = []
+    seen_drugs: set[str] = set()
+    for row in ((target.get("drugAndClinicalCandidates") or {}).get("rows") or []):
+        drug = row.get("drug") or {}
+        drug_id = drug.get("id") or ""
+        name = drug.get("name") or ""
+        if not name or drug_id in seen_drugs:
+            continue
+        seen_drugs.add(drug_id)
+        known_drugs.append({
+            "id": drug_id,
+            "name": name,
+            "drug_type": drug.get("drugType") or "",
+            "max_stage": row.get("maxClinicalStage") or "",
+        })
+
     disease_rows = (target.get("associatedDiseases") or {}).get("rows") or []
     disease_associations = [
         {
@@ -102,13 +138,18 @@ async def fetch_opentargets(gene_symbol: str) -> dict:
         "approved_name": target.get("approvedName", ""),
         "function_descriptions": target.get("functionDescriptions") or [],
         "pathways": pathways,
+        "tractability": tractability,
+        "known_drugs": known_drugs,
         "disease_associations": disease_associations,
     }
     log.info(
-        "OpenTargets %s: %s, %d pathways, %d diseases",
+        "OpenTargets %s: %s, %d pathways, %d tractability buckets, "
+        "%d known drugs, %d diseases",
         gene_symbol,
         result["ensembl_id"],
         len(pathways),
+        len(tractability),
+        len(known_drugs),
         len(disease_associations),
     )
     return result

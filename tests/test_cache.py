@@ -275,9 +275,19 @@ def test_make_cache_key_is_full_key_alias():
 def test_raw_cache_round_trip_in_separate_subdir(tmp_path):
     c = _config(cache_dir=str(tmp_path))
     extractions = [{"gene_symbol": "TP53", "confidence": 0.9}]
-    write_raw_cache("TP53", c, extractions)
+    # OpenTargets' native shape — the cache stores the fetch output verbatim.
+    ot = [{"pathway": "Myogenesis", "pathwayId": "R-HSA-525793"}]
+    lit = [{"pathway": "Myogenesis", "supporting_evidence": "MYOD1 drives myogenesis"}]
+    go = [{"id": "GO:0007519", "aspect": "P", "term": "skeletal muscle tissue development"}]
+    tract = [{"id": "Approved Drug", "modality": "SM"}]
+    kd = [{"id": "CHEMBL1", "name": "Erdafitinib", "drug_type": "Small molecule",
+           "max_stage": "APPROVAL"}]
+    write_raw_cache("TP53", c, extractions, ot, lit, go, tract, kd)
     write_cache("TP53", c, {"final": True})
-    assert read_raw_cache("TP53", c) == extractions
+    # All structured fetch outputs (OpenTargets pathways + tractability + known
+    # drugs, UniProt GO) AND the PubMed grounded selections round-trip beside the
+    # extractions, so the fetch-free re-merge reproduces them.
+    assert read_raw_cache("TP53", c) == (extractions, ot, lit, go, tract, kd)
     # The two layers live in distinct subdirectories.
     assert (tmp_path / "raw").is_dir()
     assert (tmp_path / "final").is_dir()
@@ -287,7 +297,7 @@ def test_raw_cache_empty_list_is_a_hit(tmp_path):
     # (return []), not as a miss (None) — so it isn't re-fetched on the next run.
     c = _config(cache_dir=str(tmp_path))
     write_raw_cache("TP53", c, [])
-    assert read_raw_cache("TP53", c) == []
+    assert read_raw_cache("TP53", c) == ([], [], [], [], [], [])
 
 def test_enable_cache_false_disables_raw(tmp_path):
     c = _config(cache_dir=str(tmp_path), enable_cache=False)
@@ -304,7 +314,7 @@ def test_force_remerge_misses_final_keeps_raw(tmp_path):
     write_raw_cache("TP53", c, [{"a": 1}])
     c.force_remerge = True
     assert read_cache("TP53", c) is None
-    assert read_raw_cache("TP53", c) == [{"a": 1}]
+    assert read_raw_cache("TP53", c) == ([{"a": 1}], [], [], [], [], [])
 
 def test_force_rerun_bypasses_both_layers(tmp_path):
     c = _config(cache_dir=str(tmp_path))

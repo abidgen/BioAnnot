@@ -102,6 +102,9 @@ def main() -> None:
     # Gene-alias derivation must precede fetch_all — search_pmids reads the cache.
     asyncio.run(ensure_gene_aliases(genes))
     disease_context = load_disease_context()
+    # Same rationale as pipeline.py: name the models in the log so a later
+    # comparison never has to infer them from config history.
+    log.info("Models: extraction=%s merge=%s", BATCH_MODEL, config.merge_model)
     log.info("Running in disease context: %s", disease_context["context"])
     log.info("Census tissue(s): %s", config.census_tissue)
     log.info("Batch processing %d genes", len(genes))

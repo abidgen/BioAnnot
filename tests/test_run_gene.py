@@ -43,7 +43,8 @@ def _patch_stages(monkeypatch):
         "pubmed_text": "", "pmids": [], "uniprot": {}, "opentargets": {},
     })
     extract = AsyncMock(
-        return_value=([{"gene_symbol": "TP53", "confidence": 0.9}], [{}])
+        # (extractions, usages, literature_pathways)
+        return_value=([{"gene_symbol": "TP53", "confidence": 0.9}], [{}], [])
     )
     merge = AsyncMock(
         return_value=({"gene_symbol": "TP53", "pathways": []}, {"input_tokens": 1})
@@ -87,7 +88,10 @@ async def test_raw_cache_hit_replays_merge_enrich(monkeypatch, config, stats, tm
     monkeypatch.setattr(pipeline, "read_cache", Mock(return_value=None))
     monkeypatch.setattr(
         pipeline, "read_raw_cache",
-        Mock(return_value=[{"gene_symbol": "TP53", "confidence": 0.9}]),
+        # (extractions, ot_pathways, literature_pathways, uniprot_go, tractability,
+        # known_drugs) — the structured fetch outputs ride along for the re-merge.
+        Mock(return_value=([{"gene_symbol": "TP53", "confidence": 0.9}],
+                           [], [], [], [], [])),
     )
     write_raw = Mock()
     write_final = Mock()
@@ -97,7 +101,13 @@ async def test_raw_cache_hit_replays_merge_enrich(monkeypatch, config, stats, tm
 
     result = await run_gene("TP53", config, stats)
 
-    assert result == {"gene_symbol": "TP53", "pathways": []}
+    assert result == {
+        "gene_symbol": "TP53", "pathways": [], "pathway_details": [],
+        # attach_tractability always writes a (zeroed) summary, even with no data;
+        # known_drugs is attached as its (empty) list.
+        "tractability": {"score": 0.0, "top_bucket": "", "modalities": [], "buckets": []},
+        "known_drugs": [],
+    }
     assert stats.genes_remerged == 1
     assert stats.genes_cached == 0
     assert stats.genes_succeeded == 0  # a remerge is NOT a success (disjoint)
@@ -124,7 +134,13 @@ async def test_full_miss_runs_whole_chain(monkeypatch, config, stats, tmp_path):
 
     result = await run_gene("TP53", config, stats)
 
-    assert result == {"gene_symbol": "TP53", "pathways": []}
+    assert result == {
+        "gene_symbol": "TP53", "pathways": [], "pathway_details": [],
+        # attach_tractability always writes a (zeroed) summary, even with no data;
+        # known_drugs is attached as its (empty) list.
+        "tractability": {"score": 0.0, "top_bucket": "", "modalities": [], "buckets": []},
+        "known_drugs": [],
+    }
     assert stats.genes_cached == 0
     assert stats.genes_remerged == 0
     assert stats.genes_succeeded == 1  # full-chain completion IS the success
@@ -149,7 +165,7 @@ async def test_no_high_confidence_source_returns_none(monkeypatch, config, stats
     monkeypatch.setattr(pipeline, "write_raw_cache", write_raw)
     monkeypatch.setattr(pipeline, "write_cache", write_final)
     _patch_stages(monkeypatch)
-    monkeypatch.setattr(pipeline, "run_extract_stage", AsyncMock(return_value=([], [])))
+    monkeypatch.setattr(pipeline, "run_extract_stage", AsyncMock(return_value=([], [], [])))
     monkeypatch.setattr(pipeline, "run_merge_stage", AsyncMock(return_value=(None, None)))
 
     result = await run_gene("TP53", config, stats)

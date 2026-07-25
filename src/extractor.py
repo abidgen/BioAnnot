@@ -49,11 +49,13 @@ SYSTEM_PROMPT = (
     "- cellular_states: Cell types, tissues, or physiological/disease states in "
     "which the target is expressed or active. Use standard cell-type nomenclature "
     "where possible.\n"
-    "- pathways: Signaling or metabolic pathways the target participates in. "
-    "Always use exact Reactome pathway names. Valid examples: Signaling by WNT, "
-    "RAF/MAP kinase cascade, Transcriptional Regulation by TP53. Do not invent "
-    "pathway names; if the text mentions only an informal pathway, map it to the "
-    "closest canonical Reactome name.\n"
+    "- pathways: A grounded SELECTION task, not free generation. When the user "
+    "message lists candidate pathways, return only those the provided text "
+    "actually implicates, and for each give a supporting_evidence quote taken "
+    "verbatim from the text. You may include a pathway outside the candidate list "
+    "only when the text explicitly names it (again with a quote). If no candidates "
+    "are given, or the text supports none, return an empty list. Never invent a "
+    "pathway or select one the text does not support. Use exact Reactome names.\n"
     "- disease_associations: Each entry has a disease name, a role (oncogene, "
     "tumor_suppressor, biomarker, therapeutic_target, or unknown), and an "
     "evidence_strength (strong, moderate, weak). Assign a role only when the text "
@@ -87,12 +89,27 @@ SYSTEM_PROMPT = (
 )
 
 
-def build_system_prompt() -> str:
-    """System prompt with the active disease context injected.
+def build_system_prompt(disease_focus: bool = True) -> str:
+    """System prompt, optionally with the active disease context injected.
 
     Reads DISEASE_CONTEXT so extraction focuses on the configured disease area
     (cancer, fibrosis, neurodegeneration, …) rather than being hardcoded.
+
+    ``disease_focus=False`` omits that suffix, and is used for the UniProt and
+    OpenTargets extractions. Those sources are **disease-agnostic** — generic
+    protein function, GO terms, pan-disease association tables — so asking the
+    model to judge them against one narrow disease made it rate its own output as
+    tangential. In the rhabdomyosarcoma run every non-PubMed record scored
+    0.40–0.65 against a 0.65 gate, so 4 of 5 genes collapsed to a single source
+    and the merger's "pathway needs >=2 sources" rule never engaged. Scoring these
+    records on their own terms is the fix; the disease context still shapes the
+    PubMed extraction, where it belongs.
+
+    Both variants share the long static ``SYSTEM_PROMPT`` prefix, so each is its
+    own cacheable prefix reused across all genes in a run.
     """
+    if not disease_focus:
+        return SYSTEM_PROMPT
     context = load_disease_context()["context"]
     return (
         f"{SYSTEM_PROMPT} "
@@ -126,8 +143,31 @@ ANNOTATION_TOOL = [
                 },
                 "pathways": {
                     "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Signaling or metabolic pathways — use Reactome/KEGG names",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "pathway": {
+                                "type": "string",
+                                "description": (
+                                    "Reactome pathway name — verbatim from the "
+                                    "candidate list when selected from it"
+                                ),
+                            },
+                            "supporting_evidence": {
+                                "type": "string",
+                                "description": (
+                                    "Short quote from the provided text that "
+                                    "supports implicating this pathway"
+                                ),
+                            },
+                        },
+                        "required": ["pathway", "supporting_evidence"],
+                    },
+                    "description": (
+                        "Pathways the text supports — selected from the candidate "
+                        "list in the user message, or named explicitly in the text; "
+                        "each with a supporting quote. Empty list if none."
+                    ),
                 },
                 "disease_associations": {
                     "type": "array",
@@ -207,8 +247,40 @@ def _truncate_words(text: str, max_words: int = MAX_INPUT_WORDS) -> str:
     return " ".join(words[:max_words])
 
 
+def _pathway_selection_block(gene: str, candidates: list[str]) -> str:
+    """The per-gene pathway-selection instruction for the user message.
+
+    Grounded selection: the candidate pathways (OpenTargets' Reactome-backed set)
+    are offered here, in the user message, because they vary per gene and so can't
+    live in the cached system prompt. The model picks the ones the abstract text
+    implicates in the disease context and quotes the supporting phrase, rather than
+    generating pathway names from prior knowledge — which is what let the extractor
+    invent 'Immune System' for CD276 from a bare function description.
+    """
+    context = load_disease_context()["context"]
+    if candidates:
+        listing = "\n".join(f"- {c}" for c in candidates)
+        return (
+            f"Candidate pathways (Reactome-backed, from OpenTargets). Which of "
+            f"these does the text below implicate in {context}? For each you "
+            f"select, quote the phrase from the text that supports it. Return only "
+            f"pathways the text supports — an empty list is correct if the text "
+            f"discusses none. You may add a pathway NOT in this list only if the "
+            f"text explicitly names it.\n{listing}"
+        )
+    return (
+        f"No candidate pathways were supplied for {gene}. Include a pathway only if "
+        f"the text below explicitly names it, with a supporting quote from the "
+        f"text; otherwise return an empty pathway list."
+    )
+
+
 async def extract_from_text(
-    gene: str, text: str, source_pmids: list[str]
+    gene: str,
+    text: str,
+    source_pmids: list[str],
+    disease_focus: bool = True,
+    pathway_candidates: list[str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Extract structured annotations for a gene from free text.
 
@@ -216,14 +288,27 @@ async def extract_from_text(
     forced (prompt caching + token logging handled there), then attaches
     validated source PMIDs to the returned annotation. Returns
     ``(annotation, usage)`` where ``usage`` is the call's token-usage dict.
+
+    ``disease_focus=False`` drops the disease-context suffix from the system
+    prompt — see :func:`build_system_prompt`.
+
+    ``pathway_candidates`` (PubMed path only) switches the pathway field from
+    generation to grounded selection: the listed candidates are offered in the
+    user message and the model returns only the ones the text supports, each with
+    a quote. ``None`` (UniProt/OpenTargets) leaves the pathway field unconstrained,
+    but those callers drop it anyway (:func:`_drop_extracted_pathways`).
     """
     truncated = _truncate_words(text)
 
-    user_content = f"Gene: {gene}\n\n{truncated}"
+    parts = [f"Gene: {gene}"]
+    if pathway_candidates is not None:
+        parts.append(_pathway_selection_block(gene, pathway_candidates))
+    parts.append(truncated)
+    user_content = "\n\n".join(parts)
 
     annotation_input, usage = await call_tool(
         model=EXTRACTION_MODEL,
-        system_prompt=build_system_prompt(),
+        system_prompt=build_system_prompt(disease_focus),
         messages=[{"role": "user", "content": user_content}],
         tools=ANNOTATION_TOOL,
         tool_name="annotate_target",
@@ -240,6 +325,30 @@ async def extract_from_text(
     # Only pass through validated PMIDs — never invent or forward unvalidated IDs.
     annotation["source_pmids"] = validate_pmids(source_pmids)
     return annotation, usage
+
+
+def _drop_extracted_pathways(annotation: dict[str, Any], source: str) -> dict[str, Any]:
+    """Clear LLM-guessed pathways from a structured source's extraction.
+
+    Pathway extraction is kept for PubMed only. OpenTargets already publishes
+    Reactome pathways with stable IDs, which are folded in directly by
+    :func:`src.merger.reconcile_pathways` — an LLM re-reading of the same payload
+    can only add name drift. UniProt exposes no pathway field at all, so anything
+    the model returned there was inferred from GO terms and free text rather than
+    read off the record.
+
+    Every other field (functions, cellular_states, disease_associations,
+    interactors, confidence) is untouched — those still merge normally.
+    """
+    dropped = annotation.get("pathways") or []
+    if dropped:
+        log.info(
+            "Dropping %d LLM-extracted pathway(s) from %s for %s (structured "
+            "source; pathways come from OpenTargets IDs): %s",
+            len(dropped), source, annotation.get("gene_symbol", "?"), dropped,
+        )
+    annotation["pathways"] = []
+    return annotation
 
 
 def _format_uniprot_text(uniprot_data: dict[str, Any]) -> str:
@@ -273,7 +382,10 @@ async def extract_from_uniprot(
     Returns ``(annotation, usage)``.
     """
     text = _format_uniprot_text(uniprot_data)
-    return await extract_from_text(gene, text, source_pmids=[])
+    # Disease-agnostic source: scored on its own terms, not against DISEASE_CONTEXT.
+    annotation, usage = await extract_from_text(
+        gene, text, source_pmids=[], disease_focus=False)
+    return _drop_extracted_pathways(annotation, "uniprot"), usage
 
 
 def _format_opentargets_text(ot_data: dict[str, Any]) -> str:
@@ -312,4 +424,7 @@ async def extract_from_opentargets(
     Returns ``(annotation, usage)``.
     """
     text = _format_opentargets_text(ot_data)
-    return await extract_from_text(gene, text, source_pmids=[])
+    # Disease-agnostic source: scored on its own terms, not against DISEASE_CONTEXT.
+    annotation, usage = await extract_from_text(
+        gene, text, source_pmids=[], disease_focus=False)
+    return _drop_extracted_pathways(annotation, "opentargets"), usage

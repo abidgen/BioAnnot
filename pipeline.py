@@ -55,7 +55,13 @@ from src.extractor import (
     extract_from_uniprot,
     extract_from_opentargets,
 )
-from src.merger import merge_annotations
+from src.merger import (
+    merge_annotations,
+    reconcile_pathways,
+    structured_pathways_from_opentargets,
+    structured_pathways_from_uniprot,
+)
+from src.tractability import attach_tractability
 from src.pathways import SYNONYMS_PATH
 from src.filters.gtex_safety import assess_safety
 from src.network import (
@@ -147,6 +153,11 @@ class RunStats:
     noncanonical_flagged: list[str] = field(default_factory=list)
     # Populated in main() from src.gene_aliases.alias_resolution_summary.
     alias_summary: dict = field(default_factory=dict)
+    # Model names + prompt version, recorded so a later run-to-run comparison
+    # reads them off the report instead of inferring them from config history.
+    extraction_model: str = ""
+    merge_model: str = ""
+    prompt_version: str = ""
 
     def add_usage(self, usage: dict) -> None:
         self.llm_calls += 1
@@ -220,6 +231,23 @@ class RunStats:
             rows.append(_row("      -> retry: REFRESH_GENE_ALIASES=true"))
         return rows
 
+    def _model_rows(self) -> list[str]:
+        """Report rows naming the models that produced this run.
+
+        Without these, comparing two runs means inferring the model from whatever
+        ``.env`` happened to contain at the time — which is unrecoverable once
+        ``.env`` changes, since it is untracked.
+        """
+        if not (self.extraction_model or self.merge_model):
+            return []
+        return [
+            _divider(),
+            _row(" Models"),
+            _row(f"   Extraction: {self.extraction_model}"),
+            _row(f"   Merge:      {self.merge_model}"),
+            _row(f"   Prompt ver: {self.prompt_version}"),
+        ]
+
     def print_report(self, annotations: dict) -> None:
         # Count NON-CANONICAL across all annotations
         for gene, ann in annotations.items():
@@ -258,6 +286,7 @@ class RunStats:
             _row(f"   Remerged:   {self.genes_remerged:<4} (raw-cache, no fetch/extract)"),
             *prune_rows,
             *self._alias_rows(),
+            *self._model_rows(),
             _divider(),
             _row(" Pathway Quality"),
             _row(f"   NON-CANONICAL: {self.noncanonical_total}/{total_pathways} ({nc_pct:.1f}%)"),
@@ -301,27 +330,53 @@ async def run_fetch_stage(gene: str, config: PipelineConfig) -> dict[str, Any]:
 
 async def run_extract_stage(
     gene: str, fetched: dict[str, Any], config: PipelineConfig
-) -> tuple[list[dict], list[dict]]:
+) -> tuple[list[dict], list[dict], list[dict]]:
     """Extract structured annotations from each source.
 
     Runs the LLM extractor over PubMed text, UniProt, and OpenTargets, persists
     the per-source extractions to ``{run_dir}/raw/{gene}_raw.json``, and returns
-    ``(extractions, usages)`` — every successful per-source extraction
-    (**pre-confidence-filter**) plus the per-call token-usage dicts for stats
-    accounting. The confidence gate is applied later, at consumption in
-    ``run_gene``, so the raw cache stores the unfiltered extractions and a
-    ``CONFIDENCE_THRESHOLD`` change is honored by re-filtering on a re-merge
-    rather than forcing re-extraction.
+    ``(extractions, usages, literature_pathways)`` — every successful per-source
+    extraction (**pre-confidence-filter**), the per-call token-usage dicts for
+    stats accounting, and the PubMed grounded pathway selections. The confidence
+    gate is applied later, at consumption in ``run_gene``, so the raw cache stores
+    the unfiltered extractions and a ``CONFIDENCE_THRESHOLD`` change is honored by
+    re-filtering on a re-merge rather than forcing re-extraction.
+
+    Two ID-backed structured sources supply the candidate set for grounded
+    selection (generation → selection): OpenTargets' Reactome pathways and UniProt
+    GO biological-process terms. Offering both means the literature verifies the
+    structured associations rather than the extractor inventing pathways from
+    function-description prose.
     """
     usages: list[dict] = []
 
-    pubmed_ann, pubmed_usage = await extract_from_text(
-        gene, fetched["pubmed_text"], fetched["pmids"]
-    )
-    usages.append(pubmed_usage)
-
     up_data = fetched["uniprot"]
     ot_data = fetched["opentargets"]
+
+    # ID-backed pathway names from both structured sources are the selection
+    # candidates offered to the PubMed extractor (OpenTargets Reactome pathways +
+    # UniProt GO biological-process terms), OpenTargets first and case-insensitively
+    # deduped. An empty list (e.g. CD276, no OT pathways and no GO-BP terms)
+    # restricts PubMed pathways to those the abstracts name outright.
+    ot_candidates = [p["name"] for p in structured_pathways_from_opentargets(ot_data)]
+    go_candidates = [p["name"] for p in structured_pathways_from_uniprot(up_data)]
+    candidates: list[str] = []
+    seen_cand: set[str] = set()
+    for name in ot_candidates + go_candidates:
+        if name.lower() in seen_cand:
+            continue
+        seen_cand.add(name.lower())
+        candidates.append(name)
+
+    pubmed_ann, pubmed_usage = await extract_from_text(
+        gene, fetched["pubmed_text"], fetched["pmids"],
+        pathway_candidates=candidates,
+    )
+    usages.append(pubmed_usage)
+    # The PubMed selections (name + quote) drive pathway categorization downstream.
+    # Captured here, independent of the confidence gate and the merge, so the
+    # pathway record is deterministic given the raw cache.
+    literature_pathways = pubmed_ann.get("pathways") or []
 
     uniprot_ann = None
     if up_data:
@@ -346,7 +401,7 @@ async def run_extract_stage(
     # Return every successful per-source extraction, unfiltered; run_gene applies
     # the confidence gate at consumption (see docstring).
     extractions = [a for a in [pubmed_ann, uniprot_ann, ot_ann] if a]
-    return extractions, usages
+    return extractions, usages, literature_pathways
 
 
 async def run_merge_stage(
@@ -450,7 +505,45 @@ async def run_enrich_stage(
 #       (src/gene_aliases.py) and the generic "disease" catch-all dropped from the
 #       primary OR-clause (src/utils.py) — the fetched abstract set is materially
 #       more on-target, so v4 raw caches must regenerate against it.
-EXTRACT_PROMPT_VERSION = "5"
+#   v6: UniProt/OpenTargets extractions no longer receive the DISEASE_CONTEXT
+#       suffix (src/extractor.py build_system_prompt(disease_focus=False)) — those
+#       sources are disease-agnostic and were self-scoring 0.40-0.65 against the
+#       0.65 gate, collapsing most genes to a single source. Their system prompt
+#       changed, so v5 raw caches must regenerate.
+#   v7: pathway extraction restricted to PubMed — UniProt/OpenTargets extractions
+#       return no pathways (src/extractor.py _drop_extracted_pathways), and
+#       OpenTargets' Reactome pathways are folded in structurally by ID instead
+#       (src/merger.py attach_structured_pathways). The raw cache payload also
+#       gained ot_pathways, so v6 entries must regenerate.
+#   v8: fixes the v7 raw-cache payload, which stored ot_pathways already converted
+#       to {name, reactome_id, provenance}; attach_structured_pathways re-converts
+#       and found no {pathway, pathwayId} keys, so runs 20260723_205505/_210040
+#       emitted zero structured pathways. v7 entries hold that bad shape and must
+#       be invalidated, not just overwritten on the next cold fetch.
+#   v9: PubMed pathway extraction switched from generation to grounded selection —
+#       OpenTargets' Reactome-ID pathways are offered as candidates and the model
+#       returns only the ones the abstracts support, each with a supporting_evidence
+#       quote (src/extractor.py; ANNOTATION_TOOL pathways items are now objects).
+#       The raw-cache payload gained literature_pathways, and reconcile_pathways
+#       (src/merger.py) replaced attach_structured_pathways with a three-way
+#       provenance (structured_supported / structured_unsupported / literature_only).
+#       v8 entries lack literature_pathways and carry string-shaped pathways, so
+#       they must regenerate.
+#   v10: UniProt GO biological-process terms added as a second structured pathway
+#        source (src/merger.py structured_pathways_from_uniprot), matched by GO ID.
+#        Their names join the OpenTargets candidate set offered to PubMed grounded
+#        selection, so the selection input — and thus the extraction — changes; the
+#        raw-cache payload also gained uniprot_go. v9 entries lack it and were
+#        selected against OT candidates only, so they must regenerate.
+#   v11: OpenTargets tractability fetched and routed structurally into the merged
+#        record (src/tractability.py), feeding the composite's druggability term.
+#        The raw-cache payload gained the tractability buckets, so v10 entries lack
+#        them; regenerate so a warm re-merge doesn't score druggability as absent.
+#   v12: OpenTargets known drugs / clinical candidates fetched and routed
+#        structurally (src/fetchers/opentargets.py drugAndClinicalCandidates) and
+#        listed in the report. The raw-cache payload gained known_drugs, so v11
+#        entries lack them and must regenerate.
+EXTRACT_PROMPT_VERSION = "12"
 
 RAW_CACHE_SUBDIR = "raw"
 FINAL_CACHE_SUBDIR = "final"
@@ -680,14 +773,30 @@ def write_cache(gene: str, config: PipelineConfig, result: dict) -> None:
     log.info("Gene %s: final result cached to %s", gene, path)
 
 
-def read_raw_cache(gene: str, config: PipelineConfig) -> list[dict] | None:
-    """Return a gene's cached per-source extractions (unfiltered), or None on miss.
+def read_raw_cache(
+    gene: str, config: PipelineConfig
+) -> tuple[list[dict], list[dict], list[dict], list[dict], list[dict], list[dict]] | None:
+    """Return the cached structured fetch/extract outputs, or None on miss.
+
+    Tuple order:
+    ``(extractions, ot_pathways, literature_pathways, uniprot_go, tractability, known_drugs)``.
 
     Honors ENABLE_CACHE and FORCE_RERUN (which bypasses both layers). FORCE_REMERGE
     deliberately does NOT bypass this layer — that is what lets a re-merge skip
     re-fetching/re-extracting: the extractions are reused and only the confidence
-    filter + merge + enrich rerun. An empty list is a valid hit (the gene yielded
-    no extraction at all) and is returned as ``[]``.
+    filter + merge + enrich rerun. Empty lists are a valid hit (the gene yielded no
+    extraction at all).
+
+    ``ot_pathways`` are OpenTargets' structured Reactome pathways (native
+    ``{pathway, pathwayId}`` shape); ``uniprot_go`` are UniProt's GO terms (native
+    ``{id, aspect, term}`` shape, all aspects — reconcile filters to P);
+    ``literature_pathways`` are the PubMed grounded selections
+    (``{pathway, supporting_evidence}``); ``tractability`` are OpenTargets'
+    applicable tractability buckets (``{id, modality}``); ``known_drugs`` are
+    OpenTargets' drugs/clinical candidates (``{id, name, drug_type, max_stage}``).
+    All are *fetch/extract* outputs that bypass the LLM, so they belong in this
+    layer — caching them keeps the re-merge path fetch-free while still reproducing
+    the structured signals.
     """
     if not config.enable_cache or config.force_rerun:
         return None
@@ -696,19 +805,43 @@ def read_raw_cache(gene: str, config: PipelineConfig) -> list[dict] | None:
         data = _load_cache_file(path)
         if data is not None:
             log.info("Gene %s: raw extraction cache hit", gene)
-            return data.get("extractions")
+            return (
+                data.get("extractions") or [],
+                data.get("ot_pathways") or [],
+                data.get("literature_pathways") or [],
+                data.get("uniprot_go") or [],
+                data.get("tractability") or [],
+                data.get("known_drugs") or [],
+            )
     return None
 
 
 def write_raw_cache(
-    gene: str, config: PipelineConfig, extractions: list[dict]
+    gene: str,
+    config: PipelineConfig,
+    extractions: list[dict],
+    ot_pathways: list[dict] | None = None,
+    literature_pathways: list[dict] | None = None,
+    uniprot_go: list[dict] | None = None,
+    tractability: list[dict] | None = None,
+    known_drugs: list[dict] | None = None,
 ) -> None:
-    """Persist a gene's unfiltered per-source extractions (no-op if disabled)."""
+    """Persist a gene's unfiltered extractions + structured fetch outputs (no-op if off)."""
     if not config.enable_cache:
         return
     path = _raw_cache_path(gene, config)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"extractions": extractions}, indent=2, default=str))
+    path.write_text(json.dumps(
+        {
+            "extractions": extractions,
+            "ot_pathways": ot_pathways or [],
+            "literature_pathways": literature_pathways or [],
+            "uniprot_go": uniprot_go or [],
+            "tractability": tractability or [],
+            "known_drugs": known_drugs or [],
+        },
+        indent=2, default=str,
+    ))
     log.info("Gene %s: raw extraction cached to %s", gene, path)
 
 
@@ -782,8 +915,10 @@ async def run_gene(
 
     # Layer 1 — raw extraction cache: a hit replays merge + enrich with no
     # fetch/extract API calls (the fetch/extract-free re-merge path).
-    extractions = read_raw_cache(gene, config)
-    if extractions is not None:
+    cached_raw = read_raw_cache(gene, config)
+    if cached_raw is not None:
+        (extractions, ot_pathways, literature_pathways,
+         uniprot_go, tractability, known_drugs) = cached_raw
         log.info(
             "Gene %s: raw-cache hit → replaying merge + enrich "
             "(no fetch/extract API calls)",
@@ -794,10 +929,26 @@ async def run_gene(
     else:
         full_chain = True
         fetched = await run_fetch_stage(gene, config)
-        extractions, extract_usages = await run_extract_stage(gene, fetched, config)
+        extractions, extract_usages, literature_pathways = await run_extract_stage(
+            gene, fetched, config
+        )
         for usage in extract_usages:
             stats.add_usage(usage)
-        write_raw_cache(gene, config, extractions)
+        # The structured OpenTargets/UniProt fetch outputs bypass the LLM entirely;
+        # cache them beside the extractions so a re-merge keeps them. Stored in
+        # their native shapes — OpenTargets pathways {pathway, pathwayId} + UniProt
+        # GO {id, aspect, term} (conversion is reconcile_pathways' job, and doing it
+        # here too silently yielded zero structured pathways in run 20260723_205505),
+        # OpenTargets tractability buckets {id, modality}, and known drugs.
+        ot = fetched["opentargets"] or {}
+        ot_pathways = ot.get("pathways") or []
+        uniprot_go = (fetched["uniprot"] or {}).get("go_terms") or []
+        tractability = ot.get("tractability") or []
+        known_drugs = ot.get("known_drugs") or []
+        write_raw_cache(
+            gene, config, extractions, ot_pathways, literature_pathways,
+            uniprot_go, tractability, known_drugs,
+        )
 
     # Apply the confidence gate here (not at extract time) so the raw cache holds
     # the unfiltered extractions: a CONFIDENCE_THRESHOLD change invalidates the
@@ -813,6 +964,24 @@ async def run_gene(
         return None
     if merge_usage:
         stats.add_usage(merge_usage)
+
+    # Reconcile pathways deterministically, after the merge, so the merge LLM never
+    # arbitrates them: cross both ID-backed structured sources (OpenTargets Reactome
+    # pathways + UniProt GO-BP terms) with the PubMed grounded selections into the
+    # supported / unsupported / literature_only buckets, feeding the network only
+    # the literature-grounded ones.
+    merged = reconcile_pathways(
+        merged, {"pathways": ot_pathways}, {"go_terms": uniprot_go},
+        literature_pathways, _reactome_ref(),
+    )
+
+    # Fold in OpenTargets' structured tractability (druggability), bypassing the
+    # LLM. Kept distinct from the literature-mined druggability_notes; the network
+    # scorer prefers this graded [0,1] signal, and the report shows them separately.
+    merged = attach_tractability(merged, tractability)
+    # OpenTargets known drugs & clinical candidates — actual therapies (distinct
+    # from tractability potential). Display-only; the report lists them.
+    merged["known_drugs"] = known_drugs
 
     enriched = await run_enrich_stage(gene, merged, config)
 
@@ -888,6 +1057,14 @@ async def main() -> None:
             len(legacy), config.cache_dir,
         )
 
+    # Record the models explicitly: comparing two runs after the fact should never
+    # require inferring which model produced them from config history. Runs before
+    # this line was added (e.g. 20260717_123237) are unidentifiable for exactly
+    # that reason.
+    log.info(
+        "Models: extraction=%s merge=%s (prompt version %s)",
+        config.extraction_model, config.merge_model, EXTRACT_PROMPT_VERSION,
+    )
     log.info("Running in disease context: %s", config.disease_context)
     # Auto-derive the disease synonym/search-term set from the single context
     # label (MeSH + LLM, cached) unless DISEASE_TERMS is set manually. Runs once;
@@ -916,6 +1093,9 @@ async def main() -> None:
     stats = RunStats()
     stats.genes_total = len(genes)
     stats.alias_summary = alias_resolution_summary(genes)
+    stats.extraction_model = config.extraction_model
+    stats.merge_model = config.merge_model
+    stats.prompt_version = EXTRACT_PROMPT_VERSION
 
     # Process genes with a concurrency limit (respect API rate limits).
     sem = asyncio.Semaphore(config.semaphore_limit)

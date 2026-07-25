@@ -119,6 +119,73 @@ def test_tier1_precedence_over_tier2(monkeypatch):
     assert tp53["safety_penalty"] == 0.60
 
 
+def test_tractability_is_the_druggability_signal_with_notes_fallback(monkeypatch):
+    _set_weights(monkeypatch)
+    from src.network import compute_priority_scores
+    common = dict(
+        node_type="target", confidence=1.0,
+        disease_associations=[{"disease": "cancer", "role": "tumor_suppressor",
+                               "evidence_strength": "strong"}],
+        cellxgene_expression={"cell_type_count": 5}, safety_assessment=_safety(),
+    )
+    G = nx.MultiDiGraph()
+    # A: structured tractability (Approved Drug → 1.0), no literature note.
+    G.add_node("A", druggability_notes="",
+               tractability={"score": 1.0, "top_bucket": "Approved Drug",
+                             "modalities": ["small molecule"]}, **common)
+    # B: no tractability → weak 0.2 fallback from the literature note.
+    G.add_node("B", druggability_notes="some inhibitor", tractability={}, **common)
+    scores = {s["gene"]: s for s in compute_priority_scores(G)}
+    assert scores["A"]["tractability_score"] == 1.0
+    assert scores["A"]["druggability_score"] == 1.0
+    assert scores["B"]["tractability_score"] == 0.0
+    assert scores["B"]["druggability_score"] == 0.2   # literature-note fallback
+    # The graded structured signal outranks the binary note (all else equal).
+    assert scores["A"]["composite"] > scores["B"]["composite"]
+
+
+def test_go_bp_comembership_is_a_separate_edge():
+    from src.network import build_target_network
+    ann = {
+        "A": {"pathways": ["Signaling by WNT", "muscle differentiation"],
+              "pathway_details": [
+                  {"name": "Signaling by WNT", "provenance": "structured_supported"},
+                  {"name": "muscle differentiation", "provenance": "go_supported"}]},
+        "B": {"pathways": ["Signaling by WNT"], "pathway_details": [
+            {"name": "Signaling by WNT", "provenance": "structured_supported"}]},
+        "C": {"pathways": ["muscle differentiation"], "pathway_details": [
+            {"name": "muscle differentiation", "provenance": "go_supported"}]},
+    }
+    G = build_target_network(ann, include_interactor_nodes=False)
+    # A–B share a Reactome pathway → pathway_comembership only.
+    assert G.has_edge("A", "B", "pathway_comembership")
+    assert not G.has_edge("A", "B", "go_bp_comembership")
+    # A–C share a GO-BP term → go_bp_comembership only.
+    assert G.has_edge("A", "C", "go_bp_comembership")
+    assert not G.has_edge("A", "C", "pathway_comembership")
+    assert G["A"]["C"]["go_bp_comembership"]["shared_go_bp"] == ["muscle differentiation"]
+
+
+def test_go_bp_split_is_score_neutral(monkeypatch):
+    # Splitting GO-BP into its own edge must not change any composite: a pair
+    # sharing one term is equally connected whether that term is Reactome or GO-BP,
+    # and centrality runs on the multiplicity-collapsed nx.Graph(G).
+    _set_weights(monkeypatch)
+    from src.network import build_target_network, compute_priority_scores
+
+    def graph(prov):
+        ann = {g: {"confidence": 1.0, "pathways": ["X"],
+                   "pathway_details": [{"name": "X", "provenance": prov}]}
+               for g in ("A", "B")}
+        return build_target_network(ann, include_interactor_nodes=False)
+
+    reac = {s["gene"]: s["composite"]
+            for s in compute_priority_scores(graph("structured_supported"))}
+    go = {s["gene"]: s["composite"]
+          for s in compute_priority_scores(graph("go_supported"))}
+    assert reac == go and reac["A"] == pytest.approx(go["A"])
+
+
 def test_only_target_nodes_scored():
     from src.network import compute_priority_scores
     G = make_test_graph()

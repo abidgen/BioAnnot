@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -141,21 +142,248 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _flag_noncanonical(pathways: list[str], reactome_ref: set[str]) -> list[str]:
+def _pathway_name(entry: Any) -> str:
+    """Pathway name from an entry that is a plain string or a pathway object.
+
+    The extractor's ``pathways`` field is now a list of ``{pathway,
+    supporting_evidence}`` objects (grounded selection), while structured entries
+    use ``{name, reactome_id}`` and legacy/merge output may still be bare strings.
+    Normalize all three to the name string so the same flagging code handles any
+    shape.
+    """
+    if isinstance(entry, dict):
+        return str(entry.get("pathway") or entry.get("name") or "").strip()
+    return str(entry).strip()
+
+
+def _flag_noncanonical(pathways: list, reactome_ref: set[str]) -> list[str]:
     """Canonicalize pathway names; prefix unresolved ones with NON-CANONICAL:.
 
-    Each name is run through :func:`src.pathways.fuzzy_canonical`: exact/synonym/
-    fuzzy hits are replaced with the exact Reactome string, everything else is
-    prefixed ``NON-CANONICAL: ``. Idempotent — a name already carrying the prefix
-    is checked on its bare form, never double-prefixed.
+    Accepts entries as strings or ``{pathway,…}`` / ``{name,…}`` objects (see
+    :func:`_pathway_name`). Each name is run through
+    :func:`src.pathways.fuzzy_canonical`: exact/synonym/fuzzy hits are replaced
+    with the exact Reactome string, everything else is prefixed
+    ``NON-CANONICAL: ``. Idempotent — a name already carrying the prefix is checked
+    on its bare form, never double-prefixed. Empty-named entries are skipped.
     """
     flagged: list[str] = []
     for pathway in pathways:
-        is_canonical, name, _method = fuzzy_canonical(
-            pathway, reactome_ref, _SYNONYMS, FUZZY_THRESHOLD
+        name = _pathway_name(pathway)
+        if not name:
+            continue
+        is_canonical, resolved, _method = fuzzy_canonical(
+            name, reactome_ref, _SYNONYMS, FUZZY_THRESHOLD
         )
-        flagged.append(name if is_canonical else NON_CANONICAL_PREFIX + name)
+        flagged.append(resolved if is_canonical else NON_CANONICAL_PREFIX + resolved)
     return flagged
+
+
+# Reactome stable identifier, e.g. R-HSA-525793. OpenTargets returns these
+# alongside each pathway name, which is what makes the structured path trustworthy
+# without any name matching.
+_REACTOME_ID_RE = re.compile(r"^R-HSA-\d+$")
+
+# GO identifier, e.g. GO:0007519 (always GO: + 7 zero-padded digits). UniProt
+# cross-references GO with these; a biological-process term keyed by its GO ID is
+# as trustworthy-by-identity as an OpenTargets Reactome-ID pathway.
+_GO_ID_RE = re.compile(r"^GO:\d{7}$")
+
+# Pathway provenance. A pathway is trustworthy when a structured source backs it
+# with a stable ID (OpenTargets Reactome ID, or a UniProt GO biological-process ID)
+# AND the literature we fetched corroborates it; the weaker cases are kept but
+# distinguished so the network can be fed only the grounded ones.
+PROVENANCE_STRUCTURED_SUPPORTED = "structured_supported"      # OT Reactome ID + literature quote
+PROVENANCE_STRUCTURED_UNSUPPORTED = "structured_unsupported"  # OT Reactome ID, no literature support
+PROVENANCE_GO_SUPPORTED = "go_supported"                      # UniProt GO-BP ID + literature quote
+PROVENANCE_GO_UNSUPPORTED = "go_unsupported"                  # UniProt GO-BP ID, no literature support
+PROVENANCE_LITERATURE_ONLY = "literature_only"               # named in text, absent from both
+
+
+def structured_pathways_from_opentargets(ot_data: dict | None) -> list[dict]:
+    """Reactome pathways taken straight from the OpenTargets payload.
+
+    OpenTargets returns ``{pathway, pathwayId}`` with Reactome stable IDs, so
+    these bypass the LLM extractor entirely — the same pattern as STRING PPI
+    partners and the GTEx safety filter. Because each carries a stable ID, they
+    are canonical by construction and are never fuzzy-matched or flagged
+    ``NON-CANONICAL:``; identity is the ID, not the name. Returned as
+    ``{name, reactome_id}``; provenance is assigned later by
+    :func:`reconcile_pathways` once literature support is known.
+
+    Entries without a well-formed ``R-HSA-<digits>`` ID are dropped rather than
+    demoted — an ID-less entry offers no more assurance than an extracted name,
+    and silently promoting one would defeat the point of the ID check.
+    """
+    out: list[dict] = []
+    seen: set[str] = set()
+    for entry in (ot_data or {}).get("pathways") or []:
+        name = str(entry.get("pathway", "")).strip()
+        pathway_id = str(entry.get("pathwayId", "")).strip()
+        if not name or not _REACTOME_ID_RE.match(pathway_id) or pathway_id in seen:
+            continue
+        seen.add(pathway_id)
+        out.append({"name": name, "reactome_id": pathway_id})
+    return out
+
+
+def structured_pathways_from_uniprot(uniprot_data: dict | None) -> list[dict]:
+    """Biological-process GO terms from a UniProt record as a structured source.
+
+    UniProt cross-references GO with three aspects — P (biological process), C
+    (cellular component), F (molecular function). Only the P terms describe
+    processes/pathways, so those are taken and identified by GO ID: the same
+    ID-not-name trust the OpenTargets Reactome path uses, so they bypass fuzzy
+    canonicalization and are never flagged ``NON-CANONICAL:``. C and F aspects
+    (localization / molecular function) are not pathways and are ignored.
+
+    Returned as ``{name, go_id}``; provenance is assigned by
+    :func:`reconcile_pathways` once literature support is known. Entries without a
+    well-formed ``GO:#######`` ID, or with a duplicate ID, are dropped.
+    """
+    out: list[dict] = []
+    seen: set[str] = set()
+    for term in (uniprot_data or {}).get("go_terms") or []:
+        if str(term.get("aspect", "")).strip().upper() != "P":
+            continue
+        name = str(term.get("term", "")).strip()
+        go_id = str(term.get("id", "")).strip()
+        if not name or not _GO_ID_RE.match(go_id) or go_id in seen:
+            continue
+        seen.add(go_id)
+        out.append({"name": name, "go_id": go_id})
+    return out
+
+
+def _index_literature_pathways(literature_pathways: list | None) -> tuple[dict, list]:
+    """Index PubMed-selected pathways by normalized name → {name, evidence}.
+
+    Preserves first-seen order and drops duplicates / empty names. Each entry is
+    a ``{pathway, supporting_evidence}`` object from the grounded PubMed selection.
+    """
+    index: dict[str, dict] = {}
+    order: list[str] = []
+    for entry in literature_pathways or []:
+        name = _pathway_name(entry)
+        if not name:
+            continue
+        norm = name.lower()
+        if norm in index:
+            continue
+        evidence = (
+            str(entry.get("supporting_evidence", "")).strip()
+            if isinstance(entry, dict) else ""
+        )
+        index[norm] = {"name": name, "evidence": evidence}
+        order.append(norm)
+    return index, order
+
+
+def reconcile_pathways(
+    merged: dict,
+    ot_data: dict | None,
+    uniprot_data: dict | None,
+    literature_pathways: list | None,
+    reactome_ref: set[str],
+) -> dict:
+    """Cross the two structured sources with the literature's selections.
+
+    Two ID-keyed structured sources — OpenTargets (Reactome stable IDs) and UniProt
+    GO biological-process terms (GO IDs) — are each crossed against the PubMed
+    grounded selection. Every pathway lands in one of five buckets:
+
+      * ``structured_supported``   — an OpenTargets Reactome-ID pathway the PubMed
+        extraction also selected (with a supporting quote);
+      * ``structured_unsupported`` — an OpenTargets Reactome-ID pathway the
+        literature did not corroborate;
+      * ``go_supported``           — a UniProt GO-BP term the literature selected;
+      * ``go_unsupported``         — a UniProt GO-BP term the literature did not
+        corroborate;
+      * ``literature_only``        — a pathway the text named explicitly that is
+        absent from both structured sets (canonicalized / NON-CANONICAL flagged,
+        since it came from free text).
+
+    OpenTargets is the primary structured source: a GO term whose name an
+    OpenTargets Reactome pathway already covers is skipped (Reactome wins). Writes
+    ``pathway_details`` (name, reactome_id, go_id, provenance, supporting_evidence)
+    for all buckets, but the flat ``pathways`` list — consumed by network.py, the
+    TSV, and the report — carries only the literature-grounded ones
+    (``structured_supported``, ``go_supported``, ``literature_only``). The two
+    ``*_unsupported`` buckets are retained for audit but withheld from scoring: a
+    structured association the fetched literature never mentions is unverified by
+    construction.
+    """
+    ot_structured = structured_pathways_from_opentargets(ot_data)
+    go_structured = structured_pathways_from_uniprot(uniprot_data)
+    lit_index, lit_order = _index_literature_pathways(literature_pathways)
+
+    details: list[dict] = []
+    covered: set[str] = set()  # normalized names already placed by a structured source
+
+    # OpenTargets (Reactome ID) — primary structured source.
+    for entry in ot_structured:
+        norm = entry["name"].strip().lower()
+        covered.add(norm)
+        lit = lit_index.get(norm)
+        details.append({
+            "name": entry["name"],
+            "reactome_id": entry["reactome_id"],
+            "go_id": None,
+            "provenance": (
+                PROVENANCE_STRUCTURED_SUPPORTED if lit
+                else PROVENANCE_STRUCTURED_UNSUPPORTED
+            ),
+            "supporting_evidence": lit["evidence"] if lit else "",
+        })
+
+    # UniProt GO biological process (GO ID) — second structured source. Skip a term
+    # OpenTargets already covers by name so a pathway isn't double-listed.
+    for entry in go_structured:
+        norm = entry["name"].strip().lower()
+        if norm in covered:
+            continue
+        covered.add(norm)
+        lit = lit_index.get(norm)
+        details.append({
+            "name": entry["name"],
+            "reactome_id": None,
+            "go_id": entry["go_id"],
+            "provenance": (
+                PROVENANCE_GO_SUPPORTED if lit else PROVENANCE_GO_UNSUPPORTED
+            ),
+            "supporting_evidence": lit["evidence"] if lit else "",
+        })
+
+    # Literature-only: selected names matching neither structured source. These are
+    # free-text names, so canonicalize / NON-CANONICAL-flag them (structured names
+    # never are — they carry a stable ID).
+    for norm in lit_order:
+        if norm in covered:
+            continue
+        lit = lit_index[norm]
+        details.append({
+            "name": _flag_noncanonical([lit["name"]], reactome_ref)[0],
+            "reactome_id": None,
+            "go_id": None,
+            "provenance": PROVENANCE_LITERATURE_ONLY,
+            "supporting_evidence": lit["evidence"],
+        })
+
+    merged["pathway_details"] = details
+    # Only literature-grounded pathways feed the network (dedup, order-preserving);
+    # the two *_unsupported buckets stay in pathway_details but out of scoring.
+    withheld = {PROVENANCE_STRUCTURED_UNSUPPORTED, PROVENANCE_GO_UNSUPPORTED}
+    seen: set[str] = set()
+    flat: list[str] = []
+    for d in details:
+        if d["provenance"] in withheld:
+            continue
+        key = d["name"].lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        flat.append(d["name"])
+    merged["pathways"] = flat
+    return merged
 
 
 def _union_source_pmids(source_annotations: list[dict]) -> list[str]:
