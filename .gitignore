@@ -37,7 +37,7 @@ refs/gtex_median_tpm.gct.gz
 refs/census_cache/
 refs/gene_aliases/
 ref/disease_terms/
-scripts/build_presentaion/
+scripts/build_presentation/
 outputs/_backup_prerun/
 outputs/*.jsonl
 outputs/*.json
