@@ -1,9 +1,9 @@
 # Information Flow — From Gene List to Ranked Targets
 
-> A top-to-bottom trace of how data moves through the pipeline, using the real
-> 5-gene validation run in `outputs/` (`FOXF1, TP53, EGFR, KRAS, BRCA1`).
-> Every number below is taken from the actual run logs and output files, not
-> illustrative placeholders.
+> A top-to-bottom trace of how data moves through the pipeline, using a real
+> validation run in `outputs/`, followed end-to-end through **FOXF1** (with
+> `TP53, EGFR, KRAS` as the rest of the run). Every number below is taken from the
+> actual run logs and output files, not illustrative placeholders.
 
 ---
 
@@ -16,14 +16,13 @@ FOXF1
 TP53
 EGFR
 KRAS
-BRCA1
 ```
 
-`load_gene_list()` strips blanks/comments and uppercases. These 5 symbols are
+`load_gene_list()` strips blanks/comments and uppercases. The symbols are
 processed concurrently (max 3 at a time, `asyncio.Semaphore(3)`).
 
 The rest of this document follows **FOXF1** end-to-end, then shows how the
-**ranking** across all five genes is computed.
+**ranking** across the run's genes is computed.
 
 ---
 
@@ -65,12 +64,25 @@ model fills in `functions`, `cellular_states`, `pathways`,
 `disease_associations` (each with `role` + `evidence_strength`), `interactors`,
 `druggability_notes`, and a `confidence` number.
 
-- **Model:** `claude-opus-4-8` for extraction, at **`temperature=0`** (greedy) — faithful
-  structured extraction is a deterministic task, and pinning it keeps a cold rerun reproducible.
+**Pathways are grounded selection, not free generation.** For PubMed, the model is
+given a **candidate set** — OpenTargets Reactome pathways + UniProt GO
+biological-process terms — and returns only the candidates the abstracts implicate,
+each with a `supporting_evidence` quote (schema `pathways` items are objects). This
+is what stopped the extractor inventing generic pathways (e.g. "Immune System" for
+CD276) from function-description prose. UniProt/OpenTargets extractions are
+disease-agnostic and have their guessed pathways dropped — those sources' pathways
+(and OpenTargets tractability / known drugs) are routed **structurally**, by ID, in
+the merge/enrich steps.
+
+- **Model:** `EXTRACTION_MODEL` (env-driven; currently `claude-sonnet-4-6`),
+  requesting **`temperature=0`** — but `src/llm.py` retries without the param for a
+  model that rejects it (e.g. `claude-opus-4-8`), so decoding is only
+  near-deterministic on temp-0-capable models.
 - **System prompt** (abridged): *"senior biomedical annotation scientist…
   extract only what the text states, do not import outside knowledge…
   use exact Reactome pathway names… never invent interactors or PMIDs."*
-  The active disease context (`cancer`) is injected so extraction stays on-topic.
+  The active `DISEASE_CONTEXT` is injected into the PubMed extraction so it stays
+  on-topic (dropped for the disease-agnostic UniProt/OpenTargets extractions).
 - **Truncation:** input text capped at `EXTRACTION_MAX_WORDS` (default 5000) to avoid context overflow.
 - **Caching:** the static system block + tool schema are marked
   `cache_control: ephemeral`, so they're billed once and read from cache after.
@@ -147,10 +159,25 @@ sources the same way instead of drifting.
     (curated UniProt/OpenTargets weigh more than free-text PubMed), minus 0.1 per
     material conflict resolved, clamped to [0, 1].
 
-### Pathway canonicity (4-tier resolution, not a plain string match)
-After the merge, every pathway name is resolved against
-`refs/reactome_pathways.txt` by `src/pathways.fuzzy_canonical()`, which tries
-four tiers in order (method recorded as `exact`/`synonym`/`fuzzy`/`non_canonical`):
+### Pathway provenance (five tiers) + canonicity
+After the merge, `src/merger.reconcile_pathways()` crosses the two **structured**
+sources — OpenTargets (Reactome stable IDs) and UniProt GO-BP (GO IDs), matched by
+**ID not name** — with the PubMed grounded selections, sorting every pathway into
+five provenance tiers written to `pathway_details`:
+
+| provenance | source | literature-confirmed? | feeds network? |
+|---|---|---|---|
+| `structured_supported` / `go_supported` | OpenTargets / UniProt GO-BP | yes (quote) | ✅ |
+| `structured_unsupported` / `go_unsupported` | OpenTargets / UniProt GO-BP | no | ❌ audit only |
+| `literature_only` | named in abstracts, in neither structured source | yes (quote) | ✅ |
+
+The flat `pathways` list (and the network) is fed only the three literature-grounded
+tiers; the two `*_unsupported` tiers stay in `pathway_details` for audit.
+
+**Canonicity applies only to `literature_only` names** (free text from abstracts),
+via `src/pathways.fuzzy_canonical()` — structured pathways carry an ID and are never
+fuzzy-matched or flagged. `fuzzy_canonical` tries four tiers in order (method recorded
+as `exact`/`synonym`/`fuzzy`/`non_canonical`):
 
 1. **exact** — normalized match (lowercased, and a trailing Reactome
    `(R-HSA-…)` ID suffix is stripped first), returned in the reference's casing.
@@ -181,6 +208,11 @@ see §7):
   Colon-Sigmoid, Lung, Small Intestine (max **122.1 TPM**). Logged as a WARNING.
 - **CellxGene** → `cellxgene_expression` (top cell types: pericyte, endothelial,
   …; 170 cell types total).
+- **OpenTargets tractability** → `tractability` (a `[0,1]` druggability score by
+  strongest evidence bucket) — this is the composite's druggability term; the PubMed
+  `druggability_notes` is only a weak fallback.
+- **OpenTargets known drugs** → `known_drugs` (name, modality, max clinical stage) —
+  display-only, listed in the report (e.g. CD276 → Enoblituzumab; FGFR4 → Erdafitinib).
 
 Result is written to `{run}/final_annotations.json` (and appended to
 `{run}/annotations.jsonl`). FOXF1's merged record: 8 functions, 8 pathways
@@ -286,7 +318,9 @@ nodes):
 
 - **Nodes:** one per gene, carrying all merged attributes.
 - **Edges:**
-  - `pathway_comembership` between genes sharing ≥1 pathway (weight = #shared).
+  - `pathway_comembership` between genes sharing ≥1 Reactome/literature pathway.
+  - `go_bp_comembership` between genes sharing ≥1 UniProt GO-BP term (split out of
+    the pathway edge; **score-neutral** since centrality uses the collapsed graph).
   - `direct_interaction` for named interactors that are also nodes.
   - `string_interaction` to STRING partners (weighted by combined score/1000).
 
@@ -307,40 +341,50 @@ disease_score = Σ  { strong:1.0, moderate:0.5, weak:0.2 }
 composite = ( 0.25·betweenness
             + 0.15·degree
             + 0.35·min(disease_score, 1.0)
-            + 0.10·druggability_bonus      (0.2 if any druggability_notes)
+            + 0.10·druggability_score      (OpenTargets tractability [0,1];
+                                            fallback 0.2 if any druggability_notes)
             + 0.15·cellxgene_score )       (1.0 ≥3 cell types, 0.5 ≥1, else 0)
             × confidence
             × safety_penalty               (0.60 tier-1 flag, 0.80 tier-2, else 1.0)
 ```
 
-### Worked example — why BRCA1 beats TP53
+### Worked example — a rhabdomyosarcoma run (real, current signals)
 
-| | betweenness | degree | disease (capped) | drug | cellx | conf | safety | **composite** |
-|---|---|---|---|---|---|---|---|---|
-| **BRCA1** | 0.397 | 0.268 | 1.0 | 0.2 | 1.0 | 0.88 | ×1.00 | **0.580** |
-| **TP53** | 0.546 | 0.274 | 1.0 | 0.2 | 1.0 | 0.89 | ×0.75 | **0.466** |
+`FGFR4, GPC3, CD276, MYOD1, SIX1` with `DISEASE_CONTEXT=rhabdomyosarcoma`
+(`claude-sonnet-4-6`); NON-CANONICAL: **0/37 (0.0%)**.
 
-TP53 has **higher** centrality and confidence, yet ranks **below** BRCA1. The
-reason is the **GTEx safety penalty**: TP53 is broadly expressed in normal
-tissues (flagged), so its composite is multiplied by 0.75; BRCA1 is not flagged
-(×1.0). Check: BRCA1 = (0.25·0.397 + 0.15·0.268 + 0.35 + 0.02 + 0.15) × 0.88 =
-**0.5806** ✓. The disease_score raw value (BRCA1 7.2, TP53 14.4) is **capped at
-1.0** in the composite, so being "even more cancer-associated" gives TP53 no
-extra credit.
+| rank | gene | composite | tractability (top bucket) | known drugs | disease | safety × |
+|---|---|---:|---|:---:|:---:|:---:|
+| 1 | MYOD1 | 0.616 | 0.30 (PROTAC) | 0 | 4.5 | ×1.00 |
+| 2 | SIX1  | 0.510 | 0.30 (PROTAC) | 0 | 1.0 | ×1.00 |
+| 3 | FGFR4 | 0.452 | 1.00 (Approved Drug) | 17 (Erdafitinib…) | 2.5 | ×0.60 |
+| 4 | GPC3  | 0.374 | 0.90 (antibody) | 1 (Codrituzumab) | 2.0 | ×0.60 |
+| 5 | CD276 | 0.366 | 0.90 (antibody) | 2 (Enoblituzumab…) | 2.0 | ×0.60 |
 
-### Final ranking (`{run}/prioritized_targets.tsv`)
+**Druggability isn't destiny.** MYOD1, the master myogenic TF — classically
+"undruggable" (tractability 0.30, zero drugs, PROTAC-only) — tops the ranking on
+disease relevance (raw `disease_score` 4.5, capped to 1.0) and a clean GTEx profile,
+while the *most*-druggable target FGFR4 (tractability 1.0, approved inhibitors) ranks
+third after its ×0.60 vital-organ safety penalty. The tractability score also encodes
+**modality** (small-molecule FGFR4 vs antibody CD276/GPC3 vs PROTAC-only TFs) — signal
+the old binary literature bonus could not capture.
 
-```
-1. BRCA1  0.580   (not safety-flagged)
-2. TP53   0.466   (safety-flagged ×0.75)
-3. EGFR   0.459   (safety-flagged ×0.75)
-4. KRAS   0.428   (safety-flagged ×0.75)
-5. FOXF1  0.380   (lowest centrality: degree 0.068, only 1 source)
-```
+| Target network | Five-tier pathway heatmap |
+|---|---|
+| ![Target network](images/target_network.png) | ![Pathway heatmap](images/pathway_heatmap.png) |
 
-FOXF1 lands last: as a tissue-specific transcription factor it has the fewest
-graph connections (degree 0.068) and survived on a single source, so its
-centrality contribution is small — even though its individual annotation is rich.
+The purple edge is a `go_bp_comembership` (MYOD1–SIX1, shared GO-BP transcription terms);
+STRING is omitted here and lives in the Cytoscape export. The heatmap's left block holds
+the network-feeding tiers, the right block (behind the divider) is audit-only. The run
+also writes the self-contained `<run>/bioannot_report.html` (five tabs incl. the
+five-tier Pathway Matrix and three per-gene drug-info sections; see the "Report &
+post-processing" section above).
+
+The safety penalty is what reorders the ranking here: FGFR4/GPC3/CD276 are each
+flagged (×0.60) for high normal-tissue expression, so despite FGFR4's strong
+druggability and centrality it can't out-rank the two clean, disease-central
+transcription factors. `disease_score` is capped at 1.0 in the composite (reported
+uncapped in the TSV), so being "even more disease-associated" past 1.0 adds nothing.
 
 ---
 
@@ -380,13 +424,25 @@ cached / remerged / pruned), pathway quality, and LLM usage: input/output tokens
 @ $0.30/M, cache-write @ $3.75/M). This is the cost-estimation gate the project
 rules call for before scaling to a batch run.
 
-### Post-processing (separate commands, not part of `python pipeline.py`)
-- **Visualization** — `python visualize_network.py` reads the latest run's outputs
-  (resolved via `outputs/latest`, or `RUN_DIR` for a specific run) and writes that
-  run's `plots/` subdirectory (target network, per-gene score breakdown, pathway
-  heatmap, CellxGene expression). It does **not** re-run the pipeline.
-- **Cytoscape export** — `scripts/export_cytoscape.py` (and `visualize_network.py`)
-  emit `target_network_cytoscape.{json,cx2}` into that same run directory for Cytoscape.
+### Report & post-processing (auto-run at the end of each `pipeline.py` run)
+`main()` runs these three **best-effort** after writing the outputs (a failure logs a
+warning and the run still completes); each can also be re-run standalone against an
+existing run (`outputs/latest`, or `RUN_DIR`), with **no** pipeline rerun:
+- **Visualization** — `visualize_network.py` writes the run's `plots/`: the target
+  network (edges by type — `pathway_comembership`, `go_bp_comembership`,
+  `direct_interaction`; STRING omitted here), the per-gene score breakdown, the
+  **five-tier provenance** pathway heatmap, and CellxGene expression.
+- **Cytoscape export** — `scripts/export_cytoscape.py` emits
+  `target_network_cytoscape.{json,cx2}` (full + targets-only), retaining **all** edge
+  types including STRING (this is where STRING is explored).
+- **HTML report** — `scripts/generate_report.py` builds the self-contained
+  `<run>/bioannot_report.html` (offline except a D3 CDN load), with five tabs: Genes,
+  Priority Ranking, an interactive D3 Network Graph, base64-embedded Plots, and a
+  **Pathway Matrix** colored by the five provenance tiers (solid-swatch legend, sticky
+  header, `supporting_evidence` tooltips, `DISEASE_CONTEXT`-aware labels). Each gene
+  panel carries **three distinct drug-info sections** — PubMed literature notes,
+  OpenTargets tractability (scored), and OpenTargets known drugs (name / modality /
+  clinical stage).
 
 ### Batch variant — `batch_pipeline.py`
 For ≥ 50 genes: fetches all sources synchronously, submits one **Anthropic Batch
@@ -399,7 +455,7 @@ names), and builds the network/TSV exactly as the standard pipeline.
 ## Flow-of-information diagram
 
 ```
- inputs/target_genes.txt   [FOXF1 TP53 EGFR KRAS BRCA1]
+ inputs/target_genes.txt   [FOXF1 TP53 EGFR KRAS]
             │
             ▼   load_gene_list()  → uppercase, ≤3 concurrent
  ┌──────────────────────── per gene (e.g. FOXF1) ──────────────────────────┐
@@ -438,11 +494,10 @@ names), and builds the network/TSV exactly as the standard pipeline.
                 ▼
    {run}/prioritized_targets.tsv   ({run} = outputs/runs/{timestamp}/, aka outputs/latest/)
    ┌─────────────────────────────────────┐
-   │ 1 BRCA1 0.580   (no penalty)        │
-   │ 2 TP53  0.466   (×0.75 safety)      │
-   │ 3 EGFR  0.459   (×0.75 safety)      │
-   │ 4 KRAS  0.428   (×0.75 safety)      │
-   │ 5 FOXF1 0.380   (low degree, 1 src) │
+   │ 1 TP53  0.466   (×0.75 safety)      │
+   │ 2 EGFR  0.459   (×0.75 safety)      │
+   │ 3 KRAS  0.428   (×0.75 safety)      │
+   │ 4 FOXF1 0.380   (low degree, 1 src) │
    └─────────────────────────────────────┘
 ```
 

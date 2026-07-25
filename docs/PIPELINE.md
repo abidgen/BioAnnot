@@ -56,7 +56,23 @@ refs/pathway_synonyms.json ┘
 ```
 
 `pipeline.py` orchestrates this; `batch_pipeline.py` is a Batch-API variant for ≥50 genes
-(see [§9](#9-known-gaps--differences)).
+(see [§9](#9-known-gaps--differences)). (In step 5 the merge is followed by
+`reconcile_pathways` — the five-tier structured routing, §3.5 — and step 6 also attaches
+OpenTargets **tractability** and **known drugs**, §3.6.)
+
+**Reports & artifacts (auto-run at the end of `main()`, best-effort).** After the TSV
+and gpickle are written, the pipeline runs three post-processors — each also runnable
+standalone against an existing run (`outputs/latest` / `RUN_DIR`):
+- `visualize_network.py` → `plots/` (target network with edges by type incl. GO-BP,
+  STRING omitted; score breakdown; **five-tier provenance** pathway heatmap; CellxGene).
+- `scripts/export_cytoscape.py` → `target_network_cytoscape.{json,cx2}` (full +
+  targets-only; retains all edge types, including STRING).
+- `scripts/generate_report.py` → the self-contained `<run>/bioannot_report.html`: five
+  tabs (Genes, Priority Ranking, interactive D3 Network Graph, base64 Plots, and a
+  **Pathway Matrix** colored by the five provenance tiers with a solid-swatch legend,
+  sticky header, `supporting_evidence` tooltips, and `DISEASE_CONTEXT`-aware labels).
+  Each gene panel shows **three drug-info sections** — PubMed notes, OpenTargets
+  tractability (scored), OpenTargets known drugs (listed). Offline except a D3 CDN load.
 
 ---
 
@@ -74,11 +90,22 @@ refs/pathway_synonyms.json ┘
 All fetchers are async with retry; a source with no entry returns `{}` and is simply dropped.
 
 ### 3.2 Extract (`run_extract_stage`)
-One LLM call **per source** (`EXTRACTION_MODEL`, default `claude-opus-4-8`) at
-**`temperature=0`** with the `annotate_target` tool **forced** via `tool_choice`, so output is
-always structured. Input text is truncated to `EXTRACTION_MAX_WORDS` (default 5000). The system prompt embeds the disease
-context. Every successful per-source extraction is returned **unfiltered** and persisted to
-`{run}/raw/{gene}_raw.json` (in the run's timestamped directory) for provenance.
+One LLM call **per source** (`EXTRACTION_MODEL`, env-driven; currently
+`claude-sonnet-4-6`) requesting **`temperature=0`** with the `annotate_target` tool
+**forced** via `tool_choice`, so output is always structured. (`src/llm.py` retries
+without the temperature param for a model that rejects it, e.g. `claude-opus-4-8`.)
+Input text is truncated to `EXTRACTION_MAX_WORDS` (default 5000). Every successful
+per-source extraction is returned **unfiltered** and persisted to
+`{run}/raw/{gene}_raw.json` for provenance.
+
+**Pathways are grounded selection, not free generation.** The PubMed extraction is
+handed a **candidate set** — OpenTargets Reactome pathways + UniProt GO
+biological-process terms — and must return only the candidates the abstracts
+implicate, each with a `supporting_evidence` quote (a pathway named outside the
+candidate set is allowed only when the text names it explicitly). UniProt/OpenTargets
+extractions are disease-agnostic and their LLM-guessed pathways are dropped —
+OpenTargets pathways and tractability, and UniProt GO-BP terms, are routed
+**structurally** (see §3.5–3.6) rather than re-read by the model.
 
 > PMIDs are only ever passed through from the validated fetcher list — the model is never
 > trusted to produce citations.
@@ -111,6 +138,26 @@ Each pathway name is resolved against the Reactome reference in priority order:
 `scripts/build_synonyms.py` grows the synonym map offline (local-first; LLM only for genuinely
 ambiguous names), optionally triggered after each run via `AUTO_UPDATE_SYNONYMS`.
 
+**Structured routing + five-tier provenance** (`src/merger.py:reconcile_pathways`, run
+after the merge). Fuzzy canonicalization above applies only to **`literature_only`**
+names (free text from the abstracts). The two structured sources — OpenTargets
+(Reactome stable IDs) and UniProt GO-BP (GO IDs) — are matched by **ID, never name**,
+so they never need fuzzy resolution and are never flagged `NON-CANONICAL:`. Every
+pathway lands in one of five tiers, written to `pathway_details` (name, `reactome_id`,
+`go_id`, `provenance`, `supporting_evidence`):
+
+| provenance | source | literature-confirmed? | feeds network? |
+|---|---|---|---|
+| `structured_supported` | OpenTargets (Reactome ID) | yes (quote) | ✅ |
+| `structured_unsupported` | OpenTargets (Reactome ID) | no | ❌ audit only |
+| `go_supported` | UniProt GO-BP (GO ID) | yes (quote) | ✅ |
+| `go_unsupported` | UniProt GO-BP (GO ID) | no | ❌ audit only |
+| `literature_only` | named in abstracts, in neither source | yes (quote) | ✅ |
+
+Only the three literature-grounded tiers populate the flat `pathways` list (and hence
+the network); the two `*_unsupported` tiers are retained for audit but withheld from
+scoring. This drove the run NON-CANONICAL rate to ~0%.
+
 ### 3.6 Enrich (`run_enrich_stage`) — all non-LLM
 - **STRING**: high-confidence partners (`combined_score ≥ STRING_MIN_SCORE`, default 700),
   attached as `string_interactors`.
@@ -124,13 +171,24 @@ ambiguous names), optionally triggered after each run via `AUTO_UPDATE_SYNONYMS`
   types below `CENSUS_MIN_CELLS` dropped); attaches `cellxgene_expression` and unions the top 5
   cell types into `cellular_states` with a `CellxGene: ` prefix.
 
+Two further OpenTargets signals are routed **structurally** in `run_gene` (not the
+enrich stage, but likewise non-LLM), from the cached OpenTargets payload:
+- **Tractability** (`src/tractability.py`): the applicable tractability buckets,
+  reduced to a `[0,1]` `score` by strongest evidence bucket (approved drug 1.0 →
+  clinical → structural/pocket → family/accessibility), attached as `tractability`
+  (score, top_bucket, modalities, buckets). This is the composite's druggability term.
+- **Known drugs** (`drugAndClinicalCandidates`): actual therapies (name, modality,
+  max clinical stage), attached as `known_drugs` — display-only, listed in the report.
+
 ### 3.7 Network & scoring (`src/network.py`)
 A `MultiDiGraph` (so typed edges coexist) with target nodes carrying the full annotation, plus
-STRING satellite interactor nodes. Edge types: `pathway_comembership` (≥1 shared pathway,
-weight = #shared), `direct_interaction` (gene → named LLM interactor that is also a node), and
-`string_interaction` (weighted by combined score). Centrality is computed on an **undirected,
-simple projection** `nx.Graph(G)` so direction and parallel edges don't distort it; only target
-nodes are scored.
+STRING satellite interactor nodes. Edge types: `pathway_comembership` (≥1 shared
+Reactome/literature pathway), `go_bp_comembership` (≥1 shared UniProt GO-BP term — split
+out of the pathway edge; the split is **score-neutral** since centrality uses the
+collapsed graph), `direct_interaction` (gene → named LLM interactor that is also a
+node), and `string_interaction` (weighted by combined score). Centrality is computed on
+an **undirected, simple projection** `nx.Graph(G)` so direction and parallel edges don't
+distort it; only target nodes are scored.
 
 ---
 
@@ -140,7 +198,7 @@ nodes are scored.
 composite = ( w_betweenness · betweenness
             + w_degree      · degree
             + w_disease     · min(disease_score, 1.0)
-            + w_druggability· druggability_bonus
+            + w_druggability· druggability_score
             + w_cellxgene   · cellxgene_score )
           × confidence × safety_penalty
 ```
@@ -150,7 +208,7 @@ composite = ( w_betweenness · betweenness
 | `betweenness` | normalized betweenness centrality on the undirected projection | `0.25` |
 | `degree` | degree centrality (undirected projection) | `0.15` |
 | `disease_score` | Σ over disease associations whose name matches a scoring term: strong 1.0 / moderate 0.5 / weak 0.2. **Capped at 1.0 in the composite**, reported uncapped in the TSV | `0.35` |
-| `druggability_bonus` | `0.2` if `druggability_notes` non-empty, else `0.0` | `0.10` |
+| `druggability_score` | OpenTargets **tractability** score `[0,1]` (graded by strongest evidence bucket); falls back to `0.2` for a non-empty PubMed `druggability_notes`, else `0.0` | `0.10` |
 | `cellxgene_score` | `1.0` if ≥3 measured cell types, `0.5` if ≥1, else `0.0` | `0.15` |
 
 The five weights live in `config` and are **validated to sum to 1.0 at startup**.
@@ -173,6 +231,12 @@ re-fetching/re-extracting**:
 
 `make_cache_key` is a backward-compatible alias of `make_full_key`. File fingerprints are
 memoized per `(path, mtime, size)` so the large Reactome file isn't re-hashed per gene.
+The `extract_key` also folds in the auto-derived **disease-terms** and **gene-alias**
+fingerprints (both shape the PubMed query). The **raw** layer stores not just the
+extractions but the structured fetch outputs that bypass the LLM — OpenTargets pathways
++ tractability + known drugs, UniProt GO terms, and the PubMed pathway selections — so a
+re-merge reproduces the five-tier pathways, druggability, and drug list **without
+re-fetching**.
 
 **Execution order** (`run_gene`): final hit → raw hit (replay merge+enrich) → full chain.
 A corrupt/truncated cache file is treated as a **miss** (logged WARNING, recomputed) — it can

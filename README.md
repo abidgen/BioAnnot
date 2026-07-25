@@ -126,9 +126,12 @@ marked `cache_control: ephemeral`, so after the first call the shared prefix is 
 cache rather than re-billed on every gene. The models are env-configurable
 (`EXTRACTION_MODEL`, `MERGE_MODEL`) rather than hardcoded.
 
-Both stages also run at **`temperature=0`** (greedy decoding). Extraction and merge are
+Both stages **request** `temperature=0` (greedy decoding), but `src/llm.py` transparently
+retries **without** the param for a model that rejects it (e.g. `claude-opus-4-8` returns a
+400), memoizing that model — so decoding is only near-deterministic on temp-0-capable models
+(the current `claude-sonnet-4-6` runs). Extraction and merge are
 faithful, evidence-grounded tasks — pull structured facts from the source text, reconcile them
-across sources — so deterministic decoding is both the correct default and what keeps results
+across sources — so deterministic decoding is the correct default and what keeps results
 reproducible across reruns (a cold `FORCE_RERUN` re-runs extraction; an
 `EXTRACT_PROMPT_VERSION` bump or a final-cache-invalidating config change re-runs merge). The
 interactive path sets this in `src/extractor.py`/`src/merger.py` via the shared
@@ -177,7 +180,7 @@ Fill these into your `.env` file (never commit it — it is git-ignored):
 | `CONFIDENCE_THRESHOLD` | Optional | Drops extractions below this confidence (default `0.65`) | — |
 | `DISEASE_CONTEXT` | Optional | Single disease label that focuses the run (default `cancer`; e.g. `fibrosis`, `neurodegeneration`) | — |
 | `DISEASE_TERMS` | Optional | Comma-separated synonym list for the context (default `cancer,tumor,carcinoma,sarcoma,lymphoma,leukemia`) | — |
-| `EXTRACTION_MODEL` | Optional | Model for per-source extraction (default `claude-opus-4-8`) | — |
+| `EXTRACTION_MODEL` | Optional | Model for per-source extraction (default `claude-opus-4-8`; runs shown here use `claude-sonnet-4-6`) | — |
 | `MERGE_MODEL` | Optional | Model for multi-source merge (default `claude-sonnet-4-6`) | — |
 | `ENABLE_CELLXGENE` | Optional | Toggle the CellxGene Census single-cell step (default `true`) | — |
 | `CENSUS_VERSION` | Optional | Pinned CellxGene Census release for reproducibility (default `2024-07-01`) | — |
@@ -465,7 +468,8 @@ directory (i.e. `<run>/` means `outputs/runs/{timestamp}/`, reachable as `output
 
 - **`<run>/prioritized_targets.tsv`** — the ranked target table, one row per gene sorted
   by `composite` descending. Columns: `gene`, `composite`, `betweenness`, `degree`,
-  `disease_score`, `druggability_bonus`, `cellxgene_score`, `confidence`, `safety_flag`,
+  `disease_score`, `druggability_score`, `tractability_score`, `tractability_top`,
+  `tractability_modalities`, `cellxgene_score`, `confidence`, `safety_flag`,
   `tier1_flag`, `tier2_flag`, `safety_penalty`, `safety_penalty_applied`,
   `tier1_high_tissues`, `high_expression_tissues`, `max_vital_tpm`, `max_tpm`, `pathways`,
   `disease_associations` (list/dict fields flattened to pipe-separated strings). The
@@ -473,9 +477,13 @@ directory (i.e. `<run>/` means `outputs/runs/{timestamp}/`, reachable as `output
 
   ```
   composite = (0.25·betweenness + 0.15·degree + 0.35·min(disease_score, 1.0)
-               + 0.10·druggability_bonus + 0.15·cellxgene_score)
+               + 0.10·druggability_score + 0.15·cellxgene_score)
               × confidence × safety_penalty
   ```
+
+  `druggability_score` is the OpenTargets **tractability** score `[0,1]` (graded by the
+  strongest evidence bucket), falling back to `0.2` for a non-empty PubMed
+  `druggability_notes`, else `0.0`.
 
   `cellxgene_score` is `1.0` for genes with measured expression in ≥3 cell types, `0.5` for
   ≥1, else `0.0`. `safety_penalty` is the two-tier GTEx multiplier: `0.60` for a tier-1
@@ -487,7 +495,9 @@ directory (i.e. `<run>/` means `outputs/runs/{timestamp}/`, reachable as `output
   disk. It holds the 5 (or however many) target nodes (`node_type="target"`, carrying the
   full annotation as attributes) plus satellite interactor nodes (`node_type="interactor"`)
   — the STRING partners of the targets, added so otherwise-isolated genes gain connectivity.
-  Edge types are `pathway_comembership` (genes sharing ≥1 pathway), `direct_interaction`
+  Edge types are `pathway_comembership` (genes sharing ≥1 Reactome/literature pathway),
+  `go_bp_comembership` (genes sharing ≥1 UniProt GO-BP term — split out of the pathway
+  edge, score-neutral), `direct_interaction`
   (a gene to a named LLM-extracted interactor that is also a node), and `string_interaction`
   (STRING PPI partners, weighted by `combined_score` on the 0–1000 scale — between two
   targets, or from a target to a satellite). Centrality is computed over the whole graph but
@@ -501,6 +511,59 @@ directory (i.e. `<run>/` means `outputs/runs/{timestamp}/`, reachable as `output
   pathway matrix into one file.
 
 ## Example Results
+
+### Rhabdomyosarcoma run — structured druggability + five-tier pathways
+
+A cold run over five rhabdomyosarcoma targets (`FGFR4, GPC3, CD276, MYOD1, SIX1`,
+`DISEASE_CONTEXT=rhabdomyosarcoma`, `claude-sonnet-4-6`) exercises the structured
+OpenTargets/UniProt signals. **NON-CANONICAL: 0/37 (0.0%)** — grounded selection plus
+ID-matched structured pathways.
+
+**Druggability** (OpenTargets tractability score + known drugs — bypasses the LLM):
+
+| gene  | tractability | top bucket | modality | known drugs (examples) |
+|-------|:---:|---|---|---|
+| FGFR4 | **1.00** | Approved Drug | small molecule | 17 — Erdafitinib, Infigratinib, Nintedanib (approved) |
+| GPC3  | 0.90 | Advanced Clinical | antibody | 1 — Codrituzumab |
+| CD276 | 0.90 | Advanced Clinical | antibody | 2 — Enoblituzumab, 8H9 ¹³¹I |
+| MYOD1 | 0.30 | PROTAC (ubiquitination) | PROTAC | 0 |
+| SIX1  | 0.30 | PROTAC (ubiquitination) | PROTAC | 0 |
+
+Tractability captures the **modality** (small-molecule FGFR4 vs antibody CD276/GPC3 vs
+PROTAC-only transcription factors) that the old binary literature bonus could not.
+
+**Five-tier pathway provenance** (counts per gene; only the supported + literature-only
+tiers feed the network, the two `*_unsupported` tiers are audit-only):
+
+| gene  | structured_supported | go_supported | structured_unsupported | go_unsupported |
+|-------|:---:|:---:|:---:|:---:|
+| FGFR4 | 9 | 4 | 5 | 12 |
+| GPC3  | 1 | 4 | 17 | 10 |
+| CD276 | 0 | 4 | 0 | 2 |
+| MYOD1 | 1 | 6 | 2 | 11 |
+| SIX1  | 0 | 8 | 1 | 34 |
+
+**Priority ranking** — druggability isn't destiny:
+
+| rank | gene | composite | tractability | disease_score | safety × |
+|---|---|---:|:---:|:---:|:---:|
+| 1 | MYOD1 | 0.616 | 0.30 | 4.5 | ×1.00 |
+| 2 | SIX1  | 0.510 | 0.30 | 1.0 | ×1.00 |
+| 3 | FGFR4 | 0.452 | 1.00 | 2.5 | ×0.60 |
+| 4 | GPC3  | 0.374 | 0.90 | 2.0 | ×0.60 |
+| 5 | CD276 | 0.366 | 0.90 | 2.0 | ×0.60 |
+
+MYOD1 — the master myogenic transcription factor, classically "undruggable"
+(tractability 0.30, zero drugs) — tops the ranking on disease relevance (raw
+`disease_score` 4.5) and a clean GTEx safety profile, while the most-druggable target
+FGFR4 (tractability 1.0, approved inhibitors) ranks third after its ×0.60 vital-organ
+safety penalty. Prioritization weighs centrality, disease evidence, druggability,
+single-cell grounding, and normal-tissue safety together — no single axis dominates.
+
+📊 **This run's figures** are shown under **Plots** below (target network, five-tier heatmap, score breakdown, CellxGene).
+🌐 Every run also writes a self-contained **`bioannot_report.html`** — five tabs incl. the five-tier Pathway Matrix and three per-gene drug-info sections (see [HTML Report](#html-report)). It's generated per run into `<run>/`, not committed here.
+
+### Cancer run (older, pre-structured-signals)
 
 A real end-to-end run over five genes (`FOXF1, TP53, EGFR, KRAS, BRCA1`) with
 `DISEASE_CONTEXT=cancer` and CellxGene grounding enabled. _(Outputs are LLM-generated and will
@@ -600,21 +663,24 @@ cache (no fetch/extract) and prunes the stale-key files left behind — note the
 | FOXF1 | 0.380 | 0.180 | 0.068 | 3.0 | 1.0 | 0.88 | True |
 
 (`disease_score` is reported uncapped here but capped at 1.0 inside the composite; the full TSV
-also carries `druggability_bonus`, `tier1_flag`, `tier2_flag`, `safety_penalty`,
+also carries `druggability_score`, `tractability_score`, `tractability_top`,
+`tractability_modalities`, `tier1_flag`, `tier2_flag`, `safety_penalty`,
 `safety_penalty_applied`, `tier1_high_tissues`, `high_expression_tissues`, `max_vital_tpm`,
 `max_tpm`, `pathways`, and `disease_associations`.)
 
 ### Plots (`python visualize_network.py` → `<run>/plots/`)
 
+_Real output from the rhabdomyosarcoma run above (`FGFR4, GPC3, CD276, MYOD1, SIX1`)._
+
 | Target network | Per-gene score breakdown |
 |---|---|
 | ![Target network](docs/images/target_network.png) | ![Score breakdown](docs/images/score_breakdown.png) |
-| Nodes colored/sized by composite (red = high); green = pathway co-membership, gray = STRING PPI edges. | Confidence, capped disease_score, network (betweenness+degree), and composite per gene. |
+| Nodes colored/sized by composite (MYOD1 red = highest). Edges: green = pathway co-membership, **purple = GO-BP co-membership** (MYOD1–SIX1), orange = direct interaction. STRING is omitted here (see the Cytoscape export). | Confidence, capped disease_score, network (betweenness+degree), and composite per gene (legend outside the axes). |
 
-| Canonical-pathway heatmap | CellxGene single-cell expression |
+| Five-tier pathway provenance heatmap | CellxGene single-cell expression |
 |---|---|
 | ![Pathway heatmap](docs/images/pathway_heatmap.png) | ![CellxGene expression](docs/images/cellxgene_expression.png) |
-| Genes × canonical Reactome pathways presence matrix (non-canonical names excluded). | Top cell types by mean single-cell expression per gene, from the Census grounding. |
+| Genes × pathways colored by the **five provenance tiers** (OpenTargets/GO-BP × confirmed/unconfirmed + literature-only), with confirmed and audit-only column blocks split by a divider. | Top cell types by mean single-cell expression per gene, from the Census grounding. |
 
 ## Quality Gates
 
@@ -663,12 +729,17 @@ subdirectory (`outputs/latest/plots/`):
 
 - **`target_network.png`** — the target graph with nodes colored and sized by composite
   score (red = high, blue = low), edges colored by type (green = pathway co-membership,
-  orange = direct interaction), edge type labels, and a composite-score colorbar.
+  purple = GO-BP co-membership, orange = direct interaction), an edge-type legend, and a
+  composite-score colorbar. `string_interaction` is omitted here (explored via the
+  Cytoscape export instead).
 - **`score_breakdown.png`** — per-gene horizontal bars comparing confidence,
   disease_score (capped at 1.0, its effective contribution to the composite),
-  network_score (betweenness + degree), and composite_score on a shared 0–1 scale.
-- **`pathway_heatmap.png`** — a genes × canonical-pathways presence matrix
-  (1 = gene has pathway). Non-canonical pathway names are excluded.
+  network_score (betweenness + degree), and composite_score on a shared 0–1 scale
+  (legend outside the axes).
+- **`pathway_heatmap.png`** — a genes × pathways matrix colored by **five-tier
+  provenance** (OpenTargets/GO-BP × literature-confirmed/unconfirmed, plus
+  literature-only), with confirmed and audit-only column blocks separated by a divider,
+  section headers, and a solid-swatch legend.
 - **`cellxgene_expression.png`** — per-gene horizontal bars of the top 5 cell types by
   mean single-cell expression (from `cellxgene_expression`). Only genes with Census data are
   plotted; a placeholder is emitted if none have it.
@@ -712,13 +783,18 @@ state preserved in the URL hash (the browser back button and shareable `#`-links
 
 - **Genes** — one panel per gene (confidence badge, safety banner, functions, cellular states,
   pathways, disease-association table, GeneCards-linked interactors, PubMed-linked sources,
-  and the CellxGene table).
-- **Priority Ranking** — the full ranked table with sortable columns and color-coded safety
-  tiers (red / amber / green).
+  the CellxGene table, and **three distinct drug-info sections** — PubMed literature notes,
+  OpenTargets tractability (score + buckets), and OpenTargets known drugs (name, modality,
+  clinical stage)).
+- **Priority Ranking** — the full ranked table with sortable columns (including tractability)
+  and color-coded safety tiers (red / amber / green).
 - **Network Graph** — an interactive D3 force graph (node size ∝ composite, color by safety
-  tier, edges colored by type; hover for details, click a node to jump to its gene).
+  tier, edges colored by type — including GO-BP and STRING; hover for details, click a node to
+  jump to its gene).
 - **Plots** — the four PNGs embedded inline as base64.
-- **Pathway Matrix** — a genes × canonical-pathways presence grid.
+- **Pathway Matrix** — a genes × pathways grid colored by **five-tier provenance**
+  (solid-swatch legend, sticky header, `supporting_evidence` tooltips, confirmed vs
+  audit-only column blocks); labels track the active `DISEASE_CONTEXT`.
 
 To build the report, the pipeline first runs `visualize_network.py` (PNG plots) and
 `scripts/export_cytoscape.py` (the network JSON the graph tab embeds), then
@@ -768,21 +844,22 @@ Four enrichment/output layers are now **implemented**:
 The following extension is still planned:
 
 - **Batch-mode parity** — `batch_pipeline.py` now reads `EXTRACTION_MODEL` and uses the same
-  cached extraction prompt as `pipeline.py`, but it does not yet attach STRING partners, GTEx
-  safety assessments, or CellxGene expression to records, so batch-built networks lack those
-  edges, penalties, and the `cellxgene_score` term.
+  cached extraction prompt as `pipeline.py`, but it does not yet run `reconcile_pathways` or
+  attach STRING partners, GTEx safety, CellxGene, OpenTargets tractability, or known drugs, so
+  batch-built records lack the five-tier pathway provenance, the GO-BP/pathway edges, the
+  safety penalty, `cellxgene_score`, and the structured druggability signals.
 
 ## Known Limitations
 
-- **LLM non-determinism causes (reduced) run-to-run variance.** The extractor and merger are
-  generative. Both now run at `temperature=0` (greedy decoding), which removes most drift —
-  but temp-0 is *near*-deterministic, not bit-identical, so repeated runs on the same genes can
-  still occasionally return a different pathway or slightly different phrasing. Counts (e.g.
-  number of `NON-CANONICAL` flags) and, rarely, the exact ranking can shift; treat individual
-  runs as (now much more stable) samples, not fixed truth. In normal operation the two-layer
-  cache also freezes results, so variance only surfaces when a stage actually re-runs (a
-  `FORCE_RERUN`/`EXTRACT_PROMPT_VERSION` bump for extraction, or any final-cache-invalidating
-  change for merge).
+- **LLM non-determinism causes run-to-run variance (model-dependent).** The extractor and
+  merger are generative. Both **request** `temperature=0`, but a model that rejects the param
+  (e.g. `claude-opus-4-8`) is retried without it, so extraction is only near-deterministic on
+  temp-0-capable models (e.g. `claude-sonnet-4-6`) and genuinely nondeterministic otherwise.
+  Grounded pathway selection (a fixed candidate set + required supporting-evidence quotes)
+  bounds the pathway drift, but repeated cold runs can still return different phrasing or a
+  different low-confidence tail. In normal operation the two-layer cache freezes results, so
+  variance only surfaces when a stage actually re-runs (a `FORCE_RERUN`/`EXTRACT_PROMPT_VERSION`
+  bump for extraction, or any final-cache-invalidating change for merge).
 
 - **Remaining `NON-CANONICAL` flags are mostly informal signaling names.** Canonicalization
   now goes well beyond exact matching — case-insensitive comparison, Reactome `(R-HSA-…)`
