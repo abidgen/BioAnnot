@@ -28,6 +28,11 @@ KRAS
 `load_gene_list()` strips blanks/comments and uppercases. The symbols are
 processed concurrently (max 3 at a time, `asyncio.Semaphore(3)`).
 
+The path is `GENE_LIST` (`config.gene_list`, default `inputs/target_genes.txt`).
+Runs started from the browser launcher point it at a per-run copy inside the run's
+own output directory, so a run's input is frozen alongside its results instead of
+every run sharing one mutable file.
+
 The rest of this document follows **FOXF1** end-to-end, then shows how the
 **ranking** across the run's genes is computed.
 
@@ -449,6 +454,18 @@ existing run (`outputs/latest`, or `RUN_DIR`), with **no** pipeline rerun:
   panel carries **three distinct drug-info sections** — PubMed literature notes,
   OpenTargets tractability (scored), and OpenTargets known drugs (name / modality /
   clinical stage).
+
+### Browser launcher — `webapp/`
+An alternative front door for people who do not use a terminal. It is **not** a second
+implementation of the pipeline: it renders a form from `PipelineConfig` (via
+`webapp/schema.py`), writes the run's gene list, and spawns `python -u pipeline.py`
+with a per-run environment (`RUN_DIR`, `GENE_LIST`, plus whichever settings were
+changed) — the same subprocess-with-env pattern `main()` already uses for
+`visualize_network.py`. It follows the child's `PROGRESS` log lines to drive a
+per-gene progress view, then serves `<run>/bioannot_report.html` and the artifacts
+back. Because it drives the real entry point, a launcher run and a CLI run are the
+same run. Started with `./start_bioannot.sh`; see the README's *Browser interface*
+section.
 
 ### Batch variant — `batch_pipeline.py`
 For ≥ 50 genes: fetches all sources synchronously, submits one **Anthropic Batch

@@ -15,13 +15,14 @@ Run:  python pipeline.py
 from __future__ import annotations
 
 import asyncio
+import datetime
 import hashlib
 import json
 import logging
 import os
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -131,6 +132,46 @@ def _update_latest_pointer(run_dir: Path) -> None:
     except OSError as exc:
         log.warning("Could not create outputs/latest symlink (%s); writing latest.txt", exc)
         (outputs_root / "latest.txt").write_text(str(run_dir) + "\n")
+
+
+def _log_progress(gene: str, status: str, done: int, total: int) -> None:
+    """Emit one machine-readable per-gene progress line.
+
+    ``status`` is one of running / done / cached / failed. The tqdm bar writes to
+    stderr with carriage returns, which is awkward to parse; this goes through the
+    normal log (stdout + pipeline.log) so any wrapper — the local web UI, a CI job,
+    or someone reading the log by hand — can follow per-gene state.
+    """
+    log.info(
+        "PROGRESS gene=%s status=%s done=%d total=%d", gene, status, done, total
+    )
+
+
+def _write_run_config(run_dir: Path, genes: list[str]) -> None:
+    """Snapshot this run's effective configuration to ``run_config.json``.
+
+    Written after the auto-derivation steps so it records *resolved* values (e.g.
+    the census tissue set that ensure_census_tissue() chose), making a finished run
+    self-describing instead of something you reconstruct from log lines and git
+    history. Best-effort: a serialization problem must not fail the run.
+    """
+    try:
+        payload = {
+            "run_id": run_dir.name,
+            "started_at": datetime.datetime.now().astimezone().isoformat(),
+            "genes": genes,
+            "prompt_version": EXTRACT_PROMPT_VERSION,
+            "config": {
+                # sets (disease_terms) aren't JSON-serializable; sort for stable diffs
+                k: sorted(v) if isinstance(v, set) else v
+                for k, v in asdict(config).items()
+            },
+        }
+        (run_dir / "run_config.json").write_text(
+            json.dumps(payload, indent=2), encoding="utf-8"
+        )
+    except Exception:  # noqa: BLE001 — provenance artifact, not core output
+        log.warning("Could not write run_config.json", exc_info=True)
 
 
 @dataclass
@@ -1078,8 +1119,11 @@ async def main() -> None:
     await ensure_census_tissue(config.disease_context)
     log.info("Census tissue(s): %s", config.census_tissue)
 
-    genes = load_gene_list("inputs/target_genes.txt")
+    genes = load_gene_list(config.gene_list)
     log.info("Processing %d genes", len(genes))
+    # Record the resolved configuration now that disease terms and census tissue
+    # have been derived, so the snapshot reflects what this run actually used.
+    _write_run_config(RUN_DIR, genes)
     # Auto-derive each gene's PubMed search aliases (NCBI Gene + LLM, cached) so
     # search_pmids can anchor on the symbol in [tiab] without losing the
     # literature published under a protein/common name (CD276 → "B7-H3"). Warm
@@ -1111,11 +1155,22 @@ async def main() -> None:
     async def bounded_with_progress(gene: str) -> dict | None:
         async with sem:
             pbar.set_postfix(gene=gene, stage="running", refresh=True)
-            result = await run_gene_with_retry(gene, config, stats)
+            _log_progress(gene, "running", pbar.n, len(genes))
+            try:
+                result = await run_gene_with_retry(gene, config, stats)
+            except Exception:
+                # Advance the bar on failure too — a stalled bar reads as a hang.
+                # The exception still propagates; gather() collects it and the
+                # error-isolation loop below excludes the gene from the output.
+                pbar.set_postfix(gene=gene, stage="failed", refresh=True)
+                pbar.update(1)
+                _log_progress(gene, "failed", pbar.n, len(genes))
+                raise
             status = "cached" if isinstance(result, dict) and \
                      result.get("_from_cache") else "done"
             pbar.set_postfix(gene=gene, stage=status, refresh=True)
             pbar.update(1)
+            _log_progress(gene, status, pbar.n, len(genes))
             return result
 
     tasks = [bounded_with_progress(g) for g in genes]

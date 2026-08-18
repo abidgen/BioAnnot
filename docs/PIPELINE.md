@@ -270,6 +270,18 @@ cost, the `NON-CANONICAL` ratio, the `Cache pruned: X raw, Y final` line (only w
 runtime. Concurrency uses `asyncio.Semaphore`; counter increments are safe because asyncio is
 single-threaded and no `await` splits an increment.
 
+Alongside the tqdm bar, each gene transition is logged as a machine-readable line:
+
+```
+PROGRESS gene=MYCN status=running done=0 total=4
+PROGRESS gene=MYCN status=cached  done=1 total=4
+```
+
+`status` is `running` / `done` / `cached` / `failed`. tqdm writes to stderr with carriage
+returns and is awkward to parse; these go through the normal log (stdout and `pipeline.log`),
+which is what the browser launcher streams to drive its progress view. The bar now also
+advances on a failed gene — previously a failure left it stalled, which read as a hang.
+
 ---
 
 ## 7. Configuration surface
@@ -282,7 +294,18 @@ thresholds; two-tier GTEx (`GTEX_VITAL_TPM_THRESHOLD`, `GTEX_TPM_THRESHOLD`,
 `GTEX_TIER2_MIN_TISSUES`, `GTEX_TIER1_PENALTY`, `GTEX_TIER2_PENALTY`); CellxGene
 (`ENABLE_CELLXGENE`, `CENSUS_*`); scoring weights; fuzzy/synonym (`FUZZY_THRESHOLD`,
 `SYNONYM_*`, `AUTO_UPDATE_SYNONYMS`); cache (`ENABLE_CACHE`, `CACHE_DIR`, `PRUNE_CACHE`,
-`FORCE_RERUN`, `FORCE_REMERGE`); plot layout. See the README env table for defaults.
+`FORCE_RERUN`, `FORCE_REMERGE`); plot layout; and I/O paths (`GENE_LIST`, `RUN_DIR`). See the
+README env table for defaults.
+
+Every field is surfaced as a labelled form control by the browser launcher
+(`webapp/schema.py`), which carries the group, help text, widget, and bounds that
+`PipelineConfig` does not. `tests/test_webapp.py` asserts the two sets of field names are
+identical, so adding a config field without form metadata fails the suite rather than
+silently producing a setting nobody can reach.
+
+Each run also writes its **resolved** configuration to `<run>/run_config.json` — captured
+after `ensure_disease_terms()` and `ensure_census_tissue()` have settled, so it records what
+the run actually used rather than the pre-derivation defaults.
 
 ---
 
@@ -365,4 +388,5 @@ These shape how outputs should be interpreted. Several were confirmed by live en
 | Fetchers | `src/fetchers/{pubmed,uniprot,opentargets,string_db,cellxgene}.py` |
 | GTEx safety | `src/filters/gtex_safety.py` |
 | Synonym builder / Cytoscape export | `scripts/` |
-| Tests (68) | `tests/` |
+| Browser launcher (form, subprocess, history) | `webapp/` |
+| Tests | `tests/` |

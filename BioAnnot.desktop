@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=BioAnnot
+GenericName=Target Annotation Pipeline
+Comment=Run the biological annotation pipeline and read the report in your browser
+Exec=/media/wrath/biological_annotation/start_bioannot.sh
+Path=/media/wrath/biological_annotation
+Icon=applications-science
+Terminal=false
+Categories=Science;Biology;
+Keywords=genes;annotation;pipeline;targets;

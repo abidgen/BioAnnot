@@ -1,0 +1,309 @@
+/* BioAnnot launcher — deliberately plain, high-contrast, no external assets. */
+
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --ink: #16191d;
+  --ink-soft: #5b6472;
+  --line: #dfe3e8;
+  --accent: #1f6feb;
+  --accent-ink: #ffffff;
+  --ok: #1a7f45;
+  --warn: #9a6400;
+  --err: #b3261e;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+/* The `hidden` attribute is only `display: none` in the UA stylesheet, so any
+ * author rule that sets `display` (e.g. .banner below) silently beats it and
+ * the element shows anyway. Everything the UI hides relies on this. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------------------------------------------------------------- topbar */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { font-size: 26px; color: var(--accent); }
+.topbar h1 { margin: 0; font-size: 17px; letter-spacing: .2px; }
+.tagline { margin: 0; font-size: 12px; color: var(--ink-soft); }
+
+.tabs { display: flex; gap: 4px; margin-left: auto; }
+
+.tab {
+  border: 1px solid transparent;
+  background: none;
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.tab:hover { background: var(--bg); }
+.tab.is-active {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------------------- main */
+
+main { max-width: 900px; margin: 0 auto; padding: 24px 24px 64px; }
+
+.panel { display: none; }
+.panel.is-active { display: block; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+.card-primary { border-color: #c9d8f2; }
+.card h2 { margin: 0 0 16px; font-size: 16px; }
+
+/* ---------------------------------------------------------------- fields */
+
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 13.5px;
+  margin-bottom: 5px;
+}
+
+input[type=text], input[type=number], textarea, select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  background: #fff;
+  color: var(--ink);
+}
+textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
+}
+input:disabled { background: var(--bg); color: var(--ink-soft); }
+
+.field-check { display: flex; gap: 9px; align-items: flex-start; }
+.field-check input { margin-top: 3px; width: auto; flex: none; }
+.field-check label { font-weight: 600; margin: 0; }
+
+.help { margin: 5px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+
+.pill {
+  display: inline-block;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 1px 9px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+/* An empty pill would otherwise render as a stray grey blob. */
+.pill:empty { display: none; }
+
+/* -------------------------------------------------------------- advanced */
+
+/* `display: flex` on a <summary> removes the default disclosure triangle, so it
+ * is drawn explicitly — without it there is nothing to say the section opens. */
+details.card > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: relative;
+  padding-left: 22px;
+  list-style: none;
+}
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before {
+  content: "▸";
+  position: absolute;
+  left: 2px;
+  top: 0;
+  color: var(--ink-soft);
+  transition: transform .15s ease;
+}
+details.card[open] > summary::before { transform: rotate(90deg); }
+details.card > summary .help { margin: 0; font-weight: 400; }
+details.card[open] > summary { margin-bottom: 18px; }
+
+.group { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.group:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.group h3 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase;
+            letter-spacing: .6px; color: var(--ink-soft); }
+.group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.group-grid .span-2 { grid-column: 1 / -1; }
+
+.weight-sum { font-weight: 600; }
+.weight-sum.bad { color: var(--err); }
+.weight-sum.good { color: var(--ok); }
+
+/* --------------------------------------------------------------- buttons */
+
+.actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+
+button, .button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 9px 16px;
+  border-radius: 7px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button:hover, .button:hover { background: var(--bg); }
+button.primary, .button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+button.primary:hover, .button.primary:hover { filter: brightness(1.08); }
+button.danger { border-color: #e8b4b0; color: var(--err); }
+button.ghost { border-color: transparent; color: var(--ink-soft); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* --------------------------------------------------------------- banners */
+
+.banner {
+  border-radius: var(--radius);
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.banner-warn { background: #fdf6e3; border: 1px solid #f0dfae; color: var(--warn); }
+.banner-error { background: #fdeceb; border: 1px solid #f3c9c6; color: var(--err); }
+.banner ul { margin: 4px 0 0; padding-left: 18px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .93em; }
+
+/* -------------------------------------------------------------- progress */
+
+.progress-head { display: flex; align-items: center; justify-content: space-between; }
+.progress-head h2 { margin: 0; }
+
+.bar {
+  height: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 14px 0 8px;
+}
+.bar-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width .35s ease;
+}
+
+.gene-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.gene-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--bg);
+}
+.gene-list .mark { width: 1.4em; text-align: center; }
+.gene-list .state { margin-left: auto; font-family: inherit; font-size: 12px; color: var(--ink-soft); }
+.gene-list li.done .mark, .gene-list li.cached .mark { color: var(--ok); }
+.gene-list li.failed .mark, .gene-list li.cancelled .mark { color: var(--err); }
+.gene-list li.running .mark { color: var(--accent); }
+.gene-list li.queued { color: var(--ink-soft); }
+
+.log-box { margin-top: 18px; }
+.log-box > summary { cursor: pointer; font-size: 13.5px; color: var(--ink-soft); }
+#log {
+  margin: 10px 0 0;
+  max-height: 340px;
+  overflow: auto;
+  background: #12161c;
+  color: #d6dde6;
+  padding: 12px 14px;
+  border-radius: 7px;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ----------------------------------------------------------- result/files */
+
+.files { margin-top: 16px; }
+.files > summary { cursor: pointer; font-size: 13.5px; color: var(--ink-soft); }
+.files ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.files li { display: flex; gap: 10px; padding: 4px 0; font-size: 13.5px; }
+.files .size { margin-left: auto; color: var(--ink-soft); font-size: 12px; }
+
+/* --------------------------------------------------------------- history */
+
+.history { display: flex; flex-direction: column; gap: 10px; }
+
+.run-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  flex-wrap: wrap;
+}
+.run-row .when { font-weight: 600; font-size: 13.5px; min-width: 150px; }
+.run-row .meta { color: var(--ink-soft); font-size: 13px; flex: 1; min-width: 220px; }
+.run-row .buttons { display: flex; gap: 8px; margin-left: auto; }
+.run-row .button { padding: 6px 12px; font-size: 13px; }
+
+.status {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 2px 9px;
+}
+.status.complete { background: #e4f4ea; color: var(--ok); }
+.status.partial  { background: #fdf6e3; color: var(--warn); }
+.status.failed   { background: #fdeceb; color: var(--err); }
+
+@media (max-width: 640px) {
+  .group-grid { grid-template-columns: 1fr; }
+  .topbar { flex-wrap: wrap; gap: 12px; }
+}

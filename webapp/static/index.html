@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BioAnnot</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div>
+      <h1>BioAnnot</h1>
+      <p class="tagline">Target annotation &amp; prioritization</p>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab is-active" data-tab="run">Run analysis</button>
+    <button class="tab" data-tab="history">Past runs</button>
+  </nav>
+  <button id="quit-btn" class="ghost" title="Stop the BioAnnot server">Quit</button>
+</header>
+
+<main>
+  <!-- ============================= RUN TAB ============================= -->
+  <section id="panel-run" class="panel is-active">
+
+    <div id="setup">
+      <div id="key-warning" class="banner banner-warn" hidden>
+        <strong>No Anthropic API key found.</strong>
+        <span>The pipeline cannot run without one. Add
+        <code>ANTHROPIC_API_KEY=…</code> to the <code>.env</code> file in the
+        project folder, then restart BioAnnot.</span>
+      </div>
+
+      <div class="card card-primary">
+        <h2>What do you want to analyze?</h2>
+
+        <div class="field">
+          <label for="disease_context">Disease context</label>
+          <input type="text" id="disease_context" list="dl-disease_context"
+                 placeholder="e.g. neuroblastoma" autocomplete="off">
+          <datalist id="dl-disease_context"></datalist>
+          <p class="help">The disease this run is about. It drives the literature
+          search, the extraction prompt, scoring, and tissue selection.</p>
+        </div>
+
+        <div class="field">
+          <label for="genes">Gene symbols</label>
+          <textarea id="genes" rows="6"
+                    placeholder="MYCN&#10;CD276&#10;GPC2&#10;B4GALNT1"></textarea>
+          <p class="help">One per line (commas and spaces also work). Standard
+          HGNC symbols. <span id="gene-count" class="pill"></span></p>
+        </div>
+      </div>
+
+      <details class="card" id="advanced">
+        <summary>
+          <span>Advanced settings</span>
+          <span class="help">Models, thresholds, scoring weights, caching — all
+          optional</span>
+        </summary>
+        <div id="advanced-groups"></div>
+      </details>
+
+      <div id="form-errors" class="banner banner-error" hidden></div>
+
+      <div class="actions">
+        <button id="run-btn" class="primary">Run analysis</button>
+        <span class="help">Typically 4–6 minutes; up to 10 for a first run on a
+        new disease.</span>
+      </div>
+    </div>
+
+    <!-- Progress + result replace the form while a run is active -->
+    <div id="progress" hidden>
+      <div class="card">
+        <div class="progress-head">
+          <h2 id="progress-title">Running analysis…</h2>
+          <span id="elapsed" class="pill"></span>
+        </div>
+        <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+        <p id="progress-count" class="help"></p>
+        <ul id="gene-list" class="gene-list"></ul>
+
+        <details class="log-box">
+          <summary>Show detailed log</summary>
+          <pre id="log"></pre>
+        </details>
+
+        <div class="actions">
+          <button id="cancel-btn" class="danger">Cancel run</button>
+        </div>
+      </div>
+
+      <div id="result" class="card" hidden>
+        <h2 id="result-title">Analysis complete</h2>
+        <p id="result-note" class="help"></p>
+        <div class="actions">
+          <a id="open-report" class="button primary" target="_blank" rel="noopener">Open report</a>
+          <a id="download-zip" class="button">Download everything (.zip)</a>
+          <button id="new-run-btn" class="ghost">Start another run</button>
+        </div>
+        <details class="files">
+          <summary>Individual files</summary>
+          <ul id="file-list"></ul>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================== HISTORY TAB =========================== -->
+  <section id="panel-history" class="panel">
+    <div class="card">
+      <h2>Past runs</h2>
+      <p class="help">Every analysis kept on this machine, newest first.</p>
+      <div id="history-list" class="history"></div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

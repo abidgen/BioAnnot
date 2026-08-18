@@ -93,7 +93,7 @@ def main() -> None:
     _update_latest_pointer(RUN_DIR)
     log.info("Run output directory: %s", RUN_DIR)
 
-    genes = load_gene_list("inputs/target_genes.txt")
+    genes = load_gene_list(config.gene_list)
     reactome_ref = load_ref_set("refs/reactome_pathways.txt")
     # Auto-derive disease terms from DISEASE_CONTEXT (MeSH + LLM, cached) before
     # resolving the context, unless DISEASE_TERMS is set manually. One-time.

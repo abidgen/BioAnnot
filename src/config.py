@@ -33,6 +33,11 @@ class PipelineConfig:
         default_factory=lambda: int(os.getenv("EXTRACTION_MAX_WORDS", "5000")))
 
     # Pipeline
+    # Path to the newline-delimited gene symbol list. Overridable so a caller can
+    # hand a run its own immutable input file (the web UI writes one per run into
+    # the run directory) instead of everyone sharing inputs/target_genes.txt.
+    gene_list: str = field(
+        default_factory=lambda: os.getenv("GENE_LIST", "inputs/target_genes.txt"))
     confidence_threshold: float = field(
         default_factory=lambda: float(os.getenv("CONFIDENCE_THRESHOLD", "0.65")))
     # Candidate pool depth for the ESearch query (retmax). Fetched relevance-first,

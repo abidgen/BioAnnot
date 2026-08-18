@@ -168,6 +168,49 @@ printf "FOXF1\nTP53\nEGFR\nKRAS\nBRCA1\n" > inputs/target_genes.txt
 python pipeline.py
 ```
 
+> Step 4 is optional on a normal checkout — `refs/reactome_pathways.txt` is
+> committed. Re-run it only to refresh against a newer Reactome release. The GTEx
+> normal-tissue table (~7 MB) is *not* committed; `src/filters/gtex_safety.py`
+> downloads and caches it automatically on first use.
+
+## Browser interface (no command line)
+
+For people who would rather not use a terminal, `webapp/` is a local launcher: a
+form for the disease context, gene list, and every configuration setting, with a
+live progress view and the finished HTML report served back in the browser. It
+runs `pipeline.py` as a subprocess, so it behaves exactly like a CLI run.
+
+```bash
+./start_bioannot.sh
+```
+
+That activates the `bio_annot` environment, starts a server on
+`http://127.0.0.1:8765`, and opens a browser. If it is already running it just
+opens another tab. Stop it with the **Quit** button in the page, or
+`pkill -f "uvicorn webapp.app:app"`.
+
+To get a clickable entry in the desktop application menu (no terminal at all):
+
+```bash
+cp BioAnnot.desktop ~/.local/share/applications/
+update-desktop-database ~/.local/share/applications
+```
+
+Edit the `Exec=` and `Path=` lines first if the repository lives somewhere other
+than `/media/wrath/biological_annotation`.
+
+Notes:
+
+- It binds to `127.0.0.1` only and has no authentication — it is a single-user
+  tool for one machine, not a service to expose on a network.
+- One run at a time; a second submission is refused rather than queued.
+- Past runs are listed under the **Past runs** tab, including runs made from the
+  command line, so old reports stay reachable.
+- **Linux and macOS only.** `cellxgene-census` and `tiledbsoma` do not support
+  Windows, and the launcher's cancel path uses POSIX process groups. On Windows,
+  run it inside WSL2 and open `http://127.0.0.1:8765` in the ordinary Windows
+  browser.
+
 ### Required environment variables (`.env`)
 
 Fill these into your `.env` file (never commit it — it is git-ignored):
@@ -207,9 +250,13 @@ safety filter (`GTEX_VITAL_TPM_THRESHOLD` = tier-1 threshold, default `5.0`;
 `GTEX_TPM_THRESHOLD` = tier-2 threshold, default `10.0`; `GTEX_TIER2_MIN_TISSUES`, default
 `2`; `GTEX_TIER1_PENALTY`, default `0.60`; `GTEX_TIER2_PENALTY`, default `0.80`), the scoring
 weights (`WEIGHT_BETWEENNESS`, `WEIGHT_DEGREE`, `WEIGHT_DISEASE`, `WEIGHT_DRUGGABILITY`,
-`WEIGHT_CELLXGENE` — validated to sum to `1.0` at startup), `SYNONYM_CANDIDATES`, and the plot
-layout (`LAYOUT_SEED`, `LAYOUT_K`). See [`env.example`](env.example) for a working starting
-point.
+`WEIGHT_CELLXGENE` — validated to sum to `1.0` at startup), `SYNONYM_CANDIDATES`, the plot
+layout (`LAYOUT_SEED`, `LAYOUT_K`), and `GENE_LIST` (path to the gene-symbol file, default
+`inputs/target_genes.txt`). See [`env.example`](env.example) for a working starting point.
+
+Every one of these is exposed as a labelled form field in the browser launcher
+(`webapp/schema.py`), which is generated from `PipelineConfig` and kept in step with it by a
+parity test — a new config field must be given form metadata or `tests/test_webapp.py` fails.
 
 ### Disease context
 
@@ -416,11 +463,20 @@ bio-annotation-pipeline/
 │   ├── export_cytoscape.py     ← export network to Cytoscape.js JSON + CX2
 │   └── generate_report.py      ← self-contained HTML report (auto-run at end of pipeline)
 │
-├── tests/                      ← pytest suite (95 tests)
+├── webapp/                     ← local browser launcher (see Browser interface)
+│   ├── app.py                  ← FastAPI routes: schema, run, SSE stream, downloads
+│   ├── schema.py               ← form metadata for every PipelineConfig field
+│   ├── runner.py               ← runs pipeline.py as a subprocess; progress + cancel
+│   ├── runs.py                 ← discovers past runs under outputs/runs/
+│   └── static/                 ← index.html, app.js, style.css (no build step)
+│
+├── tests/                      ← pytest suite
 │
 ├── pipeline.py                 ← main orchestrator (run this)
 ├── batch_pipeline.py           ← Anthropic Batch API variant for 50+ genes
 ├── visualize_network.py        ← plots from existing outputs (no rerun)
+├── start_bioannot.sh           ← starts the browser launcher and opens it
+├── BioAnnot.desktop            ← desktop-menu entry for the launcher
 │
 └── outputs/                    ← auto-created at runtime
     ├── cache/                  ← two-layer resume cache, SHARED across runs (git-ignored)
@@ -436,6 +492,8 @@ bio-annotation-pipeline/
             ├── target_network_cytoscape*.json / *.cx2  ← Cytoscape exports (auto-generated)
             ├── prioritized_targets.tsv ← ranked target table
             ├── bioannot_report.html    ← self-contained HTML report (auto-generated)
+            ├── run_config.json         ← resolved config + gene list for this run
+            ├── target_genes.txt        ← the run's own gene list (launcher runs only)
             ├── pipeline.log            ← this run's log
             └── plots/                  ← visualization PNGs (auto-generated)
 ```
@@ -509,6 +567,17 @@ directory (i.e. `<run>/` means `outputs/runs/{timestamp}/`, reachable as `output
   at the end of every run (see [HTML Report](#html-report)). Opens by double-click; bundles
   the per-gene annotations, priority ranking, an interactive network graph, the plots, and a
   pathway matrix into one file.
+
+- **`<run>/run_config.json`** — the run's *resolved* configuration: every `PipelineConfig`
+  field after auto-derivation has settled (so it records the census tissue actually chosen,
+  not the pre-resolution default), plus the gene list, prompt version, and start time.
+  Written once per run, right after the gene list is loaded. This is what makes a finished
+  run self-describing — comparing two runs no longer means reconstructing settings from log
+  lines and git history.
+
+- **`<run>/target_genes.txt`** — present for runs started from the browser launcher, which
+  gives each run its own immutable copy of the gene list rather than pointing every run at
+  the shared `inputs/target_genes.txt`.
 
 ## Example Results
 

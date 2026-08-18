@@ -11,3 +11,6 @@ cellxgene-census>=1.15.0
 tiledbsoma>=1.10.0
 rapidfuzz>=3.0.0
 ndex2>=3.11.0
+# Local launcher UI (webapp/) — see start_bioannot.sh
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
