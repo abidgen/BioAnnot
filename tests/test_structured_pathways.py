@@ -19,6 +19,8 @@ buckets are retained for audit but withheld from scoring — a structured associ
 the fetched literature never mentions is unverified by construction.
 """
 
+import json
+
 import pytest
 
 from src.merger import (
@@ -307,12 +309,14 @@ async def test_go_terms_added_to_pubmed_candidate_set(monkeypatch, tmp_path):
                         AsyncMock(return_value=({"gene_symbol": "MYOD1", "confidence": 0.9}, {})))
     monkeypatch.setattr(pipeline, "extract_from_opentargets",
                         AsyncMock(return_value=({"gene_symbol": "MYOD1", "confidence": 0.9}, {})))
-    monkeypatch.setattr(pipeline, "RUN_DIR", tmp_path)
-    (tmp_path / "raw").mkdir()
+    from src.cache.layers import CachePolicy
+    from tests.pipeline_fakes import fake_sources
 
-    fetched = {"pubmed_text": "abstracts", "pmids": [],
-               "uniprot": UP_MYOD1, "opentargets": OT_MYOD1}
-    await pipeline.run_extract_stage("MYOD1", fetched, PipelineConfig())
+    cfg = PipelineConfig()
+    cfg.cache_dir = str(tmp_path)
+    snapshots = fake_sources(uniprot=UP_MYOD1, opentargets=OT_MYOD1)
+    await pipeline.run_extract_stage(
+        "MYOD1", snapshots, cfg, CachePolicy.from_config(cfg))
 
     cand = captured["candidates"]
     assert cand[:3] == ["TGFBR3 expression", "CHD1 and CHD2 subfamily", "Myogenesis"]
@@ -330,40 +334,26 @@ async def test_run_gene_categorizes_pathways(monkeypatch, tmp_path):
     Exercises the seam the unit tests can't: run_gene builds the reconcile args from
     the extract stage's return and the cached OT/UniProt payloads.
     """
-    from unittest.mock import AsyncMock, Mock
-
     import pipeline
-    from src.config import PipelineConfig
 
-    monkeypatch.setattr(pipeline, "ANNOTATIONS_JSONL", tmp_path / "ann.jsonl")
-    monkeypatch.setattr(pipeline, "read_cache", Mock(return_value=None))
-    monkeypatch.setattr(pipeline, "read_raw_cache", Mock(return_value=None))
-    monkeypatch.setattr(pipeline, "_reactome_ref", lambda: {"Signaling by WNT"})
-    captured = {}
-    monkeypatch.setattr(
-        pipeline, "write_raw_cache",
-        lambda g, c, e, ot=None, lit=None, uniprot_go=None, tractability=None,
-        known_drugs=None:
-            captured.update(ot_pathways=ot, literature_pathways=lit,
-                            uniprot_go=uniprot_go, tractability=tractability))
-    monkeypatch.setattr(pipeline, "write_cache", Mock())
-    monkeypatch.setattr(pipeline, "run_fetch_stage", AsyncMock(return_value={
-        "pubmed_text": "", "pmids": [], "uniprot": UP_MYOD1, "opentargets": OT_MYOD1,
-    }))
+    from tests.pipeline_fakes import config as make_config, fake_sources, install
+
     literature = [
         {"pathway": "Myogenesis", "supporting_evidence": "drives myogenesis"},
         {"pathway": "skeletal muscle tissue development", "supporting_evidence": "muscle diff"},
         {"pathway": "Signaling by WNT", "supporting_evidence": "activates WNT"},
     ]
-    monkeypatch.setattr(pipeline, "run_extract_stage", AsyncMock(
-        return_value=([{"gene_symbol": "MYOD1", "confidence": 0.9}], [{}], literature)))
-    monkeypatch.setattr(pipeline, "run_merge_stage", AsyncMock(
-        return_value=({"gene_symbol": "MYOD1", "pathways": ["ignored by reconcile"]},
-                      None)))
-    monkeypatch.setattr(pipeline, "run_enrich_stage",
-                        AsyncMock(side_effect=lambda g, m, c: m))
+    install(
+        monkeypatch, pipeline, tmp_path,
+        sources=fake_sources(uniprot=UP_MYOD1, opentargets=OT_MYOD1),
+        extracted=pipeline.ExtractResult(
+            [{"gene_symbol": "MYOD1", "confidence": 0.9}], [], literature, [], {}),
+        merged={"gene_symbol": "MYOD1", "pathways": ["ignored by reconcile"]},
+    )
+    monkeypatch.setattr(pipeline, "_reactome_ref", lambda: {"Signaling by WNT"})
+    cfg = make_config(tmp_path, enable_cellxgene=False)
 
-    result = await pipeline.run_gene("MYOD1", PipelineConfig(), pipeline.RunStats())
+    result = await pipeline.run_gene("MYOD1", cfg, pipeline.RunStats())
 
     # supported (OT + GO) + literature_only feed the flat list; unsupported withheld.
     assert result["pathways"] == [
@@ -375,7 +365,7 @@ async def test_run_gene_categorizes_pathways(monkeypatch, tmp_path):
     assert provs["positive regulation of DNA-templated transcription"] == \
         PROVENANCE_GO_UNSUPPORTED
     assert provs["Signaling by WNT"] == PROVENANCE_LITERATURE_ONLY
-    # The raw cache stores each source's native shape.
-    assert captured["ot_pathways"] == OT_MYOD1["pathways"]
-    assert captured["literature_pathways"] == literature
-    assert captured["uniprot_go"] == UP_MYOD1["go_terms"]
+    # The run directory retains each consumed source in its native shape.
+    evidence = json.loads((tmp_path / "run" / "raw" / "MYOD1_raw.json").read_text())
+    assert evidence["sources"]["opentargets"]["data"]["pathways"] == OT_MYOD1["pathways"]
+    assert evidence["sources"]["uniprot"]["data"]["go_terms"] == UP_MYOD1["go_terms"]

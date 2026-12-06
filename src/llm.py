@@ -1,37 +1,154 @@
-"""Shared Anthropic tool-use call helper.
+"""Shared Anthropic structured-output call helper.
 
-Single home for the forced-tool-use + prompt-caching call pattern that the
-extractor and merger both repeat: build a cacheable system block, mark the tool
-schema ephemeral, force ``tool_choice``, log token/cache usage, and return the
-tool input. Importing this module never requires an API key (the client is built
-lazily inside the call).
+Single home for the structured-record call pattern the extractor and merger both
+repeat: build a cacheable system block, ask for schema-constrained JSON via
+``output_config.format``, log token/cache usage, and return the parsed record.
+
+Why ``output_config.format`` and not forced ``tool_choice``: current-generation
+models (``claude-sonnet-5-5``, ``claude-opus-5-5``, ``claude-fable-5-1``,
+``claude-mythos-5-1``) return a 400 on ``tool_choice: {"type": "tool"/"any"}`` —
+forced tool use is gone on that tier. None of this module's calls execute a
+tool anyway; they only ever need a structured record back, which is exactly what
+``output_config.format`` is for. Forced-tool-choice + ``strict`` tool schemas are
+reserved for a genuine tool-calling surface (the Step 7 conversational CLI),
+where the model is actually choosing whether and which tool to invoke.
+
+Why no ``temperature``: no current-generation model accepts it (Sonnet/Haiku 5.5
+reject any non-default value; Opus 5.5 removes the parameter outright; as of API
+version 2026-10-21, sending it 400s on every model, including older ones). This
+module never sends it. Run-to-run reproducibility comes from the pipeline's cache
+design, not decoding determinism, which no current model offers.
 """
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 
 import anthropic
 
+from src.aio import loop_local
+from src.cache.llm_cache import (
+    CACHED_USAGE, PLACEHOLDER, current_recorder, current_scope, llm_request_hash,
+)
+
 log = logging.getLogger(__name__)
 
-# Models that reject `temperature` outright ("`temperature` is deprecated for
-# this model", HTTP 400). Populated at runtime on the first rejection so the
-# retry happens once per model per process rather than on every call. Kept as a
-# discovered set rather than a hardcoded list so a new model doesn't need a code
-# change to work.
-_TEMPERATURE_UNSUPPORTED: set[str] = set()
+# Bounds concurrent LLM calls process-wide (distinct from a caller's own
+# per-gene concurrency limit, e.g. pipeline.py's asyncio.Semaphore(semaphore_limit),
+# which bounds concurrent *genes*, not concurrent *calls*). Unblocking the event
+# loop (see get_async_client below) makes calls genuinely concurrent, which
+# surfaces more 429s than the previous accidentally-serialized behavior; this
+# caps how many calls are in flight against the API at once. A module-level
+# constant for now — promote to a config field if a caller needs to tune it.
+# One semaphore per event loop (src/aio.py explains why a module-level
+# instance breaks across asyncio.run() calls). Read MAX_CONCURRENT_CALLS at
+# creation so tests can lower it.
+MAX_CONCURRENT_CALLS = 8
+_call_semaphore = loop_local(lambda: asyncio.Semaphore(MAX_CONCURRENT_CALLS))
+
+
+class LLMCallError(RuntimeError):
+    """Base class for the distinct, non-transport failure outcomes below.
+
+    Transport/API-level failures (rate limits, connection errors, malformed
+    requests) are left to raise the SDK's own typed exceptions
+    (``anthropic.RateLimitError``, ``anthropic.APIConnectionError``,
+    ``anthropic.BadRequestError``, …) rather than being wrapped here — callers
+    should catch those directly, most-specific-first, per the SDK's own guidance.
+    """
+
+
+class RefusalError(LLMCallError):
+    """The model declined the request (``stop_reason == "refusal"``).
+
+    HTTP 200, not an exception from the SDK — this module raises it as one so
+    a refusal can't be silently treated as a successful call. Carries the
+    refusal category/explanation when the API provides them. Per the pipeline's
+    deliberate policy (not blind auto-retry): the caller records this as a
+    ``"refused"`` evidence status and consults its own retry policy — this
+    module does not retry refusals itself.
+    """
+
+    def __init__(self, label: str, category: str | None, explanation: str | None):
+        self.category = category
+        self.explanation = explanation
+        super().__init__(
+            f"{label}: refused (category={category!r}): {explanation}"
+        )
+
+
+class TruncatedOutputError(LLMCallError):
+    """The response hit ``max_tokens`` before completing (``stop_reason ==
+    "max_tokens"``). Widen ``max_tokens`` and retry — never trust a partial
+    structured record.
+    """
+
+
+class MissingOutputError(LLMCallError):
+    """No text block came back in the response content at all."""
+
+
+class SchemaValidationError(LLMCallError):
+    """The returned text failed to parse as JSON.
+
+    ``output_config.format`` constrains generation, so this should be rare; it
+    exists as a defensive check, not the primary validation mechanism.
+    """
+
+    def __init__(self, label: str, detail: str):
+        self.detail = detail
+        super().__init__(f"{label}: response was not valid JSON: {detail}")
 
 
 def get_client() -> anthropic.Anthropic:
-    """Construct an Anthropic client (resolves ANTHROPIC_API_KEY from env)."""
+    """Construct a synchronous Anthropic client (resolves ANTHROPIC_API_KEY from env).
+
+    Used by the Batch API path (``batch_pipeline.py``), which is itself
+    synchronous — kept separate from :func:`get_async_client` deliberately;
+    unifying them would break batch mode, which calls this directly.
+    """
     return anthropic.Anthropic()
 
 
-def _is_temperature_rejected(exc: Exception) -> bool:
-    """True when a 400 specifically complains about ``temperature``."""
-    message = str(exc).lower()
-    return "temperature" in message and "deprecated" in message
+def tool_schema(tools: list[dict], tool_name: str) -> dict:
+    """Pull ``tool_name``'s ``input_schema`` out of a ``tools`` list and return it
+    as an ``output_config.format`` JSON schema, with ``additionalProperties:
+    False`` added to every object node that lacks it — the API requires it on
+    nested objects too, not just the root. Shared by :func:`call_tool` and ``batch_pipeline.py``,
+    which builds its own raw Batch API request dicts and needs the same
+    structured-output schema without going through ``call_tool`` itself.
+    """
+    tool = next((t for t in tools if t.get("name") == tool_name), None)
+    if tool is None:
+        raise ValueError(f"No tool named {tool_name!r} in tools")
+    return _close_objects(tool.get("input_schema") or {})
+
+
+def _close_objects(node):
+    """Deep-copy ``node``, setting ``additionalProperties: False`` on each object schema."""
+    if isinstance(node, list):
+        return [_close_objects(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out = {k: _close_objects(v) for k, v in node.items()}
+    if out.get("type") == "object" or "properties" in out:
+        out.setdefault("additionalProperties", False)
+    return out
+
+
+def get_async_client() -> anthropic.AsyncAnthropic:
+    """Construct an async Anthropic client for :func:`call_tool`'s live path.
+
+    Constructed fresh per call (mirrors :func:`get_client`'s existing
+    fresh-per-call convention) rather than cached by running event loop — a
+    cached client keyed by ``id(asyncio.get_running_loop())`` risks ``id()``
+    reuse once a prior loop is garbage-collected, with no explicit close path.
+    ``call_tool`` uses this as an ``async with`` context manager so the
+    underlying HTTP connections are released deterministically.
+    """
+    return anthropic.AsyncAnthropic()
 
 
 async def call_tool(
@@ -42,73 +159,151 @@ async def call_tool(
     tool_name: str,
     max_tokens: int = 4096,
     label: str = "",
-    temperature: float | None = None,
+    timeout: float | None = None,
+    max_retries: int | None = None,
 ) -> tuple[dict, dict]:
-    """Call Claude with forced tool use and prompt caching.
+    """Call Claude for a schema-constrained structured record, with prompt caching.
 
-    The system prompt and every tool schema are marked ``cache_control:
-    ephemeral`` so the static prefix is served from the prompt cache across
-    calls. ``tool_choice`` forces ``tool_name`` so the model must emit exactly
-    one structured tool call. ``temperature`` is forwarded only when set (``None``
-    leaves the API default), so a caller can pin it (e.g. the merge uses ``0.0``
-    for run-to-run reproducibility) without changing others.
+    ``timeout``/``max_retries`` override the SDK defaults for this call only
+    (the default 10-minute timeout × retries can overshoot a wall-clock budget
+    by ~30 min); neither changes the output, so neither is in the request hash.
 
-    Some models reject ``temperature`` with a 400 ("deprecated for this model" —
-    ``claude-opus-4-8`` does). Rather than fail the call, this drops the parameter
-    and retries once, remembering the model so later calls skip it. Those models
-    decode deterministically by default, so the pinned-``0.0`` intent is preserved.
-    Returns ``(tool_input_dict, usage_dict)``.
+    ``tools``/``tool_name`` name which tool definition's ``input_schema`` to use
+    as the ``output_config.format`` JSON schema — no tool is actually declared or
+    invoked; this just reuses the existing ``ANNOTATION_TOOL``-shaped definitions
+    as the schema source so callers (``extractor.py``, ``merger.py``) don't need
+    to change how they call this function. The system prompt is marked
+    ``cache_control: ephemeral`` so it's served from the prompt cache across
+    calls; no other block needs its own breakpoint now that no ``tools`` list is
+    sent in the actual request (the single system-block mark is well under the
+    4-breakpoint-per-request limit this module used to risk when every tool
+    schema was marked individually).
+
+    Bounded by a process-wide concurrency limiter (:data:`MAX_CONCURRENT_CALLS`)
+    — un-blocking the async client (see :func:`get_async_client`) makes calls
+    genuinely concurrent, which needs its own cap separate from any caller's
+    per-gene concurrency limit.
+
+    Raises, as five distinct outcomes rather than one generic failure path:
+    :class:`RefusalError`, :class:`TruncatedOutputError`,
+    :class:`MissingOutputError`, :class:`SchemaValidationError` (all
+    :class:`LLMCallError`), or an ``anthropic.*`` SDK exception for a transport/
+    API-level failure (rate limit, connection error, bad request). Returns
+    ``(record_dict, usage_dict)`` on success.
     """
-    client = get_client()
+    schema = tool_schema(tools, tool_name)
 
-    def _create(include_temperature: bool):
-        extra = ({"temperature": temperature}
-                 if include_temperature and temperature is not None else {})
-        return client.messages.create(
-            model=model,
-            max_tokens=max_tokens,
-            system=[{
-                "type": "text",
-                "text": system_prompt,
-                "cache_control": {"type": "ephemeral"}
-            }],
-            tools=[{**t, "cache_control": {"type": "ephemeral"}}
-                   for t in tools],
-            tool_choice={"type": "tool", "name": tool_name},
-            messages=messages,
-            **extra,
-        )
+    # Inside an llm_cache_scope (the pipeline's extract/merge stages), serve an
+    # identical earlier request from the cache and record new results; outside
+    # one (startup derivations, tests) this is a plain API call.
+    scope = current_scope()
+    transport = {"timeout": timeout, "max_retries": max_retries}
+    if scope is None:
+        return await _call_api(model, system_prompt, messages, schema, max_tokens, label,
+                               **transport)
 
-    send_temperature = (
-        temperature is not None and model not in _TEMPERATURE_UNSUPPORTED
-    )
+    request_hash = llm_request_hash({
+        "model": model, "system": system_prompt, "messages": messages,
+        "schema": schema, "max_tokens": max_tokens,
+    })
+    cached = scope.lookup(request_hash)
+    if cached is not None:
+        log.info("%s: LLM cache hit (%s)", label, request_hash)
+        return cached["result"], dict(CACHED_USAGE)
+
+    recorder = current_recorder()
+    if recorder is not None:
+        recorder.add(scope, request_hash, label, {
+            "model": model, "system": system_prompt, "messages": messages,
+            "schema": schema, "max_tokens": max_tokens,
+        })
+        return dict(PLACEHOLDER), dict(CACHED_USAGE)
+
+    scope.check_refusal_budget(request_hash, label)
     try:
-        response = _create(send_temperature)
-    except anthropic.BadRequestError as exc:
-        if not send_temperature or not _is_temperature_rejected(exc):
-            raise
-        _TEMPERATURE_UNSUPPORTED.add(model)
-        log.warning(
-            "%s rejects temperature (%s); retrying without it and omitting it "
-            "for subsequent calls to this model.", model, exc,
+        data, usage = await _call_api(
+            model, system_prompt, messages, schema, max_tokens, label, **transport
         )
-        response = _create(False)
+    except LLMCallError as exc:
+        outcome = "refused" if isinstance(exc, RefusalError) else type(exc).__name__
+        scope.log_attempt(request_hash, label, outcome, str(exc))
+        raise
+    scope.log_attempt(request_hash, label, "ok")
+    scope.store(request_hash, label, data, usage)
+    return data, usage
+
+
+async def _call_api(
+    model: str,
+    system_prompt: str,
+    messages: list[dict],
+    schema: dict,
+    max_tokens: int,
+    label: str,
+    timeout: float | None = None,
+    max_retries: int | None = None,
+) -> tuple[dict, dict]:
+    """One structured-output Messages call; raises the five distinct outcomes."""
+    overrides = {k: v for k, v in (("timeout", timeout), ("max_retries", max_retries))
+                 if v is not None}
+    async with _call_semaphore():
+        async with get_async_client() as client:
+            api = client.with_options(**overrides) if overrides else client
+            response = await api.messages.create(
+                model=model,
+                max_tokens=max_tokens,
+                system=[{
+                    "type": "text",
+                    "text": system_prompt,
+                    "cache_control": {"type": "ephemeral"},
+                }],
+                output_config={
+                    "format": {
+                        "type": "json_schema",
+                        "schema": schema,
+                    }
+                },
+                messages=messages,
+            )
+
     usage = response.usage
     log.info(
-        "%s tokens: input=%s output=%s cache_read=%s cache_created=%s",
+        "%s tokens: input=%s output=%s cache_read=%s cache_created=%s stop_reason=%s",
         label,
         usage.input_tokens,
         usage.output_tokens,
         getattr(usage, "cache_read_input_tokens", 0),
         getattr(usage, "cache_creation_input_tokens", 0),
+        response.stop_reason,
     )
-    tool_block = next(
-        (b for b in response.content if b.type == "tool_use"),
-        None
+
+    if response.stop_reason == "refusal":
+        details = getattr(response, "stop_details", None)
+        category = getattr(details, "category", None)
+        explanation = getattr(details, "explanation", None)
+        log.warning(
+            "%s: refused (category=%s): %s", label, category, explanation
+        )
+        raise RefusalError(label, category, explanation)
+
+    if response.stop_reason == "max_tokens":
+        log.warning("%s: truncated at max_tokens=%d", label, max_tokens)
+        raise TruncatedOutputError(
+            f"{label}: truncated at max_tokens={max_tokens}"
+        )
+
+    text_block = next(
+        (b for b in response.content if b.type == "text"), None
     )
-    if tool_block is None:
-        raise ValueError(
-            f"No tool_use block in response for {label}. "
+    if text_block is None:
+        raise MissingOutputError(
+            f"No text block in response for {label}. "
             f"Content types: {[b.type for b in response.content]}"
         )
-    return tool_block.input, usage.__dict__
+
+    try:
+        data = json.loads(text_block.text)
+    except json.JSONDecodeError as exc:
+        raise SchemaValidationError(label, str(exc)) from exc
+
+    return data, usage.__dict__

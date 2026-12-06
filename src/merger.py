@@ -100,16 +100,14 @@ def _log_cache_prefix_size() -> None:
     Logged once at import; an undersized prefix is a WARNING so it surfaces even
     before setup_logging configures handlers.
     """
-    prefix = MERGE_SYSTEM_PROMPT + json.dumps(ANNOTATION_TOOL)
+    # The cached prefix is the system block alone now: call_tool (src/llm.py)
+    # sends the schema via output_config.format, not a `tools` list.
     sys_tokens = estimate_tokens(MERGE_SYSTEM_PROMPT)
-    prefix_tokens = estimate_tokens(prefix)
-    level = logging.INFO if prefix_tokens >= CACHE_MIN_TOKENS else logging.WARNING
+    level = logging.INFO if sys_tokens >= CACHE_MIN_TOKENS else logging.WARNING
     log.log(
         level,
-        "merger system prompt ~%d tokens; system+tools cache prefix ~%d tokens "
-        "(cache min %d)",
+        "merger system prompt (the full cache prefix) ~%d tokens (cache min %d)",
         sys_tokens,
-        prefix_tokens,
         CACHE_MIN_TOKENS,
     )
 
@@ -432,10 +430,8 @@ async def merge_annotations(
         tool_name="annotate_target",
         max_tokens=MAX_TOKENS,
         label=f"merge_annotations({gene}, {n} sources)",
-        # Pin to 0 for run-to-run reproducibility: a re-merge (e.g. after a
-        # cache-invalidating config change) must reconcile the same sources the
-        # same way, so the merged pathway set / network doesn't drift.
-        temperature=0.0,
+        # No temperature parameter: no current-generation model accepts one (see
+        # src/llm.py's module docstring).
     )
     merged = dict(merged_input)
 

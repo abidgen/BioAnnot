@@ -11,7 +11,7 @@ Two complementary sources are unioned:
   1. **MeSH** (``_fetch_mesh_terms``) — NCBI's MeSH descriptor entry terms for the
      label. Authoritative, deterministic, and aligned with the vocabulary PubMed
      is indexed on, so these anchor the query OR-clause.
-  2. **LLM** (``_llm_expand_terms``) — a small forced-tool call at temperature 0
+  2. **LLM** (``_llm_expand_terms``) — a small structured-output call (``call_tool``)
      that fills the gaps MeSH misses: common abbreviations, risk strata, and
      colloquial subtypes.
 
@@ -179,7 +179,6 @@ async def _llm_expand_terms(context: str) -> dict:
             tool_name="expand_disease_terms",
             max_tokens=1024,
             label=f"disease_terms[{context}]",
-            temperature=0.0,
         )
     except Exception as exc:  # noqa: BLE001 — never fail a run over term expansion
         log.warning("LLM disease-term expansion failed for %r: %s", context, exc)

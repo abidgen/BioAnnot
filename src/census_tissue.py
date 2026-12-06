@@ -246,7 +246,6 @@ async def _llm_map_tissues(context: str, allowed: list[str]) -> dict:
             tool_name="map_disease_tissue",
             max_tokens=1024,
             label=f"census_tissue[{context}]",
-            temperature=0.0,
         )
     except Exception as exc:  # noqa: BLE001 — never fail a run over tissue mapping
         log.warning("LLM tissue mapping failed for %r: %s", context, exc)

@@ -220,17 +220,16 @@ def _log_cache_prefix_size() -> None:
     surfaces even before setup_logging configures handlers) so an undersized
     prompt is never silently un-cached.
     """
+    # The cached prefix is the system block alone now: call_tool (src/llm.py)
+    # sends the schema via output_config.format, not a `tools` list, so
+    # ANNOTATION_TOOL's size no longer contributes to what gets cached.
     system = build_system_prompt()
-    prefix = system + json.dumps(ANNOTATION_TOOL)
     sys_tokens = estimate_tokens(system)
-    prefix_tokens = estimate_tokens(prefix)
-    level = logging.INFO if prefix_tokens >= CACHE_MIN_TOKENS else logging.WARNING
+    level = logging.INFO if sys_tokens >= CACHE_MIN_TOKENS else logging.WARNING
     log.log(
         level,
-        "extractor system prompt ~%d tokens; system+tools cache prefix ~%d tokens "
-        "(cache min %d)",
+        "extractor system prompt (the full cache prefix) ~%d tokens (cache min %d)",
         sys_tokens,
-        prefix_tokens,
         CACHE_MIN_TOKENS,
     )
 
@@ -281,6 +280,7 @@ async def extract_from_text(
     source_pmids: list[str],
     disease_focus: bool = True,
     pathway_candidates: list[str] | None = None,
+    max_words: int | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Extract structured annotations for a gene from free text.
 
@@ -298,7 +298,9 @@ async def extract_from_text(
     a quote. ``None`` (UniProt/OpenTargets) leaves the pathway field unconstrained,
     but those callers drop it anyway (:func:`_drop_extracted_pathways`).
     """
-    truncated = _truncate_words(text)
+    # max_words is threaded explicitly (the orchestrator's broadening passes a
+    # wider budget) rather than by mutating the shared config.
+    truncated = _truncate_words(text, max_words or MAX_INPUT_WORDS)
 
     parts = [f"Gene: {gene}"]
     if pathway_candidates is not None:
@@ -314,11 +316,10 @@ async def extract_from_text(
         tool_name="annotate_target",
         max_tokens=MAX_TOKENS,
         label=f"extract_from_text({gene})",
-        # Pin to 0: extraction is a faithful structured-extraction task (pull
-        # grounded facts from the source text), so greedy decoding is both the
-        # correct default and what keeps a cold rerun (FORCE_RERUN / prompt-version
-        # bump) reproducible. Mirrors the merge call in src/merger.py.
-        temperature=0.0,
+        # No temperature parameter: no current-generation model accepts one (see
+        # src/llm.py's module docstring). Run-to-run reproducibility for a cold
+        # rerun (FORCE_RERUN / prompt-version bump) now comes from the pipeline's
+        # cache design, not decoding determinism.
     )
 
     annotation = dict(annotation_input)

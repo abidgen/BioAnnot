@@ -411,3 +411,19 @@ def test_summary_counts_missing_cache(monkeypatch):
     s = ga.alias_resolution_summary(["NEVER_DERIVED"])
     assert s["no_cache"] == 1
     assert s["resolved"] == s["bare_symbol"] == s["degraded"] == 0
+
+
+def test_related_antigens_never_feed_the_alias_cache():
+    # Plan Step 3c: GD2 (an antigen B4GALNT1 synthesizes) must never become a
+    # B4GALNT1 alias, or GD2-antigen literature would be attributed to the
+    # enzyme via the PubMed query. The typed map lives in src.gene_identity and
+    # the alias/query modules must not consume it.
+    import ast
+    from pathlib import Path
+
+    for module in ("src/gene_aliases.py", "src/fetchers/pubmed.py"):
+        tree = ast.parse(Path(module).read_text())
+        imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+        assert "src.gene_identity" not in imported, module
+        assert not {"RELATED_ANTIGENS", "related_antigens"} & names, module

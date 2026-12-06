@@ -13,7 +13,7 @@ Two complementary sources are unioned, mirroring ``src/disease_terms.py``:
   1. **NCBI Gene** (``_fetch_ncbi_aliases``) — ``esearch db=gene`` → ``esummary``,
      yielding ``otheraliases`` plus the official ``description``. Authoritative
      and deterministic; supplies e.g. ``CD276 → B7-H3`` and ``GPC2 → glypican 2``.
-  2. **LLM** (``_llm_expand_aliases``) — one forced-tool call at temperature 0 for
+  2. **LLM** (``_llm_expand_aliases``) — one structured-output call (``call_tool``) for
      the widely-used common names NCBI omits, e.g. ``B4GALNT1 → GD2 synthase``.
 
 ``ensure_gene_aliases`` runs both once per gene at startup and caches
@@ -233,7 +233,6 @@ async def _llm_expand_aliases(
             tool_name="expand_gene_aliases",
             max_tokens=1024,
             label=f"gene_aliases[{gene}]",
-            temperature=0.0,
         )
     except Exception as exc:  # noqa: BLE001 — never fail a run over alias expansion
         log.warning("LLM alias expansion failed for %s: %s", gene, exc)
