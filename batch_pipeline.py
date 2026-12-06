@@ -1,8 +1,23 @@
-"""Batch API variant for >= 50 genes (CLAUDE.md Step 9).
+"""Batch API variant for >= 50 genes (~50% cheaper LLM calls).
 
-Fetches all sources synchronously, submits one Anthropic Message Batch
-(~50% cheaper), polls until it ends, then merges (single-source) and builds
-the same network/prioritization outputs as pipeline.py.
+Batch mode is the live pipeline with its LLM calls deferred to the Message
+Batches API — not a separate implementation (plan Step 4b):
+
+  1. **Record extraction requests.** Run the live fetch + extract stages for
+     every gene with a :class:`~src.cache.llm_cache.RequestRecorder` active:
+     each would-be API call records its exact rendered request (keyed by
+     ``llm_request_hash``) and returns a placeholder instead.
+  2. **Batch them**, then store each result in the ``extract`` cache layer
+     exactly as a live call would have.
+  3. **Record + batch merge requests** the same way (they need the extraction
+     results, so this is a second, successive batch — v1 runs two rounds).
+  4. **Run ``pipeline.main()``**: every LLM call is now a cache hit, so the
+     output — five-tier pathway provenance, STRING/GTEx/CellxGene, tractability,
+     known drugs, report-only sources — is structurally identical to live mode.
+
+Because each source is extracted separately (as in live mode), the old
+combined-text truncation that could cut the UniProt/OpenTargets sections off
+behind ~20 abstracts no longer exists.
 
 Run:  python batch_pipeline.py
 """
@@ -18,193 +33,158 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from src.config import config
-from src.utils import (
-    setup_logging,
-    load_gene_list,
-    load_ref_set,
-    load_disease_context,
-)
-from src.disease_terms import ensure_disease_terms
-from src.census_tissue import ensure_census_tissue
-from src.gene_aliases import ensure_gene_aliases
-from src.fetchers.pubmed import search_pmids, fetch_abstracts
-from src.fetchers.uniprot import fetch_uniprot
-from src.fetchers.opentargets import fetch_opentargets
-from src.extractor import (
-    ANNOTATION_TOOL,
-    EXTRACTION_MODEL,
-    build_system_prompt,
-    _truncate_words,
-    _format_uniprot_text,
-    _format_opentargets_text,
-)
-from src.llm import get_client
-from src.merger import merge_annotations
-from src.network import (
-    build_target_network,
-    compute_priority_scores,
-    save_network,
-    save_prioritized_tsv,
-)
-from pipeline import RUN_DIR, _update_latest_pointer
+import pipeline  # noqa: E402
+from src.cache.layers import CachePolicy  # noqa: E402
+from src.cache.llm_cache import LLMCacheScope, RequestRecorder, recording  # noqa: E402
+from src.config import config  # noqa: E402
+from src.disease_terms import ensure_disease_terms  # noqa: E402
+from src.census_tissue import ensure_census_tissue  # noqa: E402
+from src.gene_aliases import ensure_gene_aliases  # noqa: E402
+from src.llm import get_client  # noqa: E402
+from src.utils import load_gene_list, setup_logging  # noqa: E402
 
-# Extraction model is env-driven (EXTRACTION_MODEL) via src.extractor, so batch
-# and standard pipelines stay on the same model without a second hardcoded value.
-BATCH_MODEL = EXTRACTION_MODEL
-# Batch extraction is single-source (no merge), so a smaller cap than the
-# interactive pipeline's config.max_tokens is sufficient for one annotation.
-MAX_TOKENS = 1024
 POLL_INTERVAL_SECONDS = 60
 
 log = logging.getLogger("bio_annot.batch")
 
 
-async def _fetch_gene(gene: str, semaphore: asyncio.Semaphore) -> tuple[str, str]:
-    """Fetch all sources for one gene and assemble its combined input text."""
-    async with semaphore:
-        pmids = await search_pmids(gene)
-        abstracts = await fetch_abstracts(pmids)
-        pubmed_block = "\n\n".join(
-            f"PMID:{a['pmid']}\n{a['abstract']}" for a in abstracts
-        )
+# ── 1/3: record requests by running the live stages ─────────────────────────
 
-        up_data = await fetch_uniprot(gene)
-        uniprot_text = _format_uniprot_text(up_data) if up_data else ""
+async def record_extractions(genes: list[str], cfg, policy: CachePolicy) -> RequestRecorder:
+    recorder = RequestRecorder()
+    sem = asyncio.Semaphore(cfg.semaphore_limit)
 
-        ot_data = await fetch_opentargets(gene)
-        ot_text = _format_opentargets_text(ot_data) if ot_data else ""
+    async def one(gene):
+        async with sem:
+            snapshots = await pipeline.run_fetch_stage(gene, cfg, policy)
+            with recording(recorder):
+                await pipeline.run_extract_stage(gene, snapshots, cfg, policy)
 
-    combined_text = "\n\n".join([pubmed_block, uniprot_text, ot_text])
-    # Truncate to the same ~3000-word budget the extractor enforces, so a
-    # gene with lots of literature can't overflow the batch request context.
-    return gene, _truncate_words(combined_text)
+    await asyncio.gather(*(one(g) for g in genes))
+    return recorder
 
 
-async def fetch_all(genes: list[str]) -> list[tuple[str, str]]:
-    """Fetch (gene, combined_text) pairs for every gene, N at a time."""
-    semaphore = asyncio.Semaphore(config.semaphore_limit)
-    return await asyncio.gather(*[_fetch_gene(g, semaphore) for g in genes])
+async def record_merges(genes: list[str], cfg, policy: CachePolicy) -> RequestRecorder:
+    """Extraction is cached by now; record the merge each gene would make."""
+    recorder = RequestRecorder()
+    for gene in genes:
+        snapshots = await pipeline.run_fetch_stage(gene, cfg, policy)
+        extracted = await pipeline.run_extract_stage(gene, snapshots, cfg, policy)
+        sources = [a for a in extracted.extractions
+                   if a.get("confidence", 0) >= cfg.confidence_threshold]
+        with recording(recorder):
+            await pipeline.run_merge_stage(gene, sources, cfg, policy)
+    return recorder
+
+
+# ── 2: one Message Batch per round ──────────────────────────────────────────
+
+def batch_request(request_hash: str, params: dict) -> dict:
+    """The Batch API form of exactly what src/llm.py:_call_api would send."""
+    return {
+        "custom_id": request_hash,
+        "params": {
+            "model": params["model"],
+            "max_tokens": params["max_tokens"],
+            "system": [{"type": "text", "text": params["system"],
+                        "cache_control": {"type": "ephemeral"}}],
+            "output_config": {"format": {"type": "json_schema",
+                                         "schema": params["schema"]}},
+            "messages": params["messages"],
+        },
+    }
+
+
+def run_batch(client, recorder: RequestRecorder, label: str,
+              poll_seconds: float = POLL_INTERVAL_SECONDS) -> list:
+    """Submit, persist the batch id, poll until ended, return the results."""
+    requests = [batch_request(h, r["params"]) for h, r in recorder.requests.items()]
+    batch = client.messages.batches.create(requests=requests)
+    log.info("Submitted %s batch %s (%d requests)", label, batch.id, len(requests))
+    with open(pipeline.RUN_DIR / "batch_ids.txt", "a", encoding="utf-8") as f:
+        f.write(f"{label}\t{batch.id}\n")
+    while batch.processing_status != "ended":
+        time.sleep(poll_seconds)
+        batch = client.messages.batches.retrieve(batch.id)
+        log.info("Batch %s status=%s counts=%s", batch.id, batch.processing_status,
+                 batch.request_counts)
+    return list(client.messages.batches.results(batch.id))
+
+
+def store_results(results: list, recorder: RequestRecorder, cfg,
+                  policy: CachePolicy) -> dict[str, int]:
+    """Write each result into its cache layer the way a live call would, and
+    log every outcome in the attempt log. Returns outcome counts."""
+    counts = {"ok": 0, "refused": 0, "failed": 0}
+    for result in results:
+        request_hash = result.custom_id
+        req = recorder.requests.get(request_hash)
+        if req is None:
+            continue
+        scope = LLMCacheScope(policy, req["layer"], req["gene"], cfg.refusal_max_attempts)
+        outcome, data = _parse(result)
+        scope.log_attempt(request_hash, req["label"], outcome)
+        if outcome == "ok":
+            usage = getattr(result.result.message.usage, "__dict__", {}) or {}
+            scope.store(request_hash, req["label"], data, dict(usage))
+            counts["ok"] += 1
+        else:
+            counts["refused" if outcome == "refused" else "failed"] += 1
+            log.warning("%s: batch outcome %s", req["label"], outcome)
+    return counts
+
+
+def _parse(result) -> tuple[str, dict | None]:
+    if result.result.type != "succeeded":
+        return f"batch_{result.result.type}", None
+    message = result.result.message
+    if message.stop_reason == "refusal":
+        return "refused", None
+    if message.stop_reason == "max_tokens":
+        return "TruncatedOutputError", None
+    text = next((b.text for b in message.content if b.type == "text"), None)
+    if text is None:
+        return "MissingOutputError", None
+    try:
+        return "ok", json.loads(text)
+    except json.JSONDecodeError:
+        return "SchemaValidationError", None
+
+
+async def prime_cache(genes: list[str], cfg, client,
+                      poll_seconds: float = POLL_INTERVAL_SECONDS) -> dict:
+    """Rounds 1–2: batch every extraction, then every merge, into the cache."""
+    policy = CachePolicy.from_config(cfg)
+    summary = {}
+    for label, record in (("extract", record_extractions), ("merge", record_merges)):
+        recorder = await record(genes, cfg, policy)
+        if not recorder.requests:
+            log.info("No %s requests to batch (all cached)", label)
+            continue
+        results = await asyncio.to_thread(run_batch, client, recorder, label, poll_seconds)
+        summary[label] = store_results(results, recorder, cfg, policy)
+    return summary
 
 
 def main() -> None:
-    (RUN_DIR / "raw").mkdir(parents=True, exist_ok=True)
-    setup_logging(config.log_level, log_dir=RUN_DIR)
-    _update_latest_pointer(RUN_DIR)
-    log.info("Run output directory: %s", RUN_DIR)
-
+    (pipeline.RUN_DIR / "raw").mkdir(parents=True, exist_ok=True)
+    setup_logging(config.log_level, log_dir=pipeline.RUN_DIR)
     genes = load_gene_list(config.gene_list)
-    reactome_ref = load_ref_set("refs/reactome_pathways.txt")
-    # Auto-derive disease terms from DISEASE_CONTEXT (MeSH + LLM, cached) before
-    # resolving the context, unless DISEASE_TERMS is set manually. One-time.
-    asyncio.run(ensure_disease_terms(config.disease_context))
-    asyncio.run(ensure_census_tissue(config.disease_context))
-    # Gene-alias derivation must precede fetch_all — search_pmids reads the cache.
-    asyncio.run(ensure_gene_aliases(genes))
-    disease_context = load_disease_context()
-    # Same rationale as pipeline.py: name the models in the log so a later
-    # comparison never has to infer them from config history.
-    log.info("Models: extraction=%s merge=%s", BATCH_MODEL, config.merge_model)
-    log.info("Running in disease context: %s", disease_context["context"])
-    log.info("Census tissue(s): %s", config.census_tissue)
-    log.info("Batch processing %d genes", len(genes))
 
-    # 1. Fetch all source text synchronously.
-    gene_texts = asyncio.run(fetch_all(genes))
+    async def run() -> None:
+        # Same startup derivations as pipeline.main(), needed before recording
+        # (they shape the PubMed query and therefore the rendered requests).
+        await ensure_disease_terms(config.disease_context)
+        await ensure_census_tissue(config.disease_context)
+        await ensure_gene_aliases(genes)
+        log.info("Batch-priming %d genes (extraction=%s merge=%s)",
+                 len(genes), config.extraction_model, config.merge_model)
+        summary = await prime_cache(genes, config, get_client())
+        log.info("Batch outcomes: %s", summary)
+        # Everything is cached now: the live pipeline produces the outputs.
+        await pipeline.main()
 
-    client = get_client()
-
-    # Build the system prompt once so every request shares a byte-identical
-    # system+tools prefix. Marking it cache_control: ephemeral (the tool schema
-    # already carries one) lets the Batch API serve the expanded prompt from the
-    # prompt cache across all gene requests instead of re-billing it each time.
-    system_blocks = [
-        {
-            "type": "text",
-            "text": build_system_prompt(),
-            "cache_control": {"type": "ephemeral"},
-        }
-    ]
-
-    # 2. Build batch requests.
-    requests = [
-        {
-            "custom_id": f"gene-{gene}",
-            "params": {
-                "model": BATCH_MODEL,
-                "max_tokens": MAX_TOKENS,
-                # Pin to 0 to match the interactive extractor (src/extractor.py):
-                # faithful structured extraction, reproducible across reruns.
-                "temperature": 0.0,
-                "tools": ANNOTATION_TOOL,
-                "tool_choice": {"type": "tool", "name": "annotate_target"},
-                "system": system_blocks,
-                "messages": [
-                    {"role": "user", "content": f"Gene: {gene}\n\n{combined_text}"}
-                ],
-            },
-        }
-        for gene, combined_text in gene_texts
-    ]
-
-    # 3. Submit and persist the batch id.
-    batch = client.messages.batches.create(requests=requests)
-    log.info("Submitted batch %s", batch.id)
-    print(f"Batch ID: {batch.id}")
-    with open(RUN_DIR / "batch_id.txt", "w", encoding="utf-8") as f:
-        f.write(batch.id + "\n")
-
-    # 4. Poll until the batch ends.
-    while batch.processing_status != "ended":
-        time.sleep(POLL_INTERVAL_SECONDS)
-        batch = client.messages.batches.retrieve(batch.id)
-        log.info("Batch %s status=%s counts=%s", batch.id, batch.processing_status, batch.request_counts)
-
-    # 5. Collect results.
-    raw_annotations: dict = {}
-    for result in client.messages.batches.results(batch.id):
-        gene = result.custom_id.replace("gene-", "")
-        if result.result.type != "succeeded":
-            log.warning("Batch request for %s did not succeed: %s", gene, result.result.type)
-            continue
-        tool_use = next(
-            (b for b in result.result.message.content if b.type == "tool_use"), None
-        )
-        if tool_use is None:
-            log.warning("No tool_use block in result for %s", gene)
-            continue
-        raw_annotations[gene] = [tool_use.input]  # single source; no merge needed
-
-    # 6. Merge pass (single-source merge just validates pathway names).
-    # merge_annotations is a coroutine (it routes multi-source merges through
-    # src.llm.call_tool); batch results are single-source so no API call fires,
-    # but we still await it. Run the whole pass under one event loop.
-    final_annotations: dict = {}
-
-    async def _merge_all() -> None:
-        for gene, sources in raw_annotations.items():
-            merged, _usage = await merge_annotations(gene, sources, reactome_ref)
-            final_annotations[gene] = merged
-            with open(
-                RUN_DIR / "raw" / f"{gene}_raw.json", "w", encoding="utf-8"
-            ) as f:
-                json.dump(sources, f, indent=2)
-
-    asyncio.run(_merge_all())
-
-    final_json_path = RUN_DIR / "final_annotations.json"
-    with open(final_json_path, "w", encoding="utf-8") as f:
-        json.dump(final_annotations, f, indent=2)
-    log.info(
-        "Wrote %d annotations → %s", len(final_annotations), final_json_path
-    )
-
-    # 7. Build network and prioritize — same as pipeline.py.
-    G = build_target_network(final_annotations)
-    save_network(G, str(RUN_DIR / "target_network.gpickle"))
-    scores = compute_priority_scores(G, disease_context["context"])
-    save_prioritized_tsv(scores, str(RUN_DIR / "prioritized_targets.tsv"))
-    log.info("Top 5 targets: %s", [s["gene"] for s in scores[:5]])
+    asyncio.run(run())
 
 
 if __name__ == "__main__":

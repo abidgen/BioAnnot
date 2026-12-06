@@ -103,6 +103,11 @@ def build_target_network(
             string_interactors=ann.get("string_interactors", []),
             safety_assessment=ann.get("safety_assessment", {}),
             cellxgene_expression=ann.get("cellxgene_expression", {}),
+            evidence_status=ann.get("evidence_status", {}),
+            # Read only by non-baseline scoring profiles (src/scoring.py).
+            modality=ann.get("modality", {}),
+            depmap=ann.get("depmap", {}),
+            cbioportal=ann.get("cbioportal", {}),
         )
 
     # Pathway co-membership, split by pathway source so GO biological-process
@@ -202,6 +207,47 @@ def build_target_network(
     return G
 
 
+# What centrality is computed over (plan Step 4a). Explicit allowlists for BOTH
+# edges and nodes: any edge type added later (e.g. a statistical co-alteration
+# edge) and any node type added for visualization only (drug, trial, study)
+# leaves every score unchanged unless deliberately added here.
+DEFAULT_SCORING_EDGE_TYPES = frozenset({
+    "pathway_comembership", "go_bp_comembership", "direct_interaction",
+    "string_interaction",
+})
+SCORING_NODE_TYPES = frozenset({"target", "interactor"})
+
+
+def scoring_graph(
+    G: nx.Graph,
+    edge_types=DEFAULT_SCORING_EDGE_TYPES,
+    node_types=SCORING_NODE_TYPES,
+) -> nx.Graph:
+    """Undirected simple projection of ``G`` for centrality.
+
+    Keeps every node of an allowed type — including isolated targets, which an
+    ``edge_subgraph`` would drop — and only edges of an allowed type between
+    kept nodes. Direction and multiplicity collapse (co-membership is symmetric;
+    parallel typed edges must not inflate degree). Node and edge insertion
+    order follows ``G`` so results match the historical ``nx.Graph(G)``
+    projection exactly when nothing is filtered.
+    """
+    H = nx.Graph()
+    H.add_nodes_from(n for n, t in G.nodes(data="node_type") if t in node_types)
+    H.add_edges_from(
+        (u, v) for u, v, t in G.edges(data="type")
+        if t in edge_types and u in H and v in H
+    )
+    return H
+
+
+def configured_edge_types(spec: str | None = None) -> frozenset[str]:
+    """Edge types from ``config.network_centrality_edge_types`` (comma list)."""
+    spec = config.network_centrality_edge_types if spec is None else spec
+    types = frozenset(t.strip() for t in spec.split(",") if t.strip())
+    return types or DEFAULT_SCORING_EDGE_TYPES
+
+
 def compute_priority_scores(
     G: nx.Graph, disease_filter: str | None = None
 ) -> list[dict[str, Any]]:
@@ -223,13 +269,19 @@ def compute_priority_scores(
     a tier-2-only flag, else 1.0). ``cellxgene_score`` rewards targets with measured single-cell expression
     (1.0 for ≥3 cell types, 0.5 for ≥1, 0.0 otherwise). disease_score is capped
     at 1.0 in the composite (the raw, uncapped value is still reported).
+
+    Missing-evidence policy (``baseline_v1``, frozen deliberately — plan Step 1a
+    option (a)): a missing/failed GTEx assessment scores as ``safety_penalty=1.0``
+    (no penalty), and the ``druggability_notes`` fallback is effectively
+    unreachable because ``attach_tractability`` always writes a summary. Both are
+    kept so these scores stay byte-identical to the frozen fixtures; a corrected
+    policy belongs in a new scoring profile (Step 6). When records carry
+    ``evidence_status``, one ``status_<source>`` column per scored source is
+    appended so a reader can see which terms rest on missing evidence. Weights
+    are never renormalized by coverage.
     """
-    # Centrality reflects undirected connectivity: edge direction is nominal
-    # (co-membership is symmetric; interaction direction is not meaningful for
-    # reach). Project the MultiDiGraph to a simple undirected graph so paths are
-    # not constrained by stored edge direction and parallel edges don't distort
-    # degree. nx.Graph(G) collapses both direction and multiplicity.
-    UG = nx.Graph(G)
+    # Centrality over the explicit scoring projection (see scoring_graph).
+    UG = scoring_graph(G, configured_edge_types())
     betweenness = nx.betweenness_centrality(UG, normalized=True)
     degree = nx.degree_centrality(UG)
 
@@ -241,6 +293,7 @@ def compute_priority_scores(
     if disease_filter:
         match_terms = match_terms | {disease_filter.lower()}
     strength_weight = {"strong": 1.0, "moderate": 0.5, "weak": 0.2}
+    with_status = any(a.get("evidence_status") for _, a in G.nodes(data=True))
 
     scores: list[dict] = []
     for node, attrs in G.nodes(data=True):
@@ -319,11 +372,24 @@ def compute_priority_scores(
                 "max_tpm": safety.get("max_tpm", 0.0),
                 "pathways": attrs.get("pathways", []),
                 "disease_associations": disease_assocs,
+                **(_status_columns(attrs.get("evidence_status") or {})
+                   if with_status else {}),
             }
         )
 
     scores.sort(key=lambda s: s["composite"], reverse=True)
     return scores
+
+
+# Sources feeding a composite term, in column order (centrality ← STRING,
+# disease/confidence ← PubMed+UniProt+OpenTargets extraction, druggability ←
+# tractability, cellxgene, safety ← GTEx).
+SCORED_SOURCES = ("pubmed", "uniprot", "opentargets", "string", "tractability",
+                  "cellxgene", "gtex")
+
+
+def _status_columns(statuses: dict) -> dict:
+    return {f"status_{s}": statuses.get(s, "unavailable") for s in SCORED_SOURCES}
 
 
 def save_network(G: nx.Graph, path: str) -> None:

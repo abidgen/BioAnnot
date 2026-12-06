@@ -195,3 +195,71 @@ def test_only_target_nodes_scored():
     assert "MDM2" not in genes
     assert "TP53" in genes
     assert "BRCA1" in genes
+
+
+def test_status_columns_only_when_records_carry_statuses():
+    from src.network import build_target_network, compute_priority_scores
+
+    plain = {"A": {"confidence": 0.9}}
+    assert not any(k.startswith("status_")
+                   for k in compute_priority_scores(build_target_network(plain))[0])
+    tagged = {"A": {"confidence": 0.9, "evidence_status": {"gtex": "failed"}}}
+    row = compute_priority_scores(build_target_network(tagged))[0]
+    assert row["status_gtex"] == "failed"
+    assert row["status_string"] == "unavailable"
+
+
+# --- scoring_graph (plan Step 4a) ---
+
+def _scores_by_gene(G):
+    from src.network import compute_priority_scores
+    return {s["gene"]: (s["betweenness"], s["degree"], s["composite"])
+            for s in compute_priority_scores(G)}
+
+
+def _panel():
+    from src.network import build_target_network
+    return build_target_network({
+        "A": {"confidence": 0.9, "pathways": ["P1"]},
+        "B": {"confidence": 0.9, "pathways": ["P1", "P2"]},
+        "C": {"confidence": 0.9, "pathways": ["P2"]},
+        "ISO": {"confidence": 0.9},
+    })
+
+
+def test_scoring_graph_keeps_isolated_targets():
+    from src.network import scoring_graph
+    assert "ISO" in scoring_graph(_panel())
+
+
+def test_scoring_graph_matches_legacy_projection_when_unfiltered():
+    import networkx as nx
+    from src.network import scoring_graph
+    G = _panel()
+    H, legacy = scoring_graph(G), nx.Graph(G)
+    assert list(H.nodes) == list(legacy.nodes)
+    assert set(map(frozenset, H.edges)) == set(map(frozenset, legacy.edges))
+
+
+def test_new_edge_type_changes_no_score():
+    G = _panel()
+    before = _scores_by_gene(G)
+    G.add_edge("A", "ISO", key="co_alteration", type="co_alteration")
+    assert _scores_by_gene(G) == before
+
+
+def test_new_node_type_changes_no_score():
+    G = _panel()
+    before = _scores_by_gene(G)
+    G.add_node("drug:X", node_type="drug")
+    G.add_edge("A", "drug:X", key="targets", type="direct_interaction")
+    assert _scores_by_gene(G) == before
+
+
+def test_edge_types_are_configurable():
+    from src.network import configured_edge_types, scoring_graph
+    G = _panel()
+    only_string = scoring_graph(G, configured_edge_types("string_interaction"))
+    assert only_string.number_of_edges() == 0
+    assert configured_edge_types("") == configured_edge_types(
+        "pathway_comembership,go_bp_comembership,direct_interaction,string_interaction")
