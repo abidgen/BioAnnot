@@ -1,0 +1,1579 @@
+{
+  "MYCN": {
+    "gene_symbol": "MYCN",
+    "functions": [
+      "sequence-specific DNA-binding transcription activator activity, RNA polymerase II-specific (N-Myc)",
+      "transcriptional up- and downregulation of target genes involved in cell cycle, DNA damage, differentiation, and apoptosis",
+      "transcriptional regulation of noncoding RNAs including microRNAs and long noncoding RNAs",
+      "oncogenic driver of neuroblastoma tumorigenesis and malignant transformation",
+      "promotion of cellular state switch from mesenchymal to adrenergic state",
+      "stabilization by Aurora kinase A (AURKA) binding in MYCN-amplified cells",
+      "negative regulation of reactive oxygen species metabolic process",
+      "protein dimerization activity"
+    ],
+    "pathways": [
+      "Signaling by ALK",
+      "DNA-templated transcription",
+      "negative regulation of gene expression",
+      "positive regulation of DNA-templated transcription",
+      "positive regulation of gene expression",
+      "positive regulation of miRNA transcription",
+      "positive regulation of transcription by RNA polymerase II",
+      "regulation of transcription by RNA polymerase II"
+    ],
+    "confidence": 0.83,
+    "disease_associations": [
+      {
+        "disease": "neuroblastoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "neuroblastoma (high-risk, MYCN-amplified)",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "neuroblastoma (poor prognosis)",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      }
+    ],
+    "cellular_states": [
+      "MYCN-amplified neuroblastoma cells",
+      "adrenergic neuroblastoma cells",
+      "mesenchymal neuroblastoma cells",
+      "sympathoadrenal neural crest progenitors",
+      "adrenal medulla cells",
+      "paraspinal sympathetic ganglia cells",
+      "neuroblasts (fetal adrenal)",
+      "nucleus",
+      "nucleoplasm",
+      "chromatin",
+      "CellxGene: chromaffin cell",
+      "CellxGene: sympathetic neuron",
+      "CellxGene: primordial germ cell",
+      "CellxGene: neuron",
+      "CellxGene: megakaryocyte"
+    ],
+    "interactors": [
+      "AURKA",
+      "USP7",
+      "TP53",
+      "MDM2",
+      "PTK2",
+      "TFAP2B",
+      "KDM4A",
+      "KDM4B",
+      "KDM4C",
+      "ZDHHC22",
+      "TIP60",
+      "GCN5",
+      "TERT"
+    ],
+    "druggability_notes": "N-Myc protein itself is considered 'undruggable' due to lack of a tractable binding pocket; current therapeutic strategies target stabilizing or accessory proteins: (1) AURKA degrader HLB-0532259 (compound 4) promotes co-degradation of Aurora-A and N-Myc with nanomolar potency and elicits tumor reduction in murine xenograft neuroblastoma models; (2) small-molecule inhibitors of USP7 (HAUSP) deubiquitinase activity markedly suppress growth of MYCN-amplified neuroblastoma cell lines in xenograft models; (3) KDM4 pharmacologic inhibition blocks MYCN and adrenergic CRC transcriptome expression, and combination with cytotoxic chemotherapy produces complete tumor responses in MYCN-amplified xenografts; (4) targeting ZDHHC22 (palmitoyl acyltransferase that S-acylates N-Myc) suppresses neuroblastoma cell growth in vitro and in vivo, particularly in refractory patient-derived models.",
+    "source_pmids": [
+      "12901961",
+      "17976976",
+      "20371194",
+      "22936790",
+      "24041229",
+      "25345447",
+      "26466568",
+      "27618649",
+      "29380702",
+      "29445860",
+      "33767450",
+      "35908258",
+      "36770809",
+      "37888971",
+      "38508144",
+      "39778578",
+      "42061401",
+      "9149737",
+      "9217044",
+      "9516858"
+    ],
+    "source_count": 2,
+    "merged_at": "2026-08-18T03:29:28Z",
+    "pathway_details": [
+      {
+        "name": "Signaling by ALK",
+        "reactome_id": "R-HSA-201556",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "TH-MYCN/TH-ALK(F1174L)... Anaplastic lymphoma kinase (ALK) mutation is also found in 7% of sporadic neuroblastomas and 50% of familial neuroblastomas"
+      },
+      {
+        "name": "TGFBR3 expression",
+        "reactome_id": "R-HSA-9839394",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Regulation of PD-L1(CD274) transcription",
+        "reactome_id": "R-HSA-9909649",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Regulation of CDH1 mRNA translation by microRNAs",
+        "reactome_id": "R-HSA-9764562",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "DNA-templated transcription",
+        "reactome_id": null,
+        "go_id": "GO:0006351",
+        "provenance": "go_supported",
+        "supporting_evidence": "transcriptomic upregulation by N-Myc and downregulation by polycomb repressive complex 2"
+      },
+      {
+        "name": "negative regulation of gene expression",
+        "reactome_id": null,
+        "go_id": "GO:0010629",
+        "provenance": "go_supported",
+        "supporting_evidence": "MYCN encodes the transcriptional regulator N-myc, which has been shown to both up- and downregulate many target genes... MicroRNAs... function as negative regulators of gene expression at the posttranscriptional level"
+      },
+      {
+        "name": "negative regulation of reactive oxygen species metabolic process",
+        "reactome_id": null,
+        "go_id": "GO:2000378",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of DNA-templated transcription",
+        "reactome_id": null,
+        "go_id": "GO:0045893",
+        "provenance": "go_supported",
+        "supporting_evidence": "MYCN encodes the transcriptional regulator N-myc, which has been shown to both up- and downregulate many target genes involved in cell cycle, DNA damage, differentiation, and apoptosis in neuroblastoma"
+      },
+      {
+        "name": "positive regulation of gene expression",
+        "reactome_id": null,
+        "go_id": "GO:0010628",
+        "provenance": "go_supported",
+        "supporting_evidence": "HAUSP expression substantially correlates with N-Myc transcriptional activity... MYCN oncoprotein promotes a cellular state switch in mesenchymal cells to an adrenergic state, accompanied by induction of histone lysine demethylase 4 family members (KDM4A-C) that act in concert to control the expression of MYCN and adrenergic core regulatory circulatory (CRC) transcription factors"
+      },
+      {
+        "name": "positive regulation of miRNA transcription",
+        "reactome_id": null,
+        "go_id": "GO:1902895",
+        "provenance": "go_supported",
+        "supporting_evidence": "N-myc also modulates the expression of several classes of noncoding RNAs, in particular microRNAs... the N-myc protein is established as an important regulator of several miRNAs involved in neuroblastoma tumorigenesis"
+      },
+      {
+        "name": "positive regulation of transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:0045944",
+        "provenance": "go_supported",
+        "supporting_evidence": "ZDHHC22 catalyzes the S-acylation of N-Myc, which enhances its transcriptional activity by facilitating the recruitment of coactivators such as TIP60 and GCN5"
+      },
+      {
+        "name": "regulation of transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:0006357",
+        "provenance": "go_supported",
+        "supporting_evidence": "N-Myc transcription factor, encoded by MYCN... aberrant N-Myc-driven transcription promotes tumor progression"
+      }
+    ],
+    "tractability": {
+      "score": 0.55,
+      "top_bucket": "Structure with Ligand",
+      "modalities": [
+        "small molecule",
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "Structure with Ligand",
+          "modality": "SM"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [],
+    "string_interactors": [
+      {
+        "partner": "AURKA",
+        "combined_score": 998
+      },
+      {
+        "partner": "MAX",
+        "combined_score": 996
+      },
+      {
+        "partner": "NMI",
+        "combined_score": 990
+      },
+      {
+        "partner": "EZH2",
+        "combined_score": 952
+      },
+      {
+        "partner": "NDRG1",
+        "combined_score": 937
+      },
+      {
+        "partner": "MYC",
+        "combined_score": 933
+      },
+      {
+        "partner": "ALK",
+        "combined_score": 932
+      },
+      {
+        "partner": "HDAC1",
+        "combined_score": 914
+      },
+      {
+        "partner": "E2F1",
+        "combined_score": 895
+      },
+      {
+        "partner": "BRD4",
+        "combined_score": 890
+      },
+      {
+        "partner": "ZFX",
+        "combined_score": 880
+      },
+      {
+        "partner": "FBXW7",
+        "combined_score": 874
+      },
+      {
+        "partner": "NDRG2",
+        "combined_score": 868
+      },
+      {
+        "partner": "TP53",
+        "combined_score": 852
+      },
+      {
+        "partner": "SP1",
+        "combined_score": 840
+      },
+      {
+        "partner": "ZBTB17",
+        "combined_score": 829
+      },
+      {
+        "partner": "HDAC2",
+        "combined_score": 812
+      },
+      {
+        "partner": "NDRG3",
+        "combined_score": 798
+      },
+      {
+        "partner": "AKT1",
+        "combined_score": 798
+      },
+      {
+        "partner": "DDX1",
+        "combined_score": 791
+      },
+      {
+        "partner": "CDKN2A",
+        "combined_score": 782
+      },
+      {
+        "partner": "SHH",
+        "combined_score": 759
+      },
+      {
+        "partner": "AR",
+        "combined_score": 759
+      },
+      {
+        "partner": "SOX2",
+        "combined_score": 759
+      },
+      {
+        "partner": "GLI1",
+        "combined_score": 759
+      },
+      {
+        "partner": "MDM2",
+        "combined_score": 744
+      },
+      {
+        "partner": "E2F4",
+        "combined_score": 744
+      },
+      {
+        "partner": "ODC1",
+        "combined_score": 734
+      },
+      {
+        "partner": "E2F2",
+        "combined_score": 732
+      },
+      {
+        "partner": "CCND1",
+        "combined_score": 730
+      },
+      {
+        "partner": "E2F3",
+        "combined_score": 729
+      },
+      {
+        "partner": "BRCA1",
+        "combined_score": 728
+      },
+      {
+        "partner": "BCL2",
+        "combined_score": 724
+      },
+      {
+        "partner": "TRRAP",
+        "combined_score": 719
+      },
+      {
+        "partner": "CDKN2C",
+        "combined_score": 719
+      },
+      {
+        "partner": "CTNNB1",
+        "combined_score": 717
+      },
+      {
+        "partner": "KDM1A",
+        "combined_score": 717
+      },
+      {
+        "partner": "CDKN1A",
+        "combined_score": 709
+      },
+      {
+        "partner": "MNT",
+        "combined_score": 702
+      }
+    ],
+    "safety_assessment": {
+      "gene": "MYCN",
+      "safety_flag": false,
+      "tier1_flag": false,
+      "tier2_flag": false,
+      "tier1_high_tissues": {},
+      "tier2_high_tissues": {},
+      "high_expression_tissues": [],
+      "max_vital_tpm": 2.68026,
+      "max_tpm": 2.68026,
+      "tissue_count_above_threshold": 0,
+      "safety_penalty": 1.0,
+      "safety_note": ""
+    },
+    "cellxgene_expression": {
+      "tissue": "adrenal gland",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "chromaffin cell",
+          "mean_expr": 0.04981423541903496
+        },
+        {
+          "cell_type": "sympathetic neuron",
+          "mean_expr": 0.020236531272530556
+        },
+        {
+          "cell_type": "primordial germ cell",
+          "mean_expr": 0.017699114978313446
+        },
+        {
+          "cell_type": "neuron",
+          "mean_expr": 0.014760147780179977
+        },
+        {
+          "cell_type": "megakaryocyte",
+          "mean_expr": 0.009667024947702885
+        },
+        {
+          "cell_type": "Schwann cell",
+          "mean_expr": 0.008154943585395813
+        },
+        {
+          "cell_type": "endothelial cell",
+          "mean_expr": 0.007221845909953117
+        },
+        {
+          "cell_type": "blood vessel endothelial cell",
+          "mean_expr": 0.005602241028100252
+        },
+        {
+          "cell_type": "neutrophil",
+          "mean_expr": 0.004464285913854837
+        },
+        {
+          "cell_type": "mesenchymal stem cell",
+          "mean_expr": 0.004347825888544321
+        }
+      ],
+      "cell_type_count": 44
+    }
+  },
+  "CD276": {
+    "gene_symbol": "CD276",
+    "functions": [
+      "inhibition of natural killer (NK) cell-mediated cytolysis",
+      "regulation of T-cell-mediated immune response (including CD4+ and cytotoxic T cells)",
+      "enhancement of cytotoxic T-cell induction and selective stimulation of interferon-gamma production in presence of TCR signaling (isoform 2)",
+      "suppression of anti-tumor immune responses and promotion of immunosuppressive tumor microenvironment",
+      "tumor-associated cell-surface glycoprotein / marker for neuroblastoma cell detection",
+      "promotion of tumor cell proliferation and G1/S cell cycle progression",
+      "regulation of cancer stemness, metabolism, and drug resistance",
+      "immunological modulation at placenta/fetus and mucosal surfaces"
+    ],
+    "pathways": [
+      "regulation of cytokine production",
+      "regulation of immune response",
+      "T cell activation"
+    ],
+    "disease_associations": [
+      {
+        "disease": "neuroblastoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "neuroblastoma",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "neuroblastoma",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "glioblastoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "diffuse intrinsic pontine glioma (DIPG)",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "medulloblastoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "osteosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "rhabdomyosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "Ewing sarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "head and neck squamous cell carcinoma",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "acute and chronic transplant rejection",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "melanoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "pancreatic ductal adenocarcinoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "ovarian cancer",
+        "role": "therapeutic_target",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "prostate cancer",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "non-small cell lung carcinoma",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "colorectal carcinoma",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      }
+    ],
+    "cellular_states": [
+      "neuroblastoma cells",
+      "glioblastoma cells",
+      "pediatric solid tumor cells (osteosarcoma, rhabdomyosarcoma, Ewing sarcoma, Wilms tumor)",
+      "tumor vasculature / endothelial cells",
+      "cancer-associated fibroblasts",
+      "tumor microenvironment immune cells",
+      "bone marrow tumor infiltrates",
+      "CD4+ T cells",
+      "cytotoxic T cells",
+      "natural killer cells",
+      "placenta",
+      "mucosal surfaces",
+      "CellxGene: smooth muscle cell",
+      "CellxGene: macrophage",
+      "CellxGene: collagen secreting cell",
+      "CellxGene: mesenchymal stem cell",
+      "CellxGene: cortical cell of adrenal gland"
+    ],
+    "interactors": [
+      "PVR",
+      "MYCN",
+      "E2F1",
+      "RB1",
+      "SFPQ",
+      "PIN1",
+      "PRMT1",
+      "IRF1",
+      "MDK",
+      "MIF"
+    ],
+    "druggability_notes": "Highly druggable cell-surface glycoprotein with multiple clinical and preclinical modalities: (1) Radioimmunotherapy \u2014 omburtamab (anti-B7-H3 murine mAb; \u00b9\u00b3\u00b9I-omburtamab intraventricular delivery; Phase I completed, recommended Phase 2 dose 1850 MBq); (2) Antibody-drug conjugates (ADCs) \u2014 m276-SL-PBD (PBD-based ADC; 92.3% response rate in pediatric PDX models including neuroblastoma), vobramitamab duocarmazine/MGC018 (duocarmycin-based ADC with cleavable vc-seco-DUBA linker; active in orthotopic and pseudometastatic NB models; bystander killing demonstrated); (3) CAR-T cells \u2014 B7-H3 CAR-T constructs (8H9-28BBz, TE9-28z; 4-1BB co-stimulation reduces PD-1 expression; controlled NB growth in vitro and in xenograft models); (4) Bispecific antibodies \u2014 GD2\u00d7B7-H3 heterodimeric bispecific IgG (INV34-6) for dual tumor targeting; (5) NK cell engagers (NKCE) \u2014 tetra-specific molecules engaging B7-H3 and NK cells in preclinical development. Resistance mechanisms include immunosuppressive TME factors (MIF, MDK), T cell exhaustion, and therapy toxicity (treatment-related mortality ~5.5% with m276-SL-PBD weekly dosing). TRIM59 depletion reported to potentiate B7-H3 CAR-T efficacy via IRF1-L-mediated immunomodulation. Note: PD-L1 interaction mentioned in one source but not corroborated; excluded from interactors pending further evidence.",
+    "confidence": 0.87,
+    "source_pmids": [
+      "15314238",
+      "24575100",
+      "30753824",
+      "32167865",
+      "32580265",
+      "33619171",
+      "36327699",
+      "36371226",
+      "37444389",
+      "37564196",
+      "37775116",
+      "37993280",
+      "38957786",
+      "39908652",
+      "40509548",
+      "40563556",
+      "40741919",
+      "40801642",
+      "41007693",
+      "41413601"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-08-18T03:29:56Z",
+    "pathway_details": [
+      {
+        "name": "positive regulation of T cell proliferation",
+        "reactome_id": null,
+        "go_id": "GO:0042102",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of type II interferon production",
+        "reactome_id": null,
+        "go_id": "GO:0032729",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of cytokine production",
+        "reactome_id": null,
+        "go_id": "GO:0001817",
+        "provenance": "go_supported",
+        "supporting_evidence": "TE9-28z induced higher IFN\u03b3 production, while 8H9-28BBz showed increased TNF\u03b1 release."
+      },
+      {
+        "name": "regulation of immune response",
+        "reactome_id": null,
+        "go_id": "GO:0050776",
+        "provenance": "go_supported",
+        "supporting_evidence": "B7-H3 plays a crucial role in regulating the functions of immune cells, cancer-associated fibroblasts, and endothelial cells within the tumor microenvironment, contributing to the creation of a pro-tumorigenic milieu."
+      },
+      {
+        "name": "T cell activation",
+        "reactome_id": null,
+        "go_id": "GO:0042110",
+        "provenance": "go_supported",
+        "supporting_evidence": "In vitro and in vivo functional assays confirmed MIF to be a potent inhibitor of CAR T-cell activation and killing capacity... which significantly enhanced activation of CAR T-cells targeting GPC2 and B7-H3."
+      },
+      {
+        "name": "T cell receptor signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0050852",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      }
+    ],
+    "tractability": {
+      "score": 0.9,
+      "top_bucket": "Advanced Clinical",
+      "modalities": [
+        "antibody",
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "Advanced Clinical",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt SigP or TMHMM",
+          "modality": "AB"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Half-life Data",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [
+      {
+        "id": "CHEMBL3545373",
+        "name": "ENOBLITUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2_3"
+      },
+      {
+        "id": "CHEMBL2109310",
+        "name": "8H9 131I",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      }
+    ],
+    "string_interactors": [
+      {
+        "partner": "CD28",
+        "combined_score": 998
+      },
+      {
+        "partner": "CD86",
+        "combined_score": 988
+      },
+      {
+        "partner": "CD80",
+        "combined_score": 987
+      },
+      {
+        "partner": "CTLA4",
+        "combined_score": 985
+      },
+      {
+        "partner": "TREML2",
+        "combined_score": 955
+      },
+      {
+        "partner": "CD40LG",
+        "combined_score": 935
+      },
+      {
+        "partner": "TNFRSF9",
+        "combined_score": 924
+      },
+      {
+        "partner": "ICOS",
+        "combined_score": 889
+      },
+      {
+        "partner": "CD4",
+        "combined_score": 877
+      },
+      {
+        "partner": "CD8A",
+        "combined_score": 873
+      },
+      {
+        "partner": "LOC102723996",
+        "combined_score": 873
+      },
+      {
+        "partner": "TNFRSF4",
+        "combined_score": 871
+      },
+      {
+        "partner": "IL2",
+        "combined_score": 828
+      },
+      {
+        "partner": "ICOSLG",
+        "combined_score": 822
+      },
+      {
+        "partner": "IL4",
+        "combined_score": 814
+      },
+      {
+        "partner": "TNFSF4",
+        "combined_score": 813
+      },
+      {
+        "partner": "CD40",
+        "combined_score": 802
+      },
+      {
+        "partner": "CD27",
+        "combined_score": 798
+      },
+      {
+        "partner": "CD70",
+        "combined_score": 797
+      },
+      {
+        "partner": "NCR3LG1",
+        "combined_score": 797
+      },
+      {
+        "partner": "TNFSF9",
+        "combined_score": 796
+      },
+      {
+        "partner": "PDCD1",
+        "combined_score": 784
+      },
+      {
+        "partner": "IFNG",
+        "combined_score": 780
+      },
+      {
+        "partner": "BTLA",
+        "combined_score": 770
+      },
+      {
+        "partner": "CD247",
+        "combined_score": 755
+      },
+      {
+        "partner": "TNF",
+        "combined_score": 745
+      },
+      {
+        "partner": "PTPRC",
+        "combined_score": 739
+      },
+      {
+        "partner": "HAVCR2",
+        "combined_score": 736
+      },
+      {
+        "partner": "PVR",
+        "combined_score": 734
+      },
+      {
+        "partner": "IL10",
+        "combined_score": 734
+      },
+      {
+        "partner": "LAG3",
+        "combined_score": 734
+      },
+      {
+        "partner": "FOXP3",
+        "combined_score": 729
+      },
+      {
+        "partner": "CD58",
+        "combined_score": 722
+      },
+      {
+        "partner": "ITGAE",
+        "combined_score": 702
+      },
+      {
+        "partner": "ITGAX",
+        "combined_score": 700
+      }
+    ],
+    "safety_assessment": {
+      "gene": "CD276",
+      "safety_flag": true,
+      "tier1_flag": true,
+      "tier2_flag": true,
+      "tier1_high_tissues": {
+        "Adrenal Gland": 32.0426,
+        "Kidney - Cortex": 6.82612,
+        "Lung": 25.166,
+        "Liver": 11.988,
+        "Heart - Left Ventricle": 9.54452,
+        "Brain - Cortex": 8.50582,
+        "Brain - Cerebellum": 7.66114
+      },
+      "tier2_high_tissues": {
+        "Colon - Sigmoid": 23.1577,
+        "Spleen": 12.3153,
+        "Small Intestine - Terminal Ileum": 11.5452,
+        "Skin - Sun Exposed (Lower leg)": 30.1105
+      },
+      "high_expression_tissues": [
+        "Adrenal Gland",
+        "Brain - Cerebellum",
+        "Brain - Cortex",
+        "Colon - Sigmoid",
+        "Heart - Left Ventricle",
+        "Kidney - Cortex",
+        "Liver",
+        "Lung",
+        "Skin - Sun Exposed (Lower leg)",
+        "Small Intestine - Terminal Ileum",
+        "Spleen"
+      ],
+      "max_vital_tpm": 32.0426,
+      "max_tpm": 32.0426,
+      "tissue_count_above_threshold": 11,
+      "safety_penalty": 0.6,
+      "safety_note": "Vital-organ expression over 5.0 TPM in ['Adrenal Gland', 'Brain - Cerebellum', 'Brain - Cortex', 'Heart - Left Ventricle', 'Kidney - Cortex', 'Liver', 'Lung'] \u2014 hard safety flag. For tissue-specific transcription factors (e.g. FOXF1 in lung), high normal tissue expression may reflect on-target biology rather than a true safety liability. Manual review recommended for safety_flag=True genes."
+    },
+    "cellxgene_expression": {
+      "tissue": "adrenal gland",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "smooth muscle cell",
+          "mean_expr": 0.6805970072746277
+        },
+        {
+          "cell_type": "macrophage",
+          "mean_expr": 0.18556557595729828
+        },
+        {
+          "cell_type": "collagen secreting cell",
+          "mean_expr": 0.05454545468091965
+        },
+        {
+          "cell_type": "mesenchymal stem cell",
+          "mean_expr": 0.05362318828701973
+        },
+        {
+          "cell_type": "cortical cell of adrenal gland",
+          "mean_expr": 0.053094975650310516
+        },
+        {
+          "cell_type": "chromaffin cell",
+          "mean_expr": 0.04673445597290993
+        },
+        {
+          "cell_type": "fibroblast",
+          "mean_expr": 0.0422535203397274
+        },
+        {
+          "cell_type": "epithelial cell",
+          "mean_expr": 0.03978917747735977
+        },
+        {
+          "cell_type": "primordial germ cell",
+          "mean_expr": 0.03539822995662689
+        },
+        {
+          "cell_type": "Schwann cell",
+          "mean_expr": 0.034658510237932205
+        }
+      ],
+      "cell_type_count": 44
+    }
+  },
+  "GPC2": {
+    "gene_symbol": "GPC2",
+    "functions": [
+      "cell surface heparan sulfate proteoglycan with glycosylphosphatidylinositol anchor",
+      "neuronal cell adhesion and neurite outgrowth",
+      "MYCN-regulated transcriptional target promoting neuroblastoma proliferation",
+      "activation of Wnt/\u03b2-catenin signaling via interaction with Wnt3a",
+      "oncofetal antigen differentially expressed on tumor versus normal tissue",
+      "regulation of N-Myc expression downstream of Wnt/\u03b2-catenin",
+      "immunotherapeutic cell-surface target (CAR T cell, ADC, AbTCR)",
+      "early diagnostic and prognostic biomarker across multiple cancer types"
+    ],
+    "cellular_states": [
+      "neuroblastoma tumor cells",
+      "small-cell lung cancer cells",
+      "medulloblastoma cells",
+      "high-grade glioma cells",
+      "embryonal tumors with multilayered rosettes",
+      "neuroblastoma stem cell compartment",
+      "SCLC stem cell compartment",
+      "thymoma",
+      "pancreatic adenocarcinoma (low expression)",
+      "CellxGene: epithelial cell",
+      "CellxGene: chromaffin cell",
+      "CellxGene: neuron",
+      "CellxGene: B cell",
+      "CellxGene: Schwann cell"
+    ],
+    "pathways": [
+      "HS-GAG biosynthesis",
+      "smoothened signaling pathway"
+    ],
+    "disease_associations": [
+      {
+        "disease": "neuroblastoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "small-cell lung cancer",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "neuroblastoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "neuroblastoma",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "medulloblastoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "high-grade glioma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "pan-cancer (multiple tumor types)",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      }
+    ],
+    "interactors": [
+      "MYCN",
+      "WNT3A",
+      "CTNNB1"
+    ],
+    "druggability_notes": "[\"GPC2-directed antibody-drug conjugate (D3-GPC2-PBD) linking human D3 antibody to pyrrolobenzodiazepine (PBD) dimer DNA-damaging payload; induces durable tumor regression in neuroblastoma and SCLC preclinical models with no observed toxicity.\", \"CAR T cells targeting GPC2 (multiple constructs including 4-1BB and CD28 co-stimulatory domains; D3-GPC2 scFv; sdAb-based VHH/VNAR CARs; AbTCR constructs) in phase 1 clinical trial (NCT05650749) for relapsed/refractory neuroblastoma.\", \"GPC2-directed immunotoxins demonstrated inhibition of neuroblastoma growth in mice.\", \"D3-GPC2 antibody binds a conformational, tumor-specific epitope of the GPC2 extracellular core domain (crystal structure resolved at 3.3 \u00c5).\", \"Radiotheranostic platform: [89Zr]Zr-DFO-mCT3 (immunoPET agent) for non-invasive GPC2 detection; [225Ac]Ac-macropa-mCT3 for alpha-particle therapy.\", \"Antigen density is a key resistance mechanism; iterative CAR engineering (transmembrane/co-stimulatory domain optimization, c-Jun overexpression) lowers antigen density threshold.\", \"Combination strategies to overcome resistance: IL-15/IL-21 cytokine co-expression, CXCR2 armoring, BiCE (bispecific innate immune cell engager targeting GD2/CD16a), CD40 agonist and CD47 antagonist antibodies.\", \"GPC2 expression not detectable at appreciable levels in normal childhood tissues, supporting a favorable therapeutic window.\"]",
+    "confidence": 0.97,
+    "source_pmids": [
+      "28739923",
+      "28898695",
+      "34337560",
+      "34971569",
+      "35016025",
+      "35157288",
+      "35345673",
+      "35852863",
+      "36167467",
+      "36460335",
+      "36920409",
+      "38904586",
+      "39043602",
+      "39164224",
+      "40437756",
+      "40509548",
+      "40569285",
+      "41026583",
+      "41027430",
+      "42231577"
+    ],
+    "source_count": 1,
+    "merged_at": "2026-08-18T03:29:56Z",
+    "pathway_details": [
+      {
+        "name": "Initiation of coagulation cascade",
+        "reactome_id": "R-HSA-9769735",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective B3GAT3 causes JDSSDHD",
+        "reactome_id": "R-HSA-3560801",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "HS-GAG biosynthesis",
+        "reactome_id": "R-HSA-2022928",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "Glypican-2 (GPC2) is a cell surface heparan sulfate proteoglycan that is important for neuronal cell adhesion and neurite outgrowth."
+      },
+      {
+        "name": "Dengue Virus-Host Interactions",
+        "reactome_id": "R-HSA-9918481",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "HS-GAG degradation",
+        "reactome_id": "R-HSA-2024096",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Respiratory syncytial virus (RSV) attachment and entry",
+        "reactome_id": "R-HSA-9820960",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective B4GALT7 causes EDS, progeroid type",
+        "reactome_id": "R-HSA-3560783",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective B3GALT6 causes EDSP2 and SEMDJL1",
+        "reactome_id": "R-HSA-4420332",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective EXT2 causes exostoses 2",
+        "reactome_id": "R-HSA-3656237",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective EXT1 causes exostoses 1, TRPS2 and CHDS",
+        "reactome_id": "R-HSA-3656253",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Glycosaminoglycan-protein linkage region biosynthesis",
+        "reactome_id": "R-HSA-1971475",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Dengue Virus Attachment and Entry",
+        "reactome_id": "R-HSA-9918485",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Retinoid metabolism and transport",
+        "reactome_id": "R-HSA-975634",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "RSV-host interactions",
+        "reactome_id": "R-HSA-9833110",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Attachment and Entry",
+        "reactome_id": "R-HSA-9694614",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Regulation of clotting cascade",
+        "reactome_id": "R-HSA-9769739",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "cell migration",
+        "reactome_id": null,
+        "go_id": "GO:0016477",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "neuron differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0030182",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of neuron projection development",
+        "reactome_id": null,
+        "go_id": "GO:0010976",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of protein localization to membrane",
+        "reactome_id": null,
+        "go_id": "GO:1905475",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of signal transduction",
+        "reactome_id": null,
+        "go_id": "GO:0009966",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "smoothened signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0007224",
+        "provenance": "go_supported",
+        "supporting_evidence": "GPC2 silencing inactivates Wnt/\u03b2-catenin signaling and reduces the expression of the target gene N-Myc, an oncogenic driver of neuroblastoma tumorigenesis... single-domain antibodies can inhibit active \u03b2-catenin signaling by disrupting the interaction of GPC2 and Wnt3a."
+      }
+    ],
+    "tractability": {
+      "score": 0.4,
+      "top_bucket": "GO CC high conf",
+      "modalities": [
+        "antibody",
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "GO CC high conf",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt loc med conf",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt SigP or TMHMM",
+          "modality": "AB"
+        },
+        {
+          "id": "Half-life Data",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [],
+    "string_interactors": [
+      {
+        "partner": "IGHV3-43D",
+        "combined_score": 900
+      },
+      {
+        "partner": "GPC3",
+        "combined_score": 835
+      },
+      {
+        "partner": "MDK",
+        "combined_score": 794
+      },
+      {
+        "partner": "SDC2",
+        "combined_score": 783
+      },
+      {
+        "partner": "SDC3",
+        "combined_score": 753
+      },
+      {
+        "partner": "SDC1",
+        "combined_score": 703
+      }
+    ],
+    "safety_assessment": {
+      "gene": "GPC2",
+      "safety_flag": false,
+      "tier1_flag": false,
+      "tier2_flag": false,
+      "tier1_high_tissues": {},
+      "tier2_high_tissues": {
+        "Skin - Sun Exposed (Lower leg)": 10.4979
+      },
+      "high_expression_tissues": [
+        "Skin - Sun Exposed (Lower leg)"
+      ],
+      "max_vital_tpm": 2.76509,
+      "max_tpm": 10.4979,
+      "tissue_count_above_threshold": 1,
+      "safety_penalty": 1.0,
+      "safety_note": ""
+    },
+    "cellxgene_expression": {
+      "tissue": "adrenal gland",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "epithelial cell",
+          "mean_expr": 0.04075421392917633
+        },
+        {
+          "cell_type": "chromaffin cell",
+          "mean_expr": 0.023856081068515778
+        },
+        {
+          "cell_type": "neuron",
+          "mean_expr": 0.01918819174170494
+        },
+        {
+          "cell_type": "B cell",
+          "mean_expr": 0.004739336669445038
+        },
+        {
+          "cell_type": "Schwann cell",
+          "mean_expr": 0.0040774717926979065
+        },
+        {
+          "cell_type": "erythroid lineage cell",
+          "mean_expr": 0.004032257944345474
+        },
+        {
+          "cell_type": "unknown",
+          "mean_expr": 0.003546099178493023
+        },
+        {
+          "cell_type": "fibroblast",
+          "mean_expr": 0.0026408450212329626
+        },
+        {
+          "cell_type": "CD4-positive, alpha-beta T cell",
+          "mean_expr": 0.0022624435368925333
+        },
+        {
+          "cell_type": "blood vessel endothelial cell",
+          "mean_expr": 0.0022408964578062296
+        }
+      ],
+      "cell_type_count": 44
+    }
+  },
+  "B4GALNT1": {
+    "gene_symbol": "B4GALNT1",
+    "functions": [
+      "beta-1,4-N-acetylgalactosaminyltransferase catalytic activity (GM2/GD2 synthase)",
+      "biosynthesis of gangliosides GM2, GD2, GT2, and GA2 from GM3, GD3, GT3, and GA3 substrates respectively",
+      "Golgi membrane-anchored glycosyltransferase",
+      "glycosyltransferase complex formation with sialyltransferase II (ST2) in ER and Golgi",
+      "lipid substrate processing via dynamic membrane insertion of active-site loops",
+      "regulation of angiogenesis via GM2/GD2 expression",
+      "promotion of anchorage-independent growth and cell motility",
+      "molecular marker for detection of neuroblastoma cells in bone marrow"
+    ],
+    "pathways": [
+      "Glycosphingolipid biosynthesis",
+      "ganglioside biosynthetic process",
+      "glycosphingolipid metabolic process"
+    ],
+    "disease_associations": [
+      {
+        "disease": "neuroblastoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "hereditary spastic paraplegia 26 / Autosomal recessive spastic paraplegia type 26",
+        "role": "unknown",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "melanoma",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "breast cancer",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "neurodegeneration / neurodegenerative disease",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "small cell lung carcinoma",
+        "role": "biomarker",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "hepatocellular carcinoma",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "autism",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      }
+    ],
+    "cellular_states": [
+      "Golgi apparatus membrane",
+      "neuroblastoma tumor cells",
+      "neuroblastoma bone marrow metastases",
+      "melanoma cells",
+      "brain neurons",
+      "peripheral nerves",
+      "skin melanocytes",
+      "neural crest-derived cells",
+      "breast cancer cells",
+      "small cell lung carcinoma cells",
+      "CellxGene: chromaffin cell",
+      "CellxGene: neuron",
+      "CellxGene: epithelial cell",
+      "CellxGene: smooth muscle cell",
+      "CellxGene: Schwann cell"
+    ],
+    "interactors": [
+      "ST8SIA1",
+      "MYCN",
+      "CARM1"
+    ],
+    "druggability_notes": "GD2 (the ganglioside product of B4GALNT1) is a validated therapeutic target; anti-GD2 immunotherapy (e.g., hu14.18-IL2 immunocytokine) is used in neuroblastoma treatment regimens including CAIR (combination radiotherapy + hu14.18-IL2 + CpG + anti-CD40 + anti-CTLA4). Relapsed tumors following anti-GD2 therapy typically exhibit reduced GD2 levels. B4GALNT1 expression (GD2 synthase) is used as a molecular marker to guide patient stratification for GD2-directed therapy; over 20 GD2-directed clinical trials are ongoing. B4GALNT1 amplification has been identified as a GD2-promoting genomic factor in dedifferentiated liposarcoma.",
+    "confidence": 0.84,
+    "source_pmids": [
+      "10820196",
+      "11485908",
+      "11550167",
+      "12234191",
+      "19457569",
+      "23136245",
+      "27913570",
+      "31988291",
+      "32486168",
+      "32777141",
+      "35321364",
+      "35618290",
+      "36551537",
+      "39675397",
+      "39871568",
+      "39993803",
+      "40593514",
+      "40943355",
+      "41424948",
+      "9930722"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-08-18T03:30:17Z",
+    "pathway_details": [
+      {
+        "name": "Glycosphingolipid biosynthesis",
+        "reactome_id": "R-HSA-9840309",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "We developed a computational framework that integrates reaction activity derived from transcriptomic data with the glycosphingolipid biosynthesis pathway to predict GD2 expression."
+      },
+      {
+        "name": "carbohydrate metabolic process",
+        "reactome_id": null,
+        "go_id": "GO:0005975",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "ganglioside biosynthetic process",
+        "reactome_id": null,
+        "go_id": "GO:0001574",
+        "provenance": "go_supported",
+        "supporting_evidence": "Three key regulatory enzymes in ganglioside biosynthesis, sialyltransferase I (ST1), sialyltransferase II (ST2), and N-acetylgalactosaminyltransferase I (GalNAcT)... our results support the concept that ganglioside biosynthesis is tightly regulated by the formation of glycosyltransferase complexes in the ER and/or Golgi."
+      },
+      {
+        "name": "glycosphingolipid metabolic process",
+        "reactome_id": null,
+        "go_id": "GO:0006687",
+        "provenance": "go_supported",
+        "supporting_evidence": "Complex GSLs, known as gangliosides, are synthesised by glycosyltransferase enzymes and imbalances in GSL metabolism cause severe neurological diseases. B4GALNT1 synthesises the precursors to the major brain gangliosides."
+      }
+    ],
+    "tractability": {
+      "score": 0.3,
+      "top_bucket": "UniProt SigP or TMHMM",
+      "modalities": [
+        "antibody",
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "UniProt SigP or TMHMM",
+          "modality": "AB"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Half-life Data",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [],
+    "string_interactors": [
+      {
+        "partner": "ST8SIA1",
+        "combined_score": 985
+      },
+      {
+        "partner": "B3GALT4",
+        "combined_score": 970
+      },
+      {
+        "partner": "ST3GAL5",
+        "combined_score": 957
+      },
+      {
+        "partner": "SLC33A1",
+        "combined_score": 942
+      },
+      {
+        "partner": "HEXA",
+        "combined_score": 933
+      },
+      {
+        "partner": "HEXB",
+        "combined_score": 925
+      },
+      {
+        "partner": "GLB1",
+        "combined_score": 910
+      },
+      {
+        "partner": "B4GALT6",
+        "combined_score": 880
+      },
+      {
+        "partner": "CHPF",
+        "combined_score": 877
+      },
+      {
+        "partner": "ETFA",
+        "combined_score": 871
+      },
+      {
+        "partner": "GALNT1",
+        "combined_score": 855
+      },
+      {
+        "partner": "GALNT8",
+        "combined_score": 852
+      },
+      {
+        "partner": "KIF5A",
+        "combined_score": 851
+      },
+      {
+        "partner": "GALNT6",
+        "combined_score": 847
+      },
+      {
+        "partner": "CHSY1",
+        "combined_score": 835
+      },
+      {
+        "partner": "GALNT4",
+        "combined_score": 831
+      },
+      {
+        "partner": "GALNT13",
+        "combined_score": 825
+      },
+      {
+        "partner": "GALNT2",
+        "combined_score": 815
+      },
+      {
+        "partner": "GALNT3",
+        "combined_score": 813
+      }
+    ],
+    "safety_assessment": {
+      "gene": "B4GALNT1",
+      "safety_flag": true,
+      "tier1_flag": true,
+      "tier2_flag": false,
+      "tier1_high_tissues": {
+        "Brain - Cortex": 33.4474,
+        "Brain - Cerebellum": 93.5518
+      },
+      "tier2_high_tissues": {},
+      "high_expression_tissues": [
+        "Brain - Cerebellum",
+        "Brain - Cortex"
+      ],
+      "max_vital_tpm": 93.5518,
+      "max_tpm": 93.5518,
+      "tissue_count_above_threshold": 2,
+      "safety_penalty": 0.6,
+      "safety_note": "Vital-organ expression over 5.0 TPM in ['Brain - Cerebellum', 'Brain - Cortex'] \u2014 hard safety flag. For tissue-specific transcription factors (e.g. FOXF1 in lung), high normal tissue expression may reflect on-target biology rather than a true safety liability. Manual review recommended for safety_flag=True genes."
+    },
+    "cellxgene_expression": {
+      "tissue": "adrenal gland",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "chromaffin cell",
+          "mean_expr": 0.017207665368914604
+        },
+        {
+          "cell_type": "neuron",
+          "mean_expr": 0.011808117851614952
+        },
+        {
+          "cell_type": "epithelial cell",
+          "mean_expr": 0.009761710651218891
+        },
+        {
+          "cell_type": "smooth muscle cell",
+          "mean_expr": 0.005970149300992489
+        },
+        {
+          "cell_type": "Schwann cell",
+          "mean_expr": 0.005096839740872383
+        },
+        {
+          "cell_type": "IgG plasma cell",
+          "mean_expr": 0.0034246575087308884
+        },
+        {
+          "cell_type": "megakaryocyte",
+          "mean_expr": 0.0021482277661561966
+        },
+        {
+          "cell_type": "plasma cell",
+          "mean_expr": 0.0020366599783301353
+        },
+        {
+          "cell_type": "stromal cell",
+          "mean_expr": 0.0015563489869236946
+        },
+        {
+          "cell_type": "innate lymphoid cell",
+          "mean_expr": 0.0015455950051546097
+        }
+      ],
+      "cell_type_count": 44
+    }
+  }
+}

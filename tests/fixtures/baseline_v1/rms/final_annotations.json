@@ -1,0 +1,3117 @@
+{
+  "FGFR4": {
+    "gene_symbol": "FGFR4",
+    "functions": [
+      "cell-surface receptor tyrosine kinase for fibroblast growth factors",
+      "phosphorylation of PLCG1 and FRS2; activation of RAS/MAPK signaling via FRS2-GRB2-SOS1 axis and AKT1 signaling cascade",
+      "regulation of cell proliferation, differentiation, and migration",
+      "regulation of bile acid biosynthesis via CYP7A1 downregulation in response to FGF19",
+      "regulation of lipid metabolism, glucose uptake, vitamin D metabolism, and phosphate homeostasis",
+      "promotion of SRC-dependent phosphorylation and lysosomal degradation of MMP14",
+      "oncogenic driver via activating point mutations (e.g., V550L) and transcriptional upregulation by PAX3-FOXO1 fusion oncoprotein",
+      "clathrin-mediated endocytosis and intracellular trafficking regulating receptor signaling amplitude"
+    ],
+    "pathways": [
+      "FGFR4 mutant receptor activation",
+      "FRS-mediated FGFR4 signaling",
+      "PI3K Cascade",
+      "RAF/MAP kinase cascade",
+      "Phospholipase C-mediated cascade; FGFR4",
+      "Negative regulation of FGFR4 signaling",
+      "Signaling by FGFR4 in disease",
+      "PI-3K cascade:FGFR4",
+      "PIP3 activates AKT signaling",
+      "fibroblast growth factor receptor signaling pathway",
+      "positive regulation of cell population proliferation",
+      "positive regulation of ERK1 and ERK2 cascade",
+      "protein autophosphorylation"
+    ],
+    "disease_associations": [
+      {
+        "disease": "rhabdomyosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "alveolar rhabdomyosarcoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "embryonal rhabdomyosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "hepatocellular carcinoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "breast cancer",
+        "role": "oncogene",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "colorectal cancer",
+        "role": "oncogene",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "urothelial carcinoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "cholangiocarcinoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "non-small cell lung carcinoma",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "idiopathic pulmonary fibrosis",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "type 2 diabetes mellitus",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "bone development disease",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      }
+    ],
+    "cellular_states": [
+      "rhabdomyosarcoma tumor cells (alveolar and embryonal)",
+      "fusion-positive RMS (PAX3-FOXO1)",
+      "fusion-negative RMS",
+      "primary myoblasts",
+      "hepatocellular carcinoma cells",
+      "breast cancer cells",
+      "urothelial carcinoma cells",
+      "cholangiocarcinoma cells",
+      "hepatocytes (bile acid biosynthesis / lipid metabolism)",
+      "cell membrane",
+      "endosome",
+      "endoplasmic reticulum",
+      "CellxGene: skeletal muscle satellite stem cell",
+      "CellxGene: mesenchymal stem cell",
+      "CellxGene: skeletal muscle satellite cell",
+      "CellxGene: pericyte",
+      "CellxGene: epithelial cell"
+    ],
+    "interactors": [
+      "FGF8",
+      "FGF1",
+      "FGF7",
+      "FGF19",
+      "FRS2",
+      "PLCG1",
+      "GRB2",
+      "GAB1",
+      "PIK3R1",
+      "SOS1",
+      "FGFR1",
+      "FGFR2",
+      "RPS6KA3",
+      "NCK2",
+      "PIK3CA",
+      "NRAS",
+      "KRAS",
+      "HRAS",
+      "MYOD1",
+      "CD276",
+      "MMP14",
+      "CYP7A1",
+      "FOXO1",
+      "PAX3"
+    ],
+    "druggability_notes": "FGFR4 is a receptor tyrosine kinase with a non-conserved Cys552 in the hinge region that is key to the selectivity of FGFR4-specific inhibitors over FGFR1/2/3. Constitutively activating kinase-domain mutations (e.g., V550L) represent a primary therapeutic vulnerability; FGFR4 V550L exhibits HSP90 dependence, making HSP90 inhibitors an additional strategy. Specific inhibitors and clinical agents: FGF401 (highly potent against FGFR4 V550L at low nanomolar concentrations; abrogated RMS559 xenograft growth); futibatinib (irreversible pan-FGFR inhibitor; inhibits FGFR4 phosphorylation and downstream targets in RMS; limited monotherapy efficacy in vivo); LY2874455 (pan-FGFR; did not efficiently inhibit RMS559 xenograft growth); BLU9931 and H3B6527 (FGFR4-specific; lacked potent activity against FGFR4 V550L); NVP-BGJ398 (pan-FGFR; abrogated xenograft growth in FP-RMS; synergistic with SN38/irinotecan); nintedanib, dovitinib, ponatinib, AZD4547 (orally bioavailable FGFR inhibitors in clinical trials). Combination with MEK, ERK, or PI3K inhibitors is a rational downstream strategy. CAR T-cell therapies and antibody-drug conjugates (ADCs) targeting FGFR4 are in clinical development. Immunosuppressive tumor microenvironment (myeloid cells, collagen-rich stroma) identified as a resistance mechanism for CAR T-cell therapy.",
+    "confidence": 0.93,
+    "source_pmids": [
+      "21882254",
+      "23696246",
+      "24436047",
+      "27615514",
+      "28058850",
+      "28256213",
+      "31989508",
+      "34850536",
+      "35877472",
+      "36097178",
+      "37627061",
+      "37774704",
+      "37924157",
+      "37976704",
+      "39043633",
+      "39183354",
+      "40923514",
+      "41263060",
+      "41709231",
+      "42288687"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-07-24T21:28:36Z",
+    "pathway_details": [
+      {
+        "name": "FGFR4 mutant receptor activation",
+        "reactome_id": "R-HSA-1839128",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "a constitutively active mutant of FGFR4 can enhance primary myoblast proliferation and transformation, indicating activating mutations of FGFR4 could contribute to the development and progression of ARMS"
+      },
+      {
+        "name": "PI5P, PP2A and IER3 Regulate PI3K/AKT Signaling",
+        "reactome_id": "R-HSA-6811558",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "FGFR4 ligand binding and activation",
+        "reactome_id": "R-HSA-190322",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "FRS-mediated FGFR4 signaling",
+        "reactome_id": "R-HSA-5654712",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "several proteins previously found to be involved in FGFR signaling (e.g., FRS2, PLC\u03b3, RSK2 and NCK2)"
+      },
+      {
+        "name": "Constitutive Signaling by Aberrant PI3K in Cancer",
+        "reactome_id": "R-HSA-2219530",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "PI3K Cascade",
+        "reactome_id": "R-HSA-109704",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "RAS/MAPK and PI3K/AKT are essential druggable pathways downstream of FGFR4 V550L"
+      },
+      {
+        "name": "RAF/MAP kinase cascade",
+        "reactome_id": "R-HSA-5673001",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "RAS/MAPK and PI3K/AKT are essential druggable pathways downstream of FGFR4 V550L... FGF8 downregulation of FGFR4 expression was reverted by inhibitors of FGFR1, MEK, or ERK, thus defining a signaling pathway by which FGF8 mediates this regulatory effect"
+      },
+      {
+        "name": "Phospholipase C-mediated cascade; FGFR4",
+        "reactome_id": "R-HSA-5654228",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "depletion of cells for clathrin heavy chain led to accumulation of FGFR4 at the cell surface and increased levels of active FGFR4 and PLC\u03b3, while AKT and ERK signaling was diminished"
+      },
+      {
+        "name": "betaKlotho-mediated ligand binding",
+        "reactome_id": "R-HSA-1307965",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "SHC-mediated cascade:FGFR4",
+        "reactome_id": "R-HSA-5654719",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Negative regulation of FGFR4 signaling",
+        "reactome_id": "R-HSA-5654733",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "functional clathrin-mediated endocytosis is required for proper FGFR4 signaling... FGFR4 uses clathrin-mediated endocytosis for internalization and is further sorted from early endosomes to the recycling compartment and the trans-Golgi network"
+      },
+      {
+        "name": "Signaling by FGFR4 in disease",
+        "reactome_id": "R-HSA-5655291",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "FGFR4 mutations in rhabdomyosarcoma... FGFR4, a receptor tyrosine kinase that is overexpressed in RMS and mutationally activated in 10% of cases, is a promising target for treatment"
+      },
+      {
+        "name": "PI-3K cascade:FGFR4",
+        "reactome_id": "R-HSA-5654720",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "RAS/MAPK and PI3K/AKT are essential druggable pathways downstream of FGFR4 V550L"
+      },
+      {
+        "name": "PIP3 activates AKT signaling",
+        "reactome_id": "R-HSA-1257604",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "RAS/MAPK and PI3K/AKT are essential druggable pathways downstream of FGFR4 V550L... depletion of cells for clathrin heavy chain led to accumulation of FGFR4 at the cell surface and increased levels of active FGFR4 and PLC\u03b3, while AKT and ERK signaling was diminished"
+      },
+      {
+        "name": "cell migration",
+        "reactome_id": null,
+        "go_id": "GO:0016477",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "cholesterol homeostasis",
+        "reactome_id": null,
+        "go_id": "GO:0042632",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "fibroblast growth factor receptor signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0008543",
+        "provenance": "go_supported",
+        "supporting_evidence": "FGF8, FGFR1, and FGFR4 are often highly expressed in FP-RMS tumors. High FGF8 expression in FP-RMS cells is associated with high sensitivity to an FGFR4 inhibitor and a pan-FGFR inhibitor"
+      },
+      {
+        "name": "glucose homeostasis",
+        "reactome_id": null,
+        "go_id": "GO:0042593",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "peptidyl-tyrosine phosphorylation",
+        "reactome_id": null,
+        "go_id": "GO:0018108",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "phosphate ion homeostasis",
+        "reactome_id": null,
+        "go_id": "GO:0055062",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of catalytic activity",
+        "reactome_id": null,
+        "go_id": "GO:0043085",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of cell population proliferation",
+        "reactome_id": null,
+        "go_id": "GO:0008284",
+        "provenance": "go_supported",
+        "supporting_evidence": "a constitutively active mutant of FGFR4 can enhance primary myoblast proliferation and transformation"
+      },
+      {
+        "name": "positive regulation of DNA biosynthetic process",
+        "reactome_id": null,
+        "go_id": "GO:2000573",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of ERK1 and ERK2 cascade",
+        "reactome_id": null,
+        "go_id": "GO:0070374",
+        "provenance": "go_supported",
+        "supporting_evidence": "FGF8 downregulation of FGFR4 expression was reverted by inhibitors of FGFR1, MEK, or ERK, thus defining a signaling pathway by which FGF8 mediates this regulatory effect"
+      },
+      {
+        "name": "positive regulation of gene expression",
+        "reactome_id": null,
+        "go_id": "GO:0010628",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of proteolysis",
+        "reactome_id": null,
+        "go_id": "GO:0045862",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "protein autophosphorylation",
+        "reactome_id": null,
+        "go_id": "GO:0046777",
+        "provenance": "go_supported",
+        "supporting_evidence": "futibatinib, an irreversible pan-FGFR inhibitor, inhibits the growth of RMS cell lines in vitro by inhibiting phosphorylation of FGFR4 and its downstream targets"
+      },
+      {
+        "name": "regulation of bile acid biosynthetic process",
+        "reactome_id": null,
+        "go_id": "GO:0070857",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of extracellular matrix disassembly",
+        "reactome_id": null,
+        "go_id": "GO:0010715",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of lipid metabolic process",
+        "reactome_id": null,
+        "go_id": "GO:0019216",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      }
+    ],
+    "tractability": {
+      "score": 1.0,
+      "top_bucket": "Approved Drug",
+      "modalities": [
+        "small molecule",
+        "antibody",
+        "PROTAC",
+        "other clinical"
+      ],
+      "buckets": [
+        {
+          "id": "Approved Drug",
+          "modality": "SM"
+        },
+        {
+          "id": "Structure with Ligand",
+          "modality": "SM"
+        },
+        {
+          "id": "High-Quality Ligand",
+          "modality": "SM"
+        },
+        {
+          "id": "Druggable Family",
+          "modality": "SM"
+        },
+        {
+          "id": "GO CC high conf",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt loc med conf",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt SigP or TMHMM",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Small Molecule Binder",
+          "modality": "PR"
+        },
+        {
+          "id": "Advanced Clinical",
+          "modality": "OC"
+        }
+      ]
+    },
+    "known_drugs": [
+      {
+        "id": "CHEMBL274654",
+        "name": "ORANTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "id": "CHEMBL3545376",
+        "name": "ERDAFITINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "id": "CHEMBL3039504",
+        "name": "NINTEDANIB ESYLATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "id": "CHEMBL3348846",
+        "name": "FEXAGRATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "id": "CHEMBL4297187",
+        "name": "DERAZANTINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "id": "CHEMBL1852688",
+        "name": "INFIGRATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "id": "CHEMBL502835",
+        "name": "NINTEDANIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "id": "CHEMBL52885",
+        "name": "ENMD-981693",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "id": "CHEMBL377300",
+        "name": "BRIVANIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "id": "CHEMBL3701238",
+        "name": "FUTIBATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "id": "CHEMBL3828009",
+        "name": "LY-2874455",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "id": "CHEMBL3908979",
+        "name": "FGF401",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_1_2"
+      },
+      {
+        "id": "CHEMBL4298055",
+        "name": "ALDAFERMIN",
+        "drug_type": "Protein",
+        "max_stage": "PHASE_2_3"
+      },
+      {
+        "id": "CHEMBL5314391",
+        "name": "XL-999",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2"
+      },
+      {
+        "id": "CHEMBL270995",
+        "name": "BRIVANIB ALANINATE",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_3"
+      },
+      {
+        "id": "CHEMBL1834657",
+        "name": "INFIGRATINIB PHOSPHATE",
+        "drug_type": "Small molecule",
+        "max_stage": "APPROVAL"
+      },
+      {
+        "id": "CHEMBL3963485",
+        "name": "ROGARATINIB",
+        "drug_type": "Small molecule",
+        "max_stage": "PHASE_2_3"
+      }
+    ],
+    "string_interactors": [
+      {
+        "partner": "FGF1",
+        "combined_score": 999
+      },
+      {
+        "partner": "FGF19",
+        "combined_score": 999
+      },
+      {
+        "partner": "KLB",
+        "combined_score": 999
+      },
+      {
+        "partner": "FGF2",
+        "combined_score": 999
+      },
+      {
+        "partner": "FGF4",
+        "combined_score": 997
+      },
+      {
+        "partner": "FGF6",
+        "combined_score": 997
+      },
+      {
+        "partner": "FGF9",
+        "combined_score": 997
+      },
+      {
+        "partner": "FGF8",
+        "combined_score": 997
+      },
+      {
+        "partner": "FGF5",
+        "combined_score": 997
+      },
+      {
+        "partner": "FGF18",
+        "combined_score": 996
+      },
+      {
+        "partner": "FGF17",
+        "combined_score": 996
+      },
+      {
+        "partner": "FGF10",
+        "combined_score": 995
+      },
+      {
+        "partner": "FGF23",
+        "combined_score": 995
+      },
+      {
+        "partner": "FGF7",
+        "combined_score": 995
+      },
+      {
+        "partner": "FGF16",
+        "combined_score": 994
+      },
+      {
+        "partner": "FGF3",
+        "combined_score": 994
+      },
+      {
+        "partner": "FGF20",
+        "combined_score": 993
+      },
+      {
+        "partner": "KL",
+        "combined_score": 992
+      },
+      {
+        "partner": "FGF21",
+        "combined_score": 992
+      },
+      {
+        "partner": "FGF22",
+        "combined_score": 992
+      },
+      {
+        "partner": "FGF13",
+        "combined_score": 990
+      },
+      {
+        "partner": "FRS2",
+        "combined_score": 984
+      },
+      {
+        "partner": "FGFR1",
+        "combined_score": 967
+      },
+      {
+        "partner": "GRB2",
+        "combined_score": 950
+      },
+      {
+        "partner": "KRAS",
+        "combined_score": 948
+      },
+      {
+        "partner": "INS",
+        "combined_score": 946
+      },
+      {
+        "partner": "NRAS",
+        "combined_score": 945
+      },
+      {
+        "partner": "HRAS",
+        "combined_score": 943
+      },
+      {
+        "partner": "SOS1",
+        "combined_score": 927
+      },
+      {
+        "partner": "SOS2",
+        "combined_score": 922
+      },
+      {
+        "partner": "IGLL5",
+        "combined_score": 904
+      },
+      {
+        "partner": "IGHV3-43D",
+        "combined_score": 900
+      },
+      {
+        "partner": "NR1H4",
+        "combined_score": 837
+      },
+      {
+        "partner": "PIK3CA",
+        "combined_score": 837
+      },
+      {
+        "partner": "ERBB2",
+        "combined_score": 829
+      },
+      {
+        "partner": "IRS1",
+        "combined_score": 815
+      },
+      {
+        "partner": "PIK3R1",
+        "combined_score": 798
+      },
+      {
+        "partner": "HGF",
+        "combined_score": 796
+      },
+      {
+        "partner": "PLCG1",
+        "combined_score": 796
+      },
+      {
+        "partner": "FGFR3",
+        "combined_score": 790
+      },
+      {
+        "partner": "EGF",
+        "combined_score": 780
+      },
+      {
+        "partner": "CYP7A1",
+        "combined_score": 779
+      },
+      {
+        "partner": "SHC1",
+        "combined_score": 772
+      },
+      {
+        "partner": "PLCB1",
+        "combined_score": 760
+      },
+      {
+        "partner": "IGF2",
+        "combined_score": 758
+      },
+      {
+        "partner": "CRKL",
+        "combined_score": 756
+      },
+      {
+        "partner": "IGF1",
+        "combined_score": 752
+      },
+      {
+        "partner": "VEGFB",
+        "combined_score": 747
+      },
+      {
+        "partner": "MDM2",
+        "combined_score": 747
+      },
+      {
+        "partner": "PDGFA",
+        "combined_score": 739
+      }
+    ],
+    "safety_assessment": {
+      "gene": "FGFR4",
+      "safety_flag": true,
+      "tier1_flag": true,
+      "tier2_flag": true,
+      "tier1_high_tissues": {
+        "Brain - Cerebellum": 8.45368,
+        "Kidney - Cortex": 32.5884,
+        "Lung": 106.981,
+        "Adrenal Gland": 13.751,
+        "Liver": 48.8903
+      },
+      "tier2_high_tissues": {
+        "Small Intestine - Terminal Ileum": 27.7214,
+        "Spleen": 32.6297
+      },
+      "high_expression_tissues": [
+        "Adrenal Gland",
+        "Brain - Cerebellum",
+        "Kidney - Cortex",
+        "Liver",
+        "Lung",
+        "Small Intestine - Terminal Ileum",
+        "Spleen"
+      ],
+      "max_vital_tpm": 106.981,
+      "max_tpm": 106.981,
+      "tissue_count_above_threshold": 7,
+      "safety_penalty": 0.6,
+      "safety_note": "Vital-organ expression over 5.0 TPM in ['Adrenal Gland', 'Brain - Cerebellum', 'Kidney - Cortex', 'Liver', 'Lung'] \u2014 hard safety flag. For tissue-specific transcription factors (e.g. FOXF1 in lung), high normal tissue expression may reflect on-target biology rather than a true safety liability. Manual review recommended for safety_flag=True genes."
+    },
+    "cellxgene_expression": {
+      "tissue": "musculature",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "skeletal muscle satellite stem cell",
+          "mean_expr": 4.209687232971191
+        },
+        {
+          "cell_type": "mesenchymal stem cell",
+          "mean_expr": 0.4519641697406769
+        },
+        {
+          "cell_type": "skeletal muscle satellite cell",
+          "mean_expr": 0.21238628029823303
+        },
+        {
+          "cell_type": "pericyte",
+          "mean_expr": 0.07246376574039459
+        },
+        {
+          "cell_type": "epithelial cell",
+          "mean_expr": 0.07000000029802322
+        },
+        {
+          "cell_type": "primordial germ cell",
+          "mean_expr": 0.05999999865889549
+        },
+        {
+          "cell_type": "cell of skeletal muscle",
+          "mean_expr": 0.05278006196022034
+        },
+        {
+          "cell_type": "smooth muscle cell",
+          "mean_expr": 0.04101587459445
+        },
+        {
+          "cell_type": "erythroid lineage cell",
+          "mean_expr": 0.03989703953266144
+        },
+        {
+          "cell_type": "neuron",
+          "mean_expr": 0.03629032149910927
+        }
+      ],
+      "cell_type_count": 41
+    }
+  },
+  "GPC3": {
+    "gene_symbol": "GPC3",
+    "functions": [
+      "GPI-anchored cell surface heparan sulfate proteoglycan",
+      "negative regulation of Hedgehog signaling by competing with PTCH1 for SHH binding and inducing endocytic internalization and lysosomal degradation of SHH-GPC3 complex",
+      "positive regulation of canonical Wnt signaling by binding Frizzled receptor and stimulating Wnt ligand binding",
+      "positive regulation of non-canonical Wnt signaling pathway",
+      "co-receptor for heparin-binding growth factors; modulation of BMP2, BMP4, BMP7, and FGF7 signaling",
+      "binding to CD81 to promote nuclear translocation of HHEX and transcriptional repression",
+      "inhibition of DPP4 dipeptidyl peptidase activity",
+      "oncofetal antigen; regulation of cell proliferation, differentiation, adhesion, and motility"
+    ],
+    "pathways": [
+      "HS-GAG biosynthesis",
+      "cell migration",
+      "negative regulation of smoothened signaling pathway",
+      "positive regulation of canonical Wnt signaling pathway",
+      "regulation of canonical Wnt signaling pathway"
+    ],
+    "confidence": 0.87,
+    "cellular_states": [
+      "cell surface / plasma membrane",
+      "endoplasmic reticulum lumen",
+      "Golgi lumen",
+      "extracellular matrix",
+      "lysosomal lumen",
+      "fetal liver and kidney (physiological expression under 1 year of age)",
+      "embryonic/fetal tissues (limb, kidney, heart, gastrulation)",
+      "hepatocellular carcinoma cells",
+      "hepatoblastoma cells",
+      "rhabdomyosarcoma cells (alveolar and embryonal subtypes)",
+      "Wilms tumor (nephroblastoma) cells",
+      "yolk sac tumor cells",
+      "malignant rhabdoid tumor cells",
+      "glioblastoma cells",
+      "pancreatic ductal adenocarcinoma cells",
+      "pancreatic neuroendocrine tumor cells",
+      "thyroid papillary carcinoma cells",
+      "CellxGene: mesenchymal stem cell",
+      "CellxGene: tendon cell",
+      "CellxGene: skeletal muscle satellite stem cell",
+      "CellxGene: pericyte",
+      "CellxGene: endothelial cell of vascular tree"
+    ],
+    "disease_associations": [
+      {
+        "disease": "hepatocellular carcinoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "hepatoblastoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "rhabdomyosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "rhabdomyosarcoma",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Simpson-Golabi-Behmel syndrome type 1",
+        "role": "tumor_suppressor",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "yolk sac tumor",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Wilms tumor",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "pancreatic ductal adenocarcinoma",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "pancreatic neuroendocrine tumor",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "exocrine pancreatic carcinoma",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "glioblastoma",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "malignant rhabdoid tumor",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "thyroid gland papillary carcinoma",
+        "role": "biomarker",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "dengue disease",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "COVID-19",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      }
+    ],
+    "interactors": [
+      "SHH",
+      "PTCH1",
+      "FZD",
+      "CD81",
+      "HHEX",
+      "DPP4",
+      "BMP2",
+      "BMP4",
+      "BMP7",
+      "FGF7",
+      "SULF2",
+      "WNT3A"
+    ],
+    "druggability_notes": "GPC3 is a GPI-anchored cell surface proteoglycan, making its extracellular domain highly accessible as a therapeutic target. GPC3-directed immunotherapies in clinical development include: peptide vaccines (clinical trials for HCC), monoclonal antibodies, antibody-drug conjugates, bispecific antibodies, cytolytic T lymphocytes, and CAR T cells. GPC3-directed CAR T cells co-expressing IL-15 (15.CAR) demonstrated a disease control rate of 66% and antitumour response rate of 33% in clinical trials (NCT05103631, NCT04377932). Doxorubicin and ipafricept (WNT3A inhibitor) showed particular efficacy against GPC3-silenced RMS cells. GPC3 can be shed from the cell surface, supporting utility as a serum biomarker. GPC3-targeted molecular imaging (MRI, PET, near-infrared) is under investigation for early HCC detection. GPC3 also inhibits DPP4 dipeptidyl peptidase activity, suggesting a potential enzymatic interaction interface.",
+    "source_pmids": [
+      "15146558",
+      "19390421",
+      "21339334",
+      "21493758",
+      "23530909",
+      "24412155",
+      "25344940",
+      "25614185",
+      "26823835",
+      "28621802",
+      "30867793",
+      "30873384",
+      "31996845",
+      "35243539",
+      "35739268",
+      "36157142",
+      "38884729",
+      "39604730",
+      "40595882",
+      "41801179"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-07-24T21:30:47Z",
+    "pathway_details": [
+      {
+        "name": "Initiation of coagulation cascade",
+        "reactome_id": "R-HSA-9769735",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective B3GAT3 causes JDSSDHD",
+        "reactome_id": "R-HSA-3560801",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "HS-GAG biosynthesis",
+        "reactome_id": "R-HSA-2022928",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "GPC3 is a heparan sulfate proteoglycan... the heparan sulfate chains of GPC5 display a significantly higher degree of sulfation than those of GPC3."
+      },
+      {
+        "name": "Dengue Virus-Host Interactions",
+        "reactome_id": "R-HSA-9918481",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "HS-GAG degradation",
+        "reactome_id": "R-HSA-2024096",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Respiratory syncytial virus (RSV) attachment and entry",
+        "reactome_id": "R-HSA-9820960",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective B4GALT7 causes EDS, progeroid type",
+        "reactome_id": "R-HSA-3560783",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Regulation of Insulin-like Growth Factor (IGF) transport and uptake by Insulin-like Growth Factor Binding Proteins (IGFBPs)",
+        "reactome_id": "R-HSA-381426",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective B3GALT6 causes EDSP2 and SEMDJL1",
+        "reactome_id": "R-HSA-4420332",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective EXT2 causes exostoses 2",
+        "reactome_id": "R-HSA-3656237",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Defective EXT1 causes exostoses 1, TRPS2 and CHDS",
+        "reactome_id": "R-HSA-3656253",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Glycosaminoglycan-protein linkage region biosynthesis",
+        "reactome_id": "R-HSA-1971475",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Dengue Virus Attachment and Entry",
+        "reactome_id": "R-HSA-9918485",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Post-translational protein phosphorylation",
+        "reactome_id": "R-HSA-8957275",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Retinoid metabolism and transport",
+        "reactome_id": "R-HSA-975634",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "RSV-host interactions",
+        "reactome_id": "R-HSA-9833110",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Attachment and Entry",
+        "reactome_id": "R-HSA-9694614",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Regulation of clotting cascade",
+        "reactome_id": "R-HSA-9769739",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "anatomical structure morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0009653",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "cell migration",
+        "reactome_id": null,
+        "go_id": "GO:0016477",
+        "provenance": "go_supported",
+        "supporting_evidence": "the involvement of Glypican 3 in adhesion, proliferation, matrix degradation, and consequent cell motility was demonstrated... cell motility and proliferation were significantly impaired after Glypican 3 silencing"
+      },
+      {
+        "name": "cell migration involved in gastrulation",
+        "reactome_id": null,
+        "go_id": "GO:0042074",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "cell proliferation involved in kidney development",
+        "reactome_id": null,
+        "go_id": "GO:0072111",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "coronary vasculature development",
+        "reactome_id": null,
+        "go_id": "GO:0060976",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "mesenchymal cell proliferation involved in ureteric bud development",
+        "reactome_id": null,
+        "go_id": "GO:0072138",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "mesonephric duct morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0072180",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "negative regulation of smoothened signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0045879",
+        "provenance": "go_supported",
+        "supporting_evidence": "GPC3 inhibits Hh signaling by competing with Patched 1 (Ptc1) for Hh binding."
+      },
+      {
+        "name": "positive regulation of canonical Wnt signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0090263",
+        "provenance": "go_supported",
+        "supporting_evidence": "Via both its core protein and heparan sulfate side chains, GPC3 activates the canonical Wnt/\u03b2-catenin pathway, which is frequently overexpressed in these malignancies."
+      },
+      {
+        "name": "positive regulation of endocytosis",
+        "reactome_id": null,
+        "go_id": "GO:0045807",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of protein catabolic process",
+        "reactome_id": null,
+        "go_id": "GO:0045732",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of canonical Wnt signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0060828",
+        "provenance": "go_supported",
+        "supporting_evidence": "Via both its core protein and heparan sulfate side chains, GPC3 activates the canonical Wnt/\u03b2-catenin pathway, which is frequently overexpressed in these malignancies."
+      },
+      {
+        "name": "regulation of non-canonical Wnt signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:2000050",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of protein localization to membrane",
+        "reactome_id": null,
+        "go_id": "GO:1905475",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      }
+    ],
+    "tractability": {
+      "score": 0.9,
+      "top_bucket": "Advanced Clinical",
+      "modalities": [
+        "antibody",
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "Advanced Clinical",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt loc high conf",
+          "modality": "AB"
+        },
+        {
+          "id": "GO CC high conf",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt loc med conf",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt SigP or TMHMM",
+          "modality": "AB"
+        },
+        {
+          "id": "Human Protein Atlas loc",
+          "modality": "AB"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Half-life Data",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [
+      {
+        "id": "CHEMBL4298089",
+        "name": "CODRITUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2"
+      }
+    ],
+    "string_interactors": [
+      {
+        "partner": "IGF2",
+        "combined_score": 993
+      },
+      {
+        "partner": "WNT3A",
+        "combined_score": 986
+      },
+      {
+        "partner": "IHH",
+        "combined_score": 964
+      },
+      {
+        "partner": "WNT5A",
+        "combined_score": 960
+      },
+      {
+        "partner": "SHH",
+        "combined_score": 959
+      },
+      {
+        "partner": "AFP",
+        "combined_score": 927
+      },
+      {
+        "partner": "WNT2",
+        "combined_score": 927
+      },
+      {
+        "partner": "WNT4",
+        "combined_score": 926
+      },
+      {
+        "partner": "WNT1",
+        "combined_score": 922
+      },
+      {
+        "partner": "WNT3",
+        "combined_score": 921
+      },
+      {
+        "partner": "WNT11",
+        "combined_score": 920
+      },
+      {
+        "partner": "WNT5B",
+        "combined_score": 920
+      },
+      {
+        "partner": "WNT2B",
+        "combined_score": 919
+      },
+      {
+        "partner": "WNT7B",
+        "combined_score": 919
+      },
+      {
+        "partner": "WNT6",
+        "combined_score": 919
+      },
+      {
+        "partner": "WNT16",
+        "combined_score": 918
+      },
+      {
+        "partner": "WNT7A",
+        "combined_score": 918
+      },
+      {
+        "partner": "WNT9A",
+        "combined_score": 916
+      },
+      {
+        "partner": "WNT9B",
+        "combined_score": 915
+      },
+      {
+        "partner": "WNT8A",
+        "combined_score": 914
+      },
+      {
+        "partner": "WNT8B",
+        "combined_score": 912
+      },
+      {
+        "partner": "WNT10B",
+        "combined_score": 912
+      },
+      {
+        "partner": "WNT10A",
+        "combined_score": 911
+      },
+      {
+        "partner": "CD81",
+        "combined_score": 887
+      },
+      {
+        "partner": "UNC5D",
+        "combined_score": 858
+      },
+      {
+        "partner": "GPC2",
+        "combined_score": 835
+      },
+      {
+        "partner": "SDC2",
+        "combined_score": 802
+      },
+      {
+        "partner": "IGF1R",
+        "combined_score": 798
+      },
+      {
+        "partner": "GPC4",
+        "combined_score": 790
+      },
+      {
+        "partner": "KRT19",
+        "combined_score": 785
+      },
+      {
+        "partner": "GPC1",
+        "combined_score": 761
+      },
+      {
+        "partner": "SULF2",
+        "combined_score": 757
+      },
+      {
+        "partner": "HS6ST2",
+        "combined_score": 752
+      },
+      {
+        "partner": "EPCAM",
+        "combined_score": 747
+      },
+      {
+        "partner": "PTCH1",
+        "combined_score": 738
+      },
+      {
+        "partner": "GOLM1",
+        "combined_score": 736
+      },
+      {
+        "partner": "SDC1",
+        "combined_score": 733
+      },
+      {
+        "partner": "SALL4",
+        "combined_score": 729
+      },
+      {
+        "partner": "NOTUM",
+        "combined_score": 718
+      },
+      {
+        "partner": "SDC3",
+        "combined_score": 717
+      },
+      {
+        "partner": "TFPI",
+        "combined_score": 710
+      },
+      {
+        "partner": "FGF2",
+        "combined_score": 706
+      }
+    ],
+    "safety_assessment": {
+      "gene": "GPC3",
+      "safety_flag": true,
+      "tier1_flag": true,
+      "tier2_flag": false,
+      "tier1_high_tissues": {
+        "Kidney - Cortex": 19.1762,
+        "Lung": 201.35,
+        "Adrenal Gland": 11.6473
+      },
+      "tier2_high_tissues": {
+        "Skin - Sun Exposed (Lower leg)": 23.6621
+      },
+      "high_expression_tissues": [
+        "Adrenal Gland",
+        "Kidney - Cortex",
+        "Lung",
+        "Skin - Sun Exposed (Lower leg)"
+      ],
+      "max_vital_tpm": 201.35,
+      "max_tpm": 201.35,
+      "tissue_count_above_threshold": 4,
+      "safety_penalty": 0.6,
+      "safety_note": "Vital-organ expression over 5.0 TPM in ['Adrenal Gland', 'Kidney - Cortex', 'Lung'] \u2014 hard safety flag. For tissue-specific transcription factors (e.g. FOXF1 in lung), high normal tissue expression may reflect on-target biology rather than a true safety liability. Manual review recommended for safety_flag=True genes."
+    },
+    "cellxgene_expression": {
+      "tissue": "musculature",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "mesenchymal stem cell",
+          "mean_expr": 26.157960891723633
+        },
+        {
+          "cell_type": "tendon cell",
+          "mean_expr": 5.222222328186035
+        },
+        {
+          "cell_type": "skeletal muscle satellite stem cell",
+          "mean_expr": 2.7532601356506348
+        },
+        {
+          "cell_type": "pericyte",
+          "mean_expr": 1.7525084018707275
+        },
+        {
+          "cell_type": "endothelial cell of vascular tree",
+          "mean_expr": 0.9632892608642578
+        },
+        {
+          "cell_type": "stromal cell",
+          "mean_expr": 0.7747071981430054
+        },
+        {
+          "cell_type": "skeletal muscle satellite cell",
+          "mean_expr": 0.6387333869934082
+        },
+        {
+          "cell_type": "erythroid lineage cell",
+          "mean_expr": 0.5006434917449951
+        },
+        {
+          "cell_type": "epithelial cell",
+          "mean_expr": 0.27000001072883606
+        },
+        {
+          "cell_type": "endothelial cell",
+          "mean_expr": 0.19127988815307617
+        }
+      ],
+      "cell_type_count": 41
+    }
+  },
+  "CD276": {
+    "gene_symbol": "CD276",
+    "functions": [
+      "immune checkpoint / co-inhibitory molecule of the B7 family",
+      "regulation of T-cell-mediated immune response (suppression of CD8+ T cell-mediated cytotoxicity; isoform 2 enhances cytotoxic T-cell induction)",
+      "inhibition of natural killer cell-mediated cytolysis",
+      "immune evasion facilitation in tumor microenvironment",
+      "promotion of tumor cell migration and proliferation",
+      "inhibition of myogenic differentiation",
+      "regulation of macrophage and NK cell tumor infiltration",
+      "immunological modulation at placenta/fetus and mucosal surfaces"
+    ],
+    "pathways": [
+      "positive regulation of type II interferon production",
+      "regulation of cytokine production",
+      "regulation of immune response",
+      "T cell activation"
+    ],
+    "disease_associations": [
+      {
+        "disease": "rhabdomyosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "alveolar rhabdomyosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "neuroblastoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "osteosarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Ewing sarcoma",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Wilms tumor",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "desmoplastic small round cell tumor",
+        "role": "therapeutic_target",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "inflammatory myopathy",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "medulloblastoma",
+        "role": "biomarker",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "head and neck squamous cell carcinoma",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "acute and chronic transplant rejection",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "prostate cancer",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "non-small cell lung carcinoma",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "colorectal carcinoma",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      }
+    ],
+    "cellular_states": [
+      "rhabdomyosarcoma tumor cells",
+      "alveolar rhabdomyosarcoma cells",
+      "fusion-positive RMS cells",
+      "fusion-negative RMS cells",
+      "neuroblastoma cells",
+      "osteosarcoma cells",
+      "Ewing sarcoma cells",
+      "Wilms tumor cells",
+      "desmoplastic small round cell tumor cells",
+      "medulloblastoma cells",
+      "myoblasts",
+      "inflammatory myopathy muscle fibers",
+      "CD4+ T cells",
+      "cytotoxic T cells",
+      "natural killer cells",
+      "placenta",
+      "mucosal surfaces",
+      "CellxGene: mesenchymal stem cell",
+      "CellxGene: macrophage",
+      "CellxGene: tendon cell",
+      "CellxGene: pericyte",
+      "CellxGene: skeletal muscle satellite stem cell"
+    ],
+    "interactors": [
+      "PAX3-FOXO1",
+      "FGFR4",
+      "MYOD1",
+      "CXCR2"
+    ],
+    "druggability_notes": "CAR T-cell therapies: CD276.V-CAR Ts (276.MG.CD28HD/TM.CD28CSD.3\u03b6) achieved complete remission in orthotopic RMS mouse models; bicistronic CARs co-targeting FGFR4 and CD276 demonstrated superior anti-tumor activity. Antigen density correlates with CAR T-cell efficacy; low CD276 expression is associated with therapy escape. Antibody-drug conjugates (ADCs): m276-SL-PBD (pyrrolobenzodiazepine-based ADC) showed 92.3% response rate across pediatric solid tumor PDX models including RMS; vobramitamab duocarmazine (vobra duo, duocarmycin-based ADC, DAR ~2.7) demonstrated anti-tumor activity in RMS xenograft models and induced tumor differentiation in vivo. Radioimmunotherapy: I-omburtamab (anti-B7-H3 murine monoclonal antibody) evaluated in phase I intraperitoneal RIT trial. Fluorescence-guided surgery: MGA271-IRDye800 (anti-B7-H3 antibody MGA271 conjugated to IRDye 800CW) demonstrated tumor-specific near-infrared imaging in orthotopic RMS xenograft.",
+    "confidence": 0.87,
+    "source_pmids": [
+      "18613926",
+      "18975328",
+      "33119478",
+      "33619171",
+      "34552155",
+      "34572755",
+      "36768928",
+      "37110590",
+      "37924157",
+      "38957786",
+      "39043604",
+      "39043633",
+      "39170844",
+      "41007114",
+      "41507126",
+      "41709231",
+      "41941262",
+      "42276839",
+      "42288687",
+      "42336095"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-07-24T21:27:02Z",
+    "pathway_details": [
+      {
+        "name": "positive regulation of T cell proliferation",
+        "reactome_id": null,
+        "go_id": "GO:0042102",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of type II interferon production",
+        "reactome_id": null,
+        "go_id": "GO:0032729",
+        "provenance": "go_supported",
+        "supporting_evidence": "Gene expression analysis revealed that various genes and pathways involved in chemotaxis, INF-\u03b3 production, and myogenic differentiation were commonly affected by the knockdown of PAX3-FOXO1 and B7-H3."
+      },
+      {
+        "name": "regulation of cytokine production",
+        "reactome_id": null,
+        "go_id": "GO:0001817",
+        "provenance": "go_supported",
+        "supporting_evidence": "Gene expression analysis revealed that various genes and pathways involved in chemotaxis, INF-\u03b3 production, and myogenic differentiation were commonly affected by the knockdown of PAX3-FOXO1 and B7-H3."
+      },
+      {
+        "name": "regulation of immune response",
+        "reactome_id": null,
+        "go_id": "GO:0050776",
+        "provenance": "go_supported",
+        "supporting_evidence": "B7-H3 is an immune checkpoint protein... B7-H3 knockdown decreased tumor cell proliferation and migration, suppressed tumor growth, and enhanced anti-tumor immune response in some pediatric solid cancers."
+      },
+      {
+        "name": "T cell activation",
+        "reactome_id": null,
+        "go_id": "GO:0042110",
+        "provenance": "go_supported",
+        "supporting_evidence": "Knockdown of B7-H3 by siRNA in TE671 cells enhanced CD8+ T cell-specific lysis, indicating a functional role of B7-H3 in the protection of skeletal muscle from immune-mediated lysis."
+      },
+      {
+        "name": "T cell receptor signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0050852",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      }
+    ],
+    "tractability": {
+      "score": 0.9,
+      "top_bucket": "Advanced Clinical",
+      "modalities": [
+        "antibody",
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "Advanced Clinical",
+          "modality": "AB"
+        },
+        {
+          "id": "UniProt SigP or TMHMM",
+          "modality": "AB"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Half-life Data",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [
+      {
+        "id": "CHEMBL3545373",
+        "name": "ENOBLITUZUMAB",
+        "drug_type": "Antibody",
+        "max_stage": "PHASE_2_3"
+      },
+      {
+        "id": "CHEMBL2109310",
+        "name": "8H9 131I",
+        "drug_type": "Unknown",
+        "max_stage": "PHASE_1"
+      }
+    ],
+    "string_interactors": [
+      {
+        "partner": "CD28",
+        "combined_score": 998
+      },
+      {
+        "partner": "CD86",
+        "combined_score": 988
+      },
+      {
+        "partner": "CD80",
+        "combined_score": 987
+      },
+      {
+        "partner": "CTLA4",
+        "combined_score": 985
+      },
+      {
+        "partner": "TREML2",
+        "combined_score": 955
+      },
+      {
+        "partner": "CD40LG",
+        "combined_score": 935
+      },
+      {
+        "partner": "TNFRSF9",
+        "combined_score": 924
+      },
+      {
+        "partner": "ICOS",
+        "combined_score": 889
+      },
+      {
+        "partner": "CD4",
+        "combined_score": 877
+      },
+      {
+        "partner": "CD8A",
+        "combined_score": 873
+      },
+      {
+        "partner": "LOC102723996",
+        "combined_score": 873
+      },
+      {
+        "partner": "TNFRSF4",
+        "combined_score": 871
+      },
+      {
+        "partner": "IL2",
+        "combined_score": 828
+      },
+      {
+        "partner": "ICOSLG",
+        "combined_score": 822
+      },
+      {
+        "partner": "IL4",
+        "combined_score": 814
+      },
+      {
+        "partner": "TNFSF4",
+        "combined_score": 813
+      },
+      {
+        "partner": "CD40",
+        "combined_score": 802
+      },
+      {
+        "partner": "CD27",
+        "combined_score": 798
+      },
+      {
+        "partner": "CD70",
+        "combined_score": 797
+      },
+      {
+        "partner": "NCR3LG1",
+        "combined_score": 797
+      },
+      {
+        "partner": "TNFSF9",
+        "combined_score": 796
+      },
+      {
+        "partner": "PDCD1",
+        "combined_score": 784
+      },
+      {
+        "partner": "IFNG",
+        "combined_score": 780
+      },
+      {
+        "partner": "BTLA",
+        "combined_score": 770
+      },
+      {
+        "partner": "CD247",
+        "combined_score": 755
+      },
+      {
+        "partner": "TNF",
+        "combined_score": 745
+      },
+      {
+        "partner": "PTPRC",
+        "combined_score": 739
+      },
+      {
+        "partner": "HAVCR2",
+        "combined_score": 736
+      },
+      {
+        "partner": "PVR",
+        "combined_score": 734
+      },
+      {
+        "partner": "IL10",
+        "combined_score": 734
+      },
+      {
+        "partner": "LAG3",
+        "combined_score": 734
+      },
+      {
+        "partner": "FOXP3",
+        "combined_score": 729
+      },
+      {
+        "partner": "CD58",
+        "combined_score": 722
+      },
+      {
+        "partner": "ITGAE",
+        "combined_score": 702
+      },
+      {
+        "partner": "ITGAX",
+        "combined_score": 700
+      }
+    ],
+    "safety_assessment": {
+      "gene": "CD276",
+      "safety_flag": true,
+      "tier1_flag": true,
+      "tier2_flag": true,
+      "tier1_high_tissues": {
+        "Brain - Cerebellum": 7.66114,
+        "Heart - Left Ventricle": 9.54452,
+        "Kidney - Cortex": 6.82612,
+        "Lung": 25.166,
+        "Brain - Cortex": 8.50582,
+        "Adrenal Gland": 32.0426,
+        "Liver": 11.988
+      },
+      "tier2_high_tissues": {
+        "Skin - Sun Exposed (Lower leg)": 30.1105,
+        "Small Intestine - Terminal Ileum": 11.5452,
+        "Colon - Sigmoid": 23.1577,
+        "Spleen": 12.3153
+      },
+      "high_expression_tissues": [
+        "Adrenal Gland",
+        "Brain - Cerebellum",
+        "Brain - Cortex",
+        "Colon - Sigmoid",
+        "Heart - Left Ventricle",
+        "Kidney - Cortex",
+        "Liver",
+        "Lung",
+        "Skin - Sun Exposed (Lower leg)",
+        "Small Intestine - Terminal Ileum",
+        "Spleen"
+      ],
+      "max_vital_tpm": 32.0426,
+      "max_tpm": 32.0426,
+      "tissue_count_above_threshold": 11,
+      "safety_penalty": 0.6,
+      "safety_note": "Vital-organ expression over 5.0 TPM in ['Adrenal Gland', 'Brain - Cerebellum', 'Brain - Cortex', 'Heart - Left Ventricle', 'Kidney - Cortex', 'Liver', 'Lung'] \u2014 hard safety flag. For tissue-specific transcription factors (e.g. FOXF1 in lung), high normal tissue expression may reflect on-target biology rather than a true safety liability. Manual review recommended for safety_flag=True genes."
+    },
+    "cellxgene_expression": {
+      "tissue": "musculature",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "mesenchymal stem cell",
+          "mean_expr": 2.319434881210327
+        },
+        {
+          "cell_type": "macrophage",
+          "mean_expr": 2.0567750930786133
+        },
+        {
+          "cell_type": "tendon cell",
+          "mean_expr": 1.3376067876815796
+        },
+        {
+          "cell_type": "pericyte",
+          "mean_expr": 1.132664442062378
+        },
+        {
+          "cell_type": "skeletal muscle satellite stem cell",
+          "mean_expr": 0.46946802735328674
+        },
+        {
+          "cell_type": "endothelial cell of vascular tree",
+          "mean_expr": 0.26064610481262207
+        },
+        {
+          "cell_type": "slow muscle cell",
+          "mean_expr": 0.24845488369464874
+        },
+        {
+          "cell_type": "endothelial cell of lymphatic vessel",
+          "mean_expr": 0.13100436329841614
+        },
+        {
+          "cell_type": "endothelial cell",
+          "mean_expr": 0.07313642650842667
+        },
+        {
+          "cell_type": "stromal cell",
+          "mean_expr": 0.04989836364984512
+        }
+      ],
+      "cell_type_count": 41
+    }
+  },
+  "MYOD1": {
+    "gene_symbol": "MYOD1",
+    "functions": [
+      "sequence-specific DNA-binding transcriptional activator (bHLH, RNA polymerase II-specific; master myogenic regulatory factor)",
+      "E-box binding and promoter co-occupancy at muscle-specific gene core regions during myogenesis",
+      "positive regulation of skeletal muscle cell differentiation and myoblast differentiation",
+      "induction of fibroblast-to-myoblast transdifferentiation",
+      "regulation of cell cycle progression and differentiation in rhabdomyosarcoma cells",
+      "regulation of RNA splicing",
+      "regulation of DNA methyltransferases to suppress pro-apoptotic genes",
+      "interaction with and inhibition by TWIST1 via basic domain contacts"
+    ],
+    "pathways": [
+      "Myogenesis",
+      "DNA-templated transcription",
+      "muscle cell fate commitment",
+      "positive regulation of myoblast differentiation",
+      "positive regulation of transcription by RNA polymerase II",
+      "skeletal muscle cell differentiation",
+      "skeletal muscle tissue regeneration"
+    ],
+    "disease_associations": [
+      {
+        "disease": "Rhabdomyosarcoma, spindle cell/sclerosing subtype",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Rhabdomyosarcoma (general)",
+        "role": "therapeutic_target",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Rhabdomyosarcoma, embryonal subtype",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Rhabdomyosarcoma, alveolar subtype",
+        "role": "biomarker",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Implant-associated sclerosing rhabdomyosarcoma",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "Myopathy, congenital, with diaphragmatic defects, respiratory insufficiency, and dysmorphic facies",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "Fetal akinesia deformation sequence",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "Neurodegenerative disease",
+        "role": "unknown",
+        "evidence_strength": "weak"
+      },
+      {
+        "disease": "Inflammatory rhabdomyoblastic tumor with malignant progression",
+        "role": "biomarker",
+        "evidence_strength": "weak"
+      }
+    ],
+    "cellular_states": [
+      "myoblasts",
+      "myotubes",
+      "skeletal muscle tissue",
+      "regenerating skeletal muscle",
+      "fibroblasts (upon myogenic induction)",
+      "rhabdomyosarcoma tumor cells (spindle cell/sclerosing subtype)",
+      "rhabdomyosarcoma tumor cells (embryonal subtype)",
+      "rhabdomyosarcoma tumor cells (alveolar subtype)",
+      "cancer stem cells in spindle cell/sclerosing rhabdomyosarcoma",
+      "fusion-negative rhabdomyosarcoma cells",
+      "CellxGene: skeletal muscle satellite stem cell",
+      "CellxGene: slow muscle cell",
+      "CellxGene: fast muscle cell",
+      "CellxGene: cell of skeletal muscle",
+      "CellxGene: skeletal muscle satellite cell"
+    ],
+    "interactors": [
+      "SKP2",
+      "ROR2",
+      "TP53",
+      "NF1",
+      "FOXO1",
+      "PAX3",
+      "PAX7",
+      "TFCP2",
+      "NCOA2",
+      "VGLL2",
+      "CYLD",
+      "MYF5",
+      "MYOG",
+      "TWIST1"
+    ],
+    "druggability_notes": "MYOD1 L122R mutation (DNA-binding domain) is a recurrent oncogenic driver in spindle cell/sclerosing RMS, associated with poor prognosis and therapy resistance. ROR2, transcriptionally activated by mutant MYOD1, is targetable with antibody-drug conjugates. NEDDylation inhibitor MLN4924 (investigational) mirrors SKP2 depletion effects downstream of MYOD1 in fusion-negative RMS. CAR T-cell therapy targeting FGFR4 and CD276 (a direct MYOD1 transcriptional target) is in clinical development for RMS. MYOD1 mutations are integrated into clinical trial risk stratification (EpSSG FaR-RMS, Children's Oncology Group trials) for treatment intensity decisions.",
+    "confidence": 0.87,
+    "source_pmids": [
+      "24831881",
+      "25757816",
+      "28058850",
+      "30709448",
+      "31696361",
+      "33193700",
+      "33913590",
+      "34166060",
+      "34958505",
+      "35129294",
+      "36980529",
+      "37422156",
+      "37871654",
+      "38102140",
+      "39043633",
+      "39694930",
+      "40479555",
+      "40799389",
+      "41097629",
+      "42236477"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-07-24T21:29:40Z",
+    "pathway_details": [
+      {
+        "name": "TGFBR3 expression",
+        "reactome_id": "R-HSA-9839394",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "CHD1 and CHD2 subfamily",
+        "reactome_id": "R-HSA-9943411",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Myogenesis",
+        "reactome_id": "R-HSA-525793",
+        "go_id": null,
+        "provenance": "structured_supported",
+        "supporting_evidence": "MRFs regulate cell fate determination and terminal differentiation of the myogenic precursors in a multistep process that eventually culminate with formation of muscle fibers."
+      },
+      {
+        "name": "cellular response to estradiol stimulus",
+        "reactome_id": null,
+        "go_id": "GO:0071392",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "DNA-templated transcription",
+        "reactome_id": null,
+        "go_id": "GO:0006351",
+        "provenance": "go_supported",
+        "supporting_evidence": "Epigenetic analysis reveals that MYOD1 binds MYC-like DNA recognition motifs to activate stem cell programs, while retaining some wild-type function to regulate muscle pathways that drive transformation."
+      },
+      {
+        "name": "muscle cell fate commitment",
+        "reactome_id": null,
+        "go_id": "GO:0042693",
+        "provenance": "go_supported",
+        "supporting_evidence": "A classic example of a master transcription factor is the muscle specific factor MyoD... MRFs regulate cell fate determination and terminal differentiation of the myogenic precursors"
+      },
+      {
+        "name": "muscle organ development",
+        "reactome_id": null,
+        "go_id": "GO:0007517",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "myotube cell development",
+        "reactome_id": null,
+        "go_id": "GO:0014904",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of muscle cell differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0051149",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of myoblast differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0045663",
+        "provenance": "go_supported",
+        "supporting_evidence": "SKP2 depletion unlocks a partly MYOD-dependent myogenic transcriptional program... MyoD acts as an oncogene in RMS by enhancing survival through pro-differentiation and anti-cell death activities"
+      },
+      {
+        "name": "positive regulation of myoblast fusion",
+        "reactome_id": null,
+        "go_id": "GO:1901741",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of skeletal muscle fiber development",
+        "reactome_id": null,
+        "go_id": "GO:0048743",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of snRNA transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:1905382",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:0045944",
+        "provenance": "go_supported",
+        "supporting_evidence": "MYOD1 transcriptionally activates Receptor tyrosine kinase-like Orphan Receptor 2 (ROR2) to turn on the non-canonical Wingless/Integrated (WNT) planar cell polarity pathway"
+      },
+      {
+        "name": "protein unfolding",
+        "reactome_id": null,
+        "go_id": "GO:0043335",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of RNA splicing",
+        "reactome_id": null,
+        "go_id": "GO:0043484",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:0006357",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "skeletal muscle cell differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0035914",
+        "provenance": "go_supported",
+        "supporting_evidence": "RMS express the master myogenic transcription factor MYOD that, whilst essential for survival, cannot support differentiation."
+      },
+      {
+        "name": "skeletal muscle tissue development",
+        "reactome_id": null,
+        "go_id": "GO:0007519",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "skeletal muscle tissue regeneration",
+        "reactome_id": null,
+        "go_id": "GO:0043403",
+        "provenance": "go_supported",
+        "supporting_evidence": "the epigenetics of muscle regeneration has been extensively addressed and discussed over the recent years... we will focus on the epigenetic mechanisms modulating muscle gene expression... to achieve skeletal myogenesis."
+      }
+    ],
+    "tractability": {
+      "score": 0.3,
+      "top_bucket": "UniProt Ubiquitination",
+      "modalities": [
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "UniProt Ubiquitination",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [],
+    "string_interactors": [
+      {
+        "partner": "TCF3",
+        "combined_score": 993
+      },
+      {
+        "partner": "EP300",
+        "combined_score": 991
+      },
+      {
+        "partner": "SMARCD3",
+        "combined_score": 990
+      },
+      {
+        "partner": "TCF12",
+        "combined_score": 989
+      },
+      {
+        "partner": "TCF4",
+        "combined_score": 972
+      },
+      {
+        "partner": "KAT2B",
+        "combined_score": 972
+      },
+      {
+        "partner": "MEF2A",
+        "combined_score": 967
+      },
+      {
+        "partner": "TBP",
+        "combined_score": 960
+      },
+      {
+        "partner": "MRLN",
+        "combined_score": 958
+      },
+      {
+        "partner": "SMARCA4",
+        "combined_score": 957
+      },
+      {
+        "partner": "MEF2C",
+        "combined_score": 956
+      },
+      {
+        "partner": "PAX3",
+        "combined_score": 950
+      },
+      {
+        "partner": "ID1",
+        "combined_score": 946
+      },
+      {
+        "partner": "PAX7",
+        "combined_score": 932
+      },
+      {
+        "partner": "TBPL2",
+        "combined_score": 931
+      },
+      {
+        "partner": "SMAD3",
+        "combined_score": 929
+      },
+      {
+        "partner": "MYF6",
+        "combined_score": 927
+      },
+      {
+        "partner": "HDAC1",
+        "combined_score": 926
+      },
+      {
+        "partner": "CREBBP",
+        "combined_score": 923
+      },
+      {
+        "partner": "FBXO32",
+        "combined_score": 909
+      },
+      {
+        "partner": "TBPL1",
+        "combined_score": 905
+      },
+      {
+        "partner": "MEF2D",
+        "combined_score": 903
+      },
+      {
+        "partner": "MDFI",
+        "combined_score": 892
+      },
+      {
+        "partner": "DDX17",
+        "combined_score": 887
+      },
+      {
+        "partner": "SRF",
+        "combined_score": 865
+      },
+      {
+        "partner": "CSRP3",
+        "combined_score": 863
+      },
+      {
+        "partner": "CDK4",
+        "combined_score": 862
+      },
+      {
+        "partner": "MYL2",
+        "combined_score": 857
+      },
+      {
+        "partner": "SIX1",
+        "combined_score": 856
+      },
+      {
+        "partner": "DDX5",
+        "combined_score": 855
+      },
+      {
+        "partner": "SIRT1",
+        "combined_score": 847
+      },
+      {
+        "partner": "MSTN",
+        "combined_score": 841
+      },
+      {
+        "partner": "TAF3",
+        "combined_score": 826
+      },
+      {
+        "partner": "HDAC4",
+        "combined_score": 824
+      },
+      {
+        "partner": "MYH6",
+        "combined_score": 822
+      },
+      {
+        "partner": "MYOG",
+        "combined_score": 821
+      },
+      {
+        "partner": "CDKN1C",
+        "combined_score": 816
+      },
+      {
+        "partner": "MYC",
+        "combined_score": 805
+      },
+      {
+        "partner": "ID2",
+        "combined_score": 801
+      },
+      {
+        "partner": "TP53",
+        "combined_score": 797
+      },
+      {
+        "partner": "SETD7",
+        "combined_score": 791
+      },
+      {
+        "partner": "MYL9",
+        "combined_score": 774
+      },
+      {
+        "partner": "MYL12B",
+        "combined_score": 774
+      },
+      {
+        "partner": "MYMK",
+        "combined_score": 765
+      },
+      {
+        "partner": "MYOCD",
+        "combined_score": 756
+      },
+      {
+        "partner": "PBX1",
+        "combined_score": 752
+      },
+      {
+        "partner": "SMAD7",
+        "combined_score": 746
+      },
+      {
+        "partner": "MYH3",
+        "combined_score": 739
+      },
+      {
+        "partner": "SUV39H1",
+        "combined_score": 730
+      },
+      {
+        "partner": "DUX4",
+        "combined_score": 729
+      }
+    ],
+    "safety_assessment": {
+      "gene": "MYOD1",
+      "safety_flag": false,
+      "tier1_flag": false,
+      "tier2_flag": false,
+      "tier1_high_tissues": {},
+      "tier2_high_tissues": {},
+      "high_expression_tissues": [],
+      "max_vital_tpm": 0.201477,
+      "max_tpm": 0.201477,
+      "tissue_count_above_threshold": 0,
+      "safety_penalty": 1.0,
+      "safety_note": ""
+    },
+    "cellxgene_expression": {
+      "tissue": "musculature",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "skeletal muscle satellite stem cell",
+          "mean_expr": 0.9362450838088989
+        },
+        {
+          "cell_type": "slow muscle cell",
+          "mean_expr": 0.6563658714294434
+        },
+        {
+          "cell_type": "fast muscle cell",
+          "mean_expr": 0.12669193744659424
+        },
+        {
+          "cell_type": "cell of skeletal muscle",
+          "mean_expr": 0.07299870997667313
+        },
+        {
+          "cell_type": "skeletal muscle satellite cell",
+          "mean_expr": 0.05143456906080246
+        },
+        {
+          "cell_type": "epithelial cell",
+          "mean_expr": 0.029999999329447746
+        },
+        {
+          "cell_type": "neuron",
+          "mean_expr": 0.012096773833036423
+        },
+        {
+          "cell_type": "erythroid lineage cell",
+          "mean_expr": 0.010296010412275791
+        },
+        {
+          "cell_type": "effector memory CD8-positive, alpha-beta T cell, terminally differentiated",
+          "mean_expr": 0.009478673338890076
+        },
+        {
+          "cell_type": "skeletal muscle fiber",
+          "mean_expr": 0.007285413797944784
+        }
+      ],
+      "cell_type_count": 41
+    }
+  },
+  "SIX1": {
+    "gene_symbol": "SIX1",
+    "functions": [
+      "sequence-specific DNA-binding homeodomain transcription factor (binds MEF3 motif 5'-TCA[AG][AG]TTNC-3'); context-dependent activator and repressor",
+      "scaffold for co-factor recruitment (EYA and DACH family members); mediates nuclear translocation of EYA1 and EYA2",
+      "master regulator of myogenesis and muscle progenitor state maintenance",
+      "repressor of skeletal muscle differentiation via control of enhancer activity and MYOD1 occupancy",
+      "transcriptional activator of pro-tumorigenic targets (CCND1, MYC, EZR, CCNA1, IGFBP5)",
+      "direct transcriptional activator of de novo lipogenesis genes (ACLY, FASN, SCD1) and ITGB1",
+      "regulator of cell proliferation, apoptosis inhibition, and tumor metastasis",
+      "promotes brown adipocyte differentiation and regulates embryonic development (kidney, muscle, inner ear)"
+    ],
+    "pathways": [
+      "apoptotic process",
+      "embryonic skeletal system morphogenesis",
+      "myoblast migration",
+      "positive regulation of DNA-templated transcription",
+      "positive regulation of transcription by RNA polymerase II",
+      "regulation of DNA-templated transcription",
+      "regulation of skeletal muscle cell differentiation",
+      "skeletal muscle tissue development"
+    ],
+    "confidence": 0.88,
+    "cellular_states": [
+      "skeletal muscle progenitor cells",
+      "myoblasts",
+      "brown adipocytes",
+      "kidney/metanephric mesenchyme progenitors",
+      "inner ear progenitors",
+      "neural crest cells",
+      "thymus",
+      "thyroid gland",
+      "nucleus",
+      "cytoplasm",
+      "rhabdomyosarcoma cells (embryonal, alveolar, spindle-cell/sclerosing, epithelioid subtypes)",
+      "metastatic RMS cells",
+      "breast cancer cells (including triple-negative)",
+      "kidney renal clear cell carcinoma cells",
+      "liver cancer cells",
+      "differentiated immune cells under chronic microbial infection",
+      "CellxGene: tendon cell",
+      "CellxGene: skeletal muscle satellite stem cell",
+      "CellxGene: slow muscle cell",
+      "CellxGene: fast muscle cell",
+      "CellxGene: mesenchymal stem cell"
+    ],
+    "disease_associations": [
+      {
+        "disease": "rhabdomyosarcoma",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "breast cancer",
+        "role": "oncogene",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "Branchio-otic syndrome",
+        "role": "unknown",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "autosomal dominant nonsyndromic hearing loss",
+        "role": "unknown",
+        "evidence_strength": "strong"
+      },
+      {
+        "disease": "branchio-oto-renal syndrome",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "non-syndromic deafness",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "ovarian cancer",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "hepatocellular carcinoma",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "Wilms' tumor",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "kidney renal clear cell carcinoma",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "Ewing sarcoma",
+        "role": "oncogene",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "prostate carcinoma",
+        "role": "unknown",
+        "evidence_strength": "moderate"
+      },
+      {
+        "disease": "phyllodes tumour",
+        "role": "biomarker",
+        "evidence_strength": "moderate"
+      }
+    ],
+    "interactors": [
+      "EYA1",
+      "EYA2",
+      "EYA3",
+      "EYA4",
+      "DACH1",
+      "DACH2",
+      "MYOD1",
+      "MYOG",
+      "PAX3",
+      "PAX7",
+      "DHX9",
+      "ITGB1",
+      "HIF1A",
+      "FZR1",
+      "USP2",
+      "ZNF555"
+    ],
+    "druggability_notes": "SIX1 is identified as a potential therapeutic target in rhabdomyosarcoma and Ewing sarcoma via si/shDiPRO1-based nanomedicines targeting the DiPRO1\u2013SIX1 regulatory axis. In kidney renal clear cell carcinoma, SIX1 knockdown enhanced the antitumor efficacy of sunitinib (a tyrosine kinase inhibitor), suggesting combination therapeutic potential. Ellagic acid, an inhibitor of CARM1, indirectly suppresses SIX1 promoter activity in triple-negative breast cancer. miR-185 translationally represses SIX1 and represents a tumor-suppressor-based therapeutic approach. No direct small-molecule SIX1 inhibitors or experimentally defined binding pockets have been reported across sources; druggability is currently indirect (co-factor axis, upstream regulators, or RNA-based strategies).",
+    "source_pmids": [
+      "10557309",
+      "14704789",
+      "15805264",
+      "16488997",
+      "17238186",
+      "20301554",
+      "20603620",
+      "24438019",
+      "33054030",
+      "34440639",
+      "35108532",
+      "36845386",
+      "37224459",
+      "37683604",
+      "38476024",
+      "39009887",
+      "39174859",
+      "39258807",
+      "39617783",
+      "40603562"
+    ],
+    "source_count": 3,
+    "merged_at": "2026-07-24T21:31:55Z",
+    "pathway_details": [
+      {
+        "name": "Formation of the ureteric bud",
+        "reactome_id": "R-HSA-9830674",
+        "go_id": null,
+        "provenance": "structured_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "apoptotic process",
+        "reactome_id": null,
+        "go_id": "GO:0006915",
+        "provenance": "go_supported",
+        "supporting_evidence": "miR-185 sensitizes Six1-overexpressing resistant cancer cells to apoptosis in general and tumor necrosis factor-related apoptosis-inducing ligand (TRAIL)-mediated apoptosis in particular."
+      },
+      {
+        "name": "branching involved in ureteric bud morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0001658",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "cellular response to 3,3',5-triiodo-L-thyronine",
+        "reactome_id": null,
+        "go_id": "GO:1905243",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "DNA-templated transcription",
+        "reactome_id": null,
+        "go_id": "GO:0006351",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "embryonic cranial skeleton morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0048701",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "embryonic skeletal system morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0048704",
+        "provenance": "go_supported",
+        "supporting_evidence": "both the loss of Six1 in the E18.5 mandible and Six1 knockdown in C3H10 T1/2 led to the dysregulation of genes involved in embryonic skeletal development."
+      },
+      {
+        "name": "endothelin receptor signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0086100",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "epithelial cell differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0030855",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "fungiform papilla morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0061197",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "generation of neurons",
+        "reactome_id": null,
+        "go_id": "GO:0048699",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "inner ear development",
+        "reactome_id": null,
+        "go_id": "GO:0048839",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "inner ear morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0042472",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "kidney development",
+        "reactome_id": null,
+        "go_id": "GO:0001822",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "mesonephric tubule formation",
+        "reactome_id": null,
+        "go_id": "GO:0072172",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "metanephric mesenchyme development",
+        "reactome_id": null,
+        "go_id": "GO:0072075",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "myoblast migration",
+        "reactome_id": null,
+        "go_id": "GO:0051451",
+        "provenance": "go_supported",
+        "supporting_evidence": "Six1, known to be required for normal development of migratory myogenic progenitor cells, is sufficient to promote metastatic spread in a mouse model of the pediatric skeletal muscle cancer rhabdomyosarcoma."
+      },
+      {
+        "name": "myotome development",
+        "reactome_id": null,
+        "go_id": "GO:0061055",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "negative regulation of neuron apoptotic process",
+        "reactome_id": null,
+        "go_id": "GO:0043524",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "neural crest cell differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0014033",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "Notch signaling pathway",
+        "reactome_id": null,
+        "go_id": "GO:0007219",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "olfactory placode formation",
+        "reactome_id": null,
+        "go_id": "GO:0030910",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "organ induction",
+        "reactome_id": null,
+        "go_id": "GO:0001759",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "pattern specification process",
+        "reactome_id": null,
+        "go_id": "GO:0007389",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "pharyngeal system development",
+        "reactome_id": null,
+        "go_id": "GO:0060037",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of branching involved in ureteric bud morphogenesis",
+        "reactome_id": null,
+        "go_id": "GO:0090190",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of brown fat cell differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0090336",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "positive regulation of DNA-templated transcription",
+        "reactome_id": null,
+        "go_id": "GO:0045893",
+        "provenance": "go_supported",
+        "supporting_evidence": "Six1 is able to activate the expression of a set of protumorigenic genes (encoding cyclin D1, c-Myc, and Ezrin) that can control cell proliferation, survival, and motility."
+      },
+      {
+        "name": "positive regulation of transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:0045944",
+        "provenance": "go_supported",
+        "supporting_evidence": "SIX1 is shown to directly increase the expression of DNL-related genes, including ATP citrate lyase (ACLY), fatty acid synthase (FASN), and stearoyl-CoA desaturase 1 (SCD1), via histone acetyltransferases amplified in breast cancer 1 (AIB1) and lysine acetyltransferase 7 (HBO1/KAT7), thus promoting lipogenesis."
+      },
+      {
+        "name": "positive regulation of ureteric bud formation",
+        "reactome_id": null,
+        "go_id": "GO:0072107",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "protein localization to nucleus",
+        "reactome_id": null,
+        "go_id": "GO:0034504",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of branch elongation involved in ureteric bud branching",
+        "reactome_id": null,
+        "go_id": "GO:0072095",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of DNA-templated transcription",
+        "reactome_id": null,
+        "go_id": "GO:0006355",
+        "provenance": "go_supported",
+        "supporting_evidence": "DiPRO1 operates through the regulatory binding regions of SIX1, a master regulator of myogenesis... DiPRO1 acts as a repressor via the epigenetic regulators TIF1B and UHRF1, maintaining methylation of cis-regulatory elements and gene promoters."
+      },
+      {
+        "name": "regulation of epithelial cell proliferation",
+        "reactome_id": null,
+        "go_id": "GO:0050678",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of neuron differentiation",
+        "reactome_id": null,
+        "go_id": "GO:0045664",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of skeletal muscle cell differentiation",
+        "reactome_id": null,
+        "go_id": "GO:2001014",
+        "provenance": "go_supported",
+        "supporting_evidence": "SIX1 maintains the RMS undifferentiated state by controlling enhancer activity and MYOD1 occupancy at loci more permissive to tumor growth over muscle differentiation."
+      },
+      {
+        "name": "regulation of skeletal muscle satellite cell proliferation",
+        "reactome_id": null,
+        "go_id": "GO:0014842",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "regulation of transcription by RNA polymerase II",
+        "reactome_id": null,
+        "go_id": "GO:0006357",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "skeletal muscle tissue development",
+        "reactome_id": null,
+        "go_id": "GO:0007519",
+        "provenance": "go_supported",
+        "supporting_evidence": "SIX1 loss induces differentiation of RMS cells into myotube-like cells and impedes tumor growth in vivo."
+      },
+      {
+        "name": "thymus development",
+        "reactome_id": null,
+        "go_id": "GO:0048538",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "thyroid gland development",
+        "reactome_id": null,
+        "go_id": "GO:0030878",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "trigeminal ganglion development",
+        "reactome_id": null,
+        "go_id": "GO:0061551",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      },
+      {
+        "name": "ureteric bud development",
+        "reactome_id": null,
+        "go_id": "GO:0001657",
+        "provenance": "go_unsupported",
+        "supporting_evidence": ""
+      }
+    ],
+    "tractability": {
+      "score": 0.3,
+      "top_bucket": "UniProt Ubiquitination",
+      "modalities": [
+        "PROTAC"
+      ],
+      "buckets": [
+        {
+          "id": "UniProt Ubiquitination",
+          "modality": "PR"
+        },
+        {
+          "id": "Database Ubiquitination",
+          "modality": "PR"
+        }
+      ]
+    },
+    "known_drugs": [],
+    "string_interactors": [
+      {
+        "partner": "EYA1",
+        "combined_score": 997
+      },
+      {
+        "partner": "EYA2",
+        "combined_score": 996
+      },
+      {
+        "partner": "DACH1",
+        "combined_score": 939
+      },
+      {
+        "partner": "PAX3",
+        "combined_score": 925
+      },
+      {
+        "partner": "EYA3",
+        "combined_score": 906
+      },
+      {
+        "partner": "EYA4",
+        "combined_score": 895
+      },
+      {
+        "partner": "MYOG",
+        "combined_score": 859
+      },
+      {
+        "partner": "MYOD1",
+        "combined_score": 856
+      },
+      {
+        "partner": "PAX2",
+        "combined_score": 832
+      },
+      {
+        "partner": "SALL1",
+        "combined_score": 810
+      },
+      {
+        "partner": "MYF5",
+        "combined_score": 809
+      },
+      {
+        "partner": "PAX7",
+        "combined_score": 759
+      },
+      {
+        "partner": "MYH3",
+        "combined_score": 746
+      },
+      {
+        "partner": "KAT7",
+        "combined_score": 729
+      },
+      {
+        "partner": "LBX1",
+        "combined_score": 723
+      },
+      {
+        "partner": "NCOA3",
+        "combined_score": 719
+      },
+      {
+        "partner": "MSX1",
+        "combined_score": 716
+      },
+      {
+        "partner": "MEOX1",
+        "combined_score": 714
+      },
+      {
+        "partner": "SNAI2",
+        "combined_score": 714
+      }
+    ],
+    "safety_assessment": {
+      "gene": "SIX1",
+      "safety_flag": false,
+      "tier1_flag": false,
+      "tier2_flag": false,
+      "tier1_high_tissues": {},
+      "tier2_high_tissues": {},
+      "high_expression_tissues": [],
+      "max_vital_tpm": 0.695117,
+      "max_tpm": 0.695117,
+      "tissue_count_above_threshold": 0,
+      "safety_penalty": 1.0,
+      "safety_note": ""
+    },
+    "cellxgene_expression": {
+      "tissue": "musculature",
+      "census_version": "2024-07-01",
+      "top_cell_types": [
+        {
+          "cell_type": "tendon cell",
+          "mean_expr": 5.149572849273682
+        },
+        {
+          "cell_type": "skeletal muscle satellite stem cell",
+          "mean_expr": 4.941006183624268
+        },
+        {
+          "cell_type": "slow muscle cell",
+          "mean_expr": 3.3695921897888184
+        },
+        {
+          "cell_type": "fast muscle cell",
+          "mean_expr": 1.879805088043213
+        },
+        {
+          "cell_type": "mesenchymal stem cell",
+          "mean_expr": 0.8192970156669617
+        },
+        {
+          "cell_type": "cell of skeletal muscle",
+          "mean_expr": 0.10097566992044449
+        },
+        {
+          "cell_type": "skeletal muscle satellite cell",
+          "mean_expr": 0.0776766985654831
+        },
+        {
+          "cell_type": "skeletal muscle fiber",
+          "mean_expr": 0.07511159032583237
+        },
+        {
+          "cell_type": "subcutaneous adipocyte",
+          "mean_expr": 0.05999999865889549
+        },
+        {
+          "cell_type": "erythroid lineage cell",
+          "mean_expr": 0.03732303902506828
+        }
+      ],
+      "cell_type_count": 41
+    }
+  }
+}
