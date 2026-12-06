@@ -69,9 +69,9 @@ This is the core LLM step (`src/extractor.py` + `src/llm.py`). Each source's
 text is sent **separately** to the model, producing one structured record per
 source.
 
-**What the LLM does:** it is given a single tool, `annotate_target`, and called
-with `tool_choice={"type":"tool","name":"annotate_target"}` — this **forces** the
-model to return a JSON object matching the schema (no free-text parsing). The
+**What the LLM does:** the `annotate_target` tool's schema is sent as a
+structured-output format (`output_config.format`), so the model must return a
+JSON object matching it (no free-text parsing, no tool call involved). The
 model fills in `functions`, `cellular_states`, `pathways`,
 `disease_associations` (each with `role` + `evidence_strength`), `interactors`,
 `druggability_notes`, and a `confidence` number.
@@ -87,9 +87,9 @@ disease-agnostic and have their guessed pathways dropped — those sources' path
 the merge/enrich steps.
 
 - **Model:** `EXTRACTION_MODEL` (env-driven; currently `claude-sonnet-4-6`),
-  requesting **`temperature=0`** — but `src/llm.py` retries without the param for a
-  model that rejects it (e.g. `claude-opus-4-8`), so decoding is only
-  near-deterministic on temp-0-capable models.
+  returning a schema-constrained record via structured outputs
+  (`output_config.format`). No `temperature` is sent — current models reject it —
+  so cold-run output is not deterministic; the resume cache is what keeps reruns stable.
 - **System prompt** (abridged): *"senior biomedical annotation scientist…
   extract only what the text states, do not import outside knowledge…
   use exact Reactome pathway names… never invent interactors or PMIDs."*
@@ -154,9 +154,9 @@ For **FOXF1**: PubMed (0.88) passes; UniProt (0.55) and OpenTargets (0.55) are
 ## 4. Merge — reconcile surviving sources into one record
 
 `src/merger.py`, model **`claude-sonnet-4-6`** (cheaper; merge is easier than
-extraction), again with the forced `annotate_target` tool, at **`temperature=0`** (greedy) so a
-re-merge — which any final-cache-invalidating config change triggers — reconciles the same
-sources the same way instead of drifting.
+extraction), again via structured outputs against the `annotate_target` schema, with no `temperature`.
+A re-merge (which any final-cache-invalidating config change triggers) can therefore differ
+slightly from the cached one — the cache, not decoding, is what holds merges stable.
 
 - **Single-source genes (like FOXF1):** no reconciliation needed — the merger
   short-circuits, returns the record with `source_count=1`, and just validates
@@ -213,7 +213,7 @@ Senescence`, etc. resolved at tier 1 and were kept clean.
 ### Enrich — a distinct stage after merge (`run_enrich_stage`)
 The pipeline runs as four stages per gene — **fetch → extract → merge →
 enrich** — not three. The non-LLM enrichment below is its own stage that
-*mutates the merged record* (this is also the boundary the two-layer cache uses;
+*mutates the merged record* (this is also the boundary the extraction and assembly cache layers use;
 see §7):
 - **STRING** 10 partners → `string_interactors`.
 - **GTEx safety** → `safety_assessment`. FOXF1 flagged: high expression in
@@ -403,23 +403,12 @@ uncapped in the TSV), so being "even more disease-associated" past 1.0 adds noth
 
 The stage-by-stage story above omits machinery that wraps every run:
 
-### Two-layer resume cache
-Re-running is cheap because results are cached at **two** independent layers
-(keyed by content fingerprints, so the right thing invalidates the right layer):
+### Resume cache
 
-- **Layer 1 — raw extraction cache** (`outputs/cache/raw/{gene}_{extract_key}.json`):
-  the unfiltered per-source LLM extractions. `extract_key` hashes the fetched
-  inputs + extractor model/prompt — but **excludes** the synonym map, Reactome
-  reference, and confidence threshold.
-- **Layer 2 — final enriched cache** (`outputs/cache/final/{gene}_{full_key}.json`):
-  the merged + enriched record. `full_key` = `extract_key` **plus** the
-  synonym-map and Reactome-reference file hashes.
-
-Consequence: editing `pathway_synonyms.json` or `reactome_pathways.txt`, or
-changing `CONFIDENCE_THRESHOLD`, triggers a **re-merge from the raw cache with no
-re-fetch and no re-extraction** (logged as "Remerged … raw-cache, no
-fetch/extract"). `FORCE_RERUN` bypasses the cache entirely. After each run,
-**stale cache files** from superseded keys are pruned (unless `FORCE_RERUN`).
+Five layers (source snapshots, extraction calls, merge calls, validated per-gene
+assembly, plus cohort panels). Changing the synonym map, the Reactome reference
+or `CONFIDENCE_THRESHOLD` re-assembles from cached evidence with no re-fetch and
+no re-extraction. See [`AGENTIC.md`](AGENTIC.md#cache-step-1b).
 
 ### Synonym feedback loop
 If `AUTO_UPDATE_SYNONYMS=true`, after the run `scripts/build_synonyms.py` mines
@@ -491,7 +480,7 @@ names), and builds the network/TSV exactly as the standard pipeline.
  │   └────┬────┴────┬─────┴─────┬──────┴────┬────┘                         │
  │        │         │           │           │                              │
  │        ▼ validate_pmids()    │           │                              │
- │   2. EXTRACT  (claude-opus-4-8, temp=0, forced annotate_target tool)    │
+ │   2. EXTRACT  (EXTRACTION_MODEL, structured output, annotate_target schema)    │
  │        │         │           │           │                              │
  │     conf 0.88  conf 0.55   conf 0.55     │ ← LLM self-rates per rubric  │
  │        │         │           │           │                              │
@@ -500,7 +489,7 @@ names), and builds the network/TSV exactly as the standard pipeline.
  │     KEEP ✓    DROP ✗      DROP ✗         │                              │
  │        │                                 │                              │
  │        ▼                                 │                              │
- │   4. MERGE  (claude-sonnet-4-6, temp=0) ◄─── STRING / GTEx / CellxGene  │
+ │   4. MERGE  (claude-sonnet-4-6, structured output) ◄─── STRING / GTEx / CellxGene  │
  │     source_count=1 · pathway canonicity check (NON-CANONICAL: …)        │
  │        │                                                                │
  │        ▼   {run}/final_annotations.json                                 │
@@ -541,5 +530,5 @@ rhabdomyosarcoma example in §6 for current output.)_
 | Enrich | merged record | + STRING / GTEx / CellxGene / tractability / known-drugs | non-LLM lookups; mutates record |
 | Network | all merged records | graph | centrality on undirected projection |
 | Score | graph | ranked TSV | disease_score capped at 1.0; safety ×0.60/×0.80 |
-| *(wrap)* | a run | cache + report | two-layer cache, stale-prune, token/cost report |
+| *(wrap)* | a run | cache + report | five-layer cache, age-based prune, token/cost report |
 ```

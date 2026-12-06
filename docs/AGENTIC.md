@@ -1,0 +1,152 @@
+# Agentic conversion — architecture reference
+
+How the pipeline works after `PLAN_AGENTIC_CBIOPORTAL.md` (Steps 0–8). The plan
+explains *why*; this page explains *what is where*. Everything new that touches
+an external service defaults **off**.
+
+## Module map
+
+| Area | Module | Role |
+|---|---|---|
+| LLM calls | `src/llm.py` | `call_tool`: structured outputs (`output_config.format`), no `temperature`, async client, per-loop concurrency cap, per-call `timeout`/`max_retries`, five distinct failure outcomes |
+| Evidence contract | `src/evidence.py` | status vocabulary + one classifier per source |
+| Cache | `src/cache/` | `store` (generic layer), `hashing`, `fields` (config → layers), `layers` (FORCE semantics, dependencies), `sources` (cached fetch wrapper), `llm_cache` (LLM scope, attempt log, batch recorder), `assembly` (final layer) |
+| Identity | `src/gene_identity.py` | HGNC record + per-axis validation; related-antigen map |
+| Report-only sources | `src/fetchers/{cbioportal,depmap,chembl,clinicaltrials}.py`, `src/cbioportal.py` | fetch + statistics |
+| Modality | `src/modality.py` | a target's own modality from its own tractability |
+| Scoring | `src/network.py` (`scoring_graph`), `src/scoring.py`, `src/evaluation.py` | projection, profiles, held-out evaluation |
+| Orchestration | `src/specialists.py`, `src/orchestrator.py` | dependencies; bounded report-only investigation |
+| Discovery | `src/discovery.py` | OpenTargets multi-channel candidates |
+| Interfaces | `agent_cli.py`, `src/agent_tools.py`, `batch_pipeline.py` | CLI assistant; Batch API mode |
+| Async helpers | `src/aio.py` | `loop_local` primitives, `RateLimiter` (NCBI) |
+| Report | `scripts/report_sections.py` | evidence envelopes + Co-alteration tab |
+
+## LLM protocol (Step 0)
+
+Every record-producing call (extraction, merge, disease terms, census tissue,
+gene aliases, orchestrator decisions) uses `call_tool`, which sends the tool's
+`input_schema` as `output_config.format` (with `additionalProperties: false` on
+every object). No `temperature` is sent anywhere. Outcomes are distinct:
+`RefusalError`, `TruncatedOutputError`, `MissingOutputError`,
+`SchemaValidationError`, or the SDK's own transport exceptions. Only the CLI
+assistant uses real tool calling (`tool_choice: auto`, `strict` schemas).
+
+## Evidence statuses (Step 1a)
+
+`ok` · `observed_zero` (queried, measured nothing) · `unavailable` (no record) ·
+`not_profiled` (outside the assay) · `skipped` (off by config) · `failed`
+(transient — never cached) · `refused` (model declined — attempt-logged, never
+cached). Records carry `evidence_status: {source: status}`; new sources are
+`{"status", "data"}` envelopes. The ranked TSV gains `status_<source>` columns
+when records carry statuses.
+
+**baseline_v1 scoring is frozen on purpose** (option (a)): a missing/failed
+GTEx assessment still scores ×1.0 and the `druggability_notes` fallback stays
+unreachable, so `tests/fixtures/baseline_v1` reproduce byte-for-byte. The
+corrected policies live in `experimental_v2` (Step 6).
+
+## Cache (Step 1b)
+
+```
+outputs/cache/
+  sources/{source}/{gene}_{query_key}.json   per-source snapshots (TTL or frozen)
+  panels/{source}/{study}_{key}.json         cohort data (cBioPortal), frozen
+  extract/{gene}_{llm_request_hash}.json     one per extraction call
+  merge/{gene}_{llm_request_hash}.json       one per merge call
+  decisions/, manifests/                     orchestrator
+  final/{gene}_{lookup_key}.json             assembly + its dependency hashes
+  attempts.jsonl                             every LLM attempt incl. refusals
+```
+
+- **Two identities per layer.** `query_key` / `llm_request_hash` = what was
+  asked; `source_content_hash` / `llm_result_hash` = what came back. A refresh
+  that returns identical content is a hit for everything downstream; changed
+  content is a miss even within the TTL.
+- **Assembly hits are validated.** `final/` is looked up by a key computable
+  before any fetch; a hit is served only if every recorded dependency still
+  exists, is fresh, and has the same content hash.
+- **Every config field is declared** in `src/cache/fields.py` (layers it
+  affects, or no effect); keys read those declarations, and a test fails on an
+  undeclared field.
+- **FORCE flags:** `FORCE_RERUN` → all layers; `FORCE_REFETCH_SOURCES` →
+  snapshots only (extraction reused if content unchanged); `FORCE_REMERGE` →
+  merge, decisions and assembly.
+- **Failures are never frozen.** A record with any `failed` source is returned
+  but not cached (e.g. a GTEx download failure is retried next run).
+- **Reproducibility lives in the run directory.** `runs/{ts}/raw/{gene}_raw.json`
+  holds every consumed snapshot and LLM result — written on cache hits too — so
+  the shared cache can be evicted by age (`CACHE_MAX_AGE_DAYS`) safely.
+- **Refusals:** retried on later runs until `REFUSAL_MAX_ATTEMPTS`, then left for
+  review; the gene continues on its other sources.
+
+## Identity (Step 1c)
+
+`identity` is the first snapshot per gene. UniProt and OpenTargets look up by
+the *validated* accession / Ensembl ID when available, else fall back to symbol
+search; OpenTargets rejects a symbol mismatch and raises on GraphQL errors.
+`RELATED_ANTIGENS` (B4GALNT1 → GD2, `CHEMBL3390823`) is a typed relationship,
+never an alias.
+
+## Report-only sources (Steps 2–3)
+
+All four attach as envelopes and never reach the score.
+
+- **cBioPortal** (`ENABLE_CBIOPORTAL`, one `CBIOPORTAL_STUDY`): one panel fetch
+  per run; one sample per patient (primary first, then smallest ID — independent
+  of panel); profiled-sample denominators; per-gene summary snapshotted per gene
+  so growing the panel never invalidates other genes. Pairwise: two-sided Fisher
+  on raw counts, Haldane–Anscombe OR + Woolf CI as a separate estimator, BH FDR
+  over pairs with ≥ `CBIOPORTAL_MIN_PROFILED_SAMPLES` jointly profiled.
+  `CBIOPORTAL_HYPERMUTATION_TMB > 0` adds a labeled sensitivity analysis.
+  Output: `cbioportal_pairwise.json` + the report's Co-alteration tab.
+- **DepMap** (`ENABLE_DEPMAP`, pinned `DEPMAP_RELEASE`): downloaded once in
+  `main()` under a lock, MD5 + structure checked, atomic rename. Chronos <
+  `DEPMAP_DEPENDENCY_THRESHOLD`; disease lineage (explicit `DEPMAP_LINEAGE_MAP`)
+  vs other lineages with n / CI; common-essential flag; modality relevance note.
+- **ChEMBL** (`ENABLE_CHEMBL`): SINGLE PROTEIN, human, B/F assays, no validity
+  comment; confidence 9 direct, 8 labeled homology. Related antigens via a
+  separate mechanism lookup, stored under `related_antigen_evidence`.
+- **ClinicalTrials.gov** (`ENABLE_CLINICAL_TRIALS`): one search per term with its
+  own `total_count` / partial label; NCT dedupe; antigen trials kept separate.
+
+## Scoring (Steps 4 and 6)
+
+- `scoring_graph` keeps allowed node types (incl. isolated targets) and allowed
+  edge types (`NETWORK_CENTRALITY_EDGE_TYPES`); new node/edge types never move
+  scores unless listed.
+- `SCORING_PROFILE=baseline_v1` (default) or `experimental_v2`.
+  `COMPARE_SCORING_PROFILES=baseline_v1,experimental_v2` writes
+  `profile_comparison.tsv` from the same records. `scripts/compare_profiles.py`
+  adds the held-out AUC evaluation (`refs/evaluation/controls.json` is a template
+  to curate).
+
+## Batch mode (Step 4b)
+
+`batch_pipeline.py` runs the live stages with a request recorder, batches the
+recorded extraction requests, then the merge requests, stores results in the
+cache, and runs `pipeline.main()` on cache hits. Output matches live mode.
+
+## Orchestration (Step 5)
+
+`ENABLE_ADAPTIVE_LOOP` adds `report_supplement` after the baseline is
+assembled. Actions: `broaden_literature`, `chembl_include_homology`,
+`trials_wide`, each once per gene. `ADAPTIVE_POLICY=llm|rules`. Bounds: passes,
+per-call timeout, run budget reserved at dispatch, pre-check. Outcomes:
+`completed`, `decision_invalid`, `budget_exhausted`, `no_new_evidence`.
+Actions see a deep copy of the record — no scored field can change.
+
+## CLI and discovery (Steps 7–8)
+
+- `python agent_cli.py` — ask about runs; starting a run asks for confirmation.
+- `ENABLE_DISCOVERY` — candidates from OpenTargets for `DISEASE_CONTEXT`
+  (union of `DISCOVERY_CHANNELS`, each ranked on its own score). Writes
+  `target_genes.txt`, `discovery_candidates.jsonl` (all `pending` first) and
+  `.json`; every candidate ends `ranked`, `insufficient_evidence`,
+  `unresolved_identity` or `processing_failure`.
+
+## Not yet verified live
+
+Everything above is tested against mocks only. Before relying on it: real
+responses from HGNC, cBioPortal, the DepMap file listing, ChEMBL,
+ClinicalTrials.gov v2 and the OpenTargets `orderByScore` datatype ordering; the
+Batch API accepting `output_config`; and the measured refusal rate.

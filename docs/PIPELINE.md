@@ -18,11 +18,11 @@ genes by a composite prioritization score.
 Two ideas run through everything:
 
 - **LLM where judgement is needed, lookups where facts exist.** Extraction and merge use the
-  Anthropic API with forced tool use; STRING / GTEx / CellxGene are deterministic lookups that
+  Anthropic API with structured outputs; STRING / GTEx / CellxGene are deterministic lookups that
   bypass the LLM and attach directly to the record.
 - **Disk is the source of truth.** Every stage writes to the run's timestamped directory,
   `outputs/runs/{timestamp}/` (with `outputs/latest` pointing at it). Re-runs resume from a
-  two-layer cache — shared across runs under `outputs/cache/`, outside the per-run directory —
+  five-layer cache — shared across runs under `outputs/cache/`, outside the per-run directory —
   rather than recomputing.
 
 ---
@@ -37,9 +37,9 @@ refs/pathway_synonyms.json ┘
         ▼  per gene, concurrency = SEMAPHORE_LIMIT (default 3), with retry + error isolation
 ┌────────────────────────────────────────────────────────────────────────┐
 │ run_gene(gene)                                                         │
-│   1. final cache (full_key)  ── HIT ▶ return record  (genes_cached)    │
-│   2. raw cache  (extract_key)── HIT ▶ skip 3, go to 4 (genes_remerged) │
-│   3. FETCH + EXTRACT ▶ write raw cache              (full chain)       │
+│   1. assembly (lookup_key, deps valid) ── HIT ▶ return  (genes_cached) │
+│   2. FETCH via snapshots (identity first) — cached per source          │
+│   3. EXTRACT per source — cached per rendered request                  │
 │        PubMed → UniProt → OpenTargets ▶ LLM extract per source         │
 │   4. confidence gate (applied here, not at extract time)               │
 │   5. MERGE  (LLM for ≥2 sources; local for 1) ▶ pathway canonicalize   │
@@ -96,9 +96,10 @@ All fetchers are async with retry; a source with no entry returns `{}` and is si
 
 ### 3.2 Extract (`run_extract_stage`)
 One LLM call **per source** (`EXTRACTION_MODEL`, env-driven; currently
-`claude-sonnet-4-6`) requesting **`temperature=0`** with the `annotate_target` tool
-**forced** via `tool_choice`, so output is always structured. (`src/llm.py` retries
-without the temperature param for a model that rejects it, e.g. `claude-opus-4-8`.)
+`claude-sonnet-4-6`) using **structured outputs** (`output_config.format`, the
+`annotate_target` tool's schema), so output is always structured. No `temperature` is
+sent — current models reject it. Refusal, truncation, missing output and schema failure
+are raised as distinct errors (`src/llm.py`).
 Input text is truncated to `EXTRACTION_MAX_WORDS` (default 5000). Every successful
 per-source extraction is returned **unfiltered** and persisted to
 `{run}/raw/{gene}_raw.json` for provenance.
@@ -119,12 +120,12 @@ OpenTargets pathways and tractability, and UniProt GO-BP terms, are routed
 Sources below `CONFIDENCE_THRESHOLD` (default 0.65) are dropped **here**, not at extract time.
 This is deliberate: the raw cache stores the *unfiltered* extractions, so changing the
 threshold takes effect on a re-merge (it is part of `full_key`) without re-extracting. See
-[§5](#5-two-layer-cache).
+[§5](#5-five-layer-cache).
 
 ### 3.4 Merge (`merge_annotations`)
 - **Single source** → returned directly (no LLM call), with pathway canonicalization applied.
-- **Multiple sources** → one LLM call (`MERGE_MODEL`, default `claude-sonnet-4-6`) at
-  **`temperature=0`** with the same forced tool, reconciling conflicts by evidence strength and
+- **Multiple sources** → one LLM call (`MERGE_MODEL`, default `claude-sonnet-4-6`) via
+  structured outputs against the same schema, reconciling conflicts by evidence strength and
   source priority
   (UniProt > OpenTargets > PubMed for function; Reactome > OpenTargets > PubMed for pathways),
   unioning interactors, and noting context-dependence for conflicting disease roles.
@@ -223,39 +224,14 @@ multiplier — `GTEX_TIER1_PENALTY` (0.60) for a tier-1 vital-organ flag, `GTEX_
 
 ---
 
-## 5. Two-layer cache
+## 5. Five-layer cache
 
-Two independent layers under `CACHE_DIR` (`outputs/cache/`, shared across runs — not inside
-the per-run directory), so curating pathway canonicalization refreshes output **without
-re-fetching/re-extracting**:
-
-| Layer | Path | Key digests | Invalidated by |
-|---|---|---|---|
-| **Raw** | `raw/{gene}_{extract_key}.json` | gene, disease context, extraction model, PubMed depth (`PUBMED_MAX_RESULTS` + `PUBMED_EXTRACT_LIMIT`), `EXTRACTION_MAX_WORDS`, `EXTRACT_PROMPT_VERSION` | gene / source / disease / extraction-model / PubMed-depth / word-budget / prompt-version change |
-| **Final** | `final/{gene}_{full_key}.json` | `extract_key` + synonym-file hash + Reactome-file hash + confidence threshold + merge model + enrich params | any of those, i.e. **also** synonym/reference/threshold/merge/enrich changes |
-
-`make_cache_key` is a backward-compatible alias of `make_full_key`. File fingerprints are
-memoized per `(path, mtime, size)` so the large Reactome file isn't re-hashed per gene.
-The `extract_key` also folds in the auto-derived **disease-terms** and **gene-alias**
-fingerprints (both shape the PubMed query). The **raw** layer stores not just the
-extractions but the structured fetch outputs that bypass the LLM — OpenTargets pathways
-+ tractability + known drugs, UniProt GO terms, and the PubMed pathway selections — so a
-re-merge reproduces the five-tier pathways, druggability, and drug list **without
-re-fetching**.
-
-**Execution order** (`run_gene`): final hit → raw hit (replay merge+enrich) → full chain.
-A corrupt/truncated cache file is treated as a **miss** (logged WARNING, recomputed) — it can
-never wedge a gene.
-
-**Flags**: `ENABLE_CACHE` (off → no cache), `FORCE_RERUN` (bypass both, recompute all),
-`FORCE_REMERGE` (bypass final only, replay merge+enrich from raw).
-
-**Pruning** (`prune_stale_cache`, `PRUNE_CACHE` default on): after a successful run, for each
-gene in the list it keeps only the current-key file in each layer and deletes the rest. Runs
-**before** `AUTO_UPDATE_SYNONYMS` so a synonym rewrite can't retroactively mark the run's own
-fresh files as stale.
-
----
+Superseded the two-layer raw/final cache. Source snapshots, one record per
+extraction and merge call (keyed on the rendered request), and a per-gene assembly
+served only when every consumed dependency is still fresh and content-identical. Run
+counters: `genes_cached` (assembly hit), `genes_remerged` (shown as *Reassembled*:
+all sources and extractions reused), `genes_succeeded` (something fetched or extracted
+live). Full reference: [`AGENTIC.md`](AGENTIC.md#cache-step-1b).
 
 ## 6. Run accounting
 
@@ -313,14 +289,13 @@ the run actually used rather than the pre-derivation defaults.
 
 These shape how outputs should be interpreted. Several were confirmed by live end-to-end runs.
 
-1. **LLM non-determinism (reduced, not eliminated).** Extraction and merge are generative but
-   both run at **`temperature=0`** (greedy), so most run-to-run drift is gone. temp-0 is
-   *near*-deterministic, not bit-identical, so pathway sets, the `NON-CANONICAL` count, and
-   rarely the exact ranking can still shift between reruns on the same genes. In normal
-   operation the two-layer cache also freezes results — variance only appears when a stage
-   actually re-runs (a `FORCE_RERUN`/`EXTRACT_PROMPT_VERSION` bump for extraction; any
-   final-cache-invalidating change for merge). Treat any single run as a (now much more stable)
-   sample, not ground truth.
+1. **LLM non-determinism.** Extraction and merge are generative and no current model accepts
+   `temperature`, so two cold runs on the same genes can differ — pathway sets, the
+   `NON-CANONICAL` count, and occasionally the exact ranking. Grounded pathway selection (a
+   fixed candidate set plus a required supporting quote) bounds the drift. In normal operation
+   the cache freezes results — variance only appears when a stage actually re-runs (a
+   `FORCE_RERUN`/`EXTRACT_PROMPT_VERSION` bump for extraction; any final-cache-invalidating
+   change for merge). Treat any single cold run as one sample, not ground truth.
 2. **"Re-merge" is not zero-cost for multi-source genes.** Canonicalization is local, but it
    runs *after* the merge LLM call, and merge calls the model for any gene with ≥2 sources (the
    common case). So a synonym-edit rerun re-bills merge tokens; only single-source genes
@@ -344,9 +319,9 @@ These shape how outputs should be interpreted. Several were confirmed by live en
 8. **Network centrality needs scale (≥ ~20 genes).** A 5-gene graph is too sparse for
    betweenness/degree to carry signal; the network terms of the composite are noisy at small N.
 9. **`EXTRACT_PROMPT_VERSION` is a manual lever.** It is *not* derived from the prompt text — if
-   you change the extractor prompt (or decoding, e.g. temperature) without bumping the constant,
-   stale raw extractions are reused. Currently `"2"` (v2 = extraction pinned to `temperature=0`;
-   the bump invalidated v1 raw caches so extractions regenerate under greedy decoding).
+   you change the extractor prompt, schema or output protocol without bumping the constant,
+   stale raw extractions are reused. Currently `"13"` (v13 = the move to structured outputs with
+   no `temperature`; see the changelog comment above `EXTRACT_PROMPT_VERSION` in `pipeline.py`).
 10. **GTEx flags are a prompt for review, not a verdict.** High normal-tissue expression can be
     on-target biology (e.g. a tissue-specific TF like FOXF1 in lung). If the GTEx table can't
     be downloaded, the filter degrades to "no concern" (no flags) rather than failing.
@@ -380,7 +355,7 @@ These shape how outputs should be interpreted. Several were confirmed by live en
 |---|---|
 | Orchestration, cache, counters, report | `pipeline.py` |
 | Config (all env vars, weight validation) | `src/config.py` |
-| LLM call (forced tool use + prompt caching) | `src/llm.py` |
+| LLM call (structured outputs + prompt caching) | `src/llm.py` |
 | Pathway exact/synonym/fuzzy + gene-token guard | `src/pathways.py` |
 | Per-source extraction + tool schema | `src/extractor.py` |
 | Multi-source merge + canonicalization | `src/merger.py` |

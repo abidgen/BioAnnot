@@ -8,7 +8,7 @@
 This pipeline ingests a list of gene/protein targets and produces structured JSON
 annotations — target functions, cellular states, pathway memberships, disease/biomarker
 associations, interactors, and druggability notes — by querying PubMed, UniProt,
-OpenTargets, and Reactome. It uses the Anthropic API with forced tool use to extract
+OpenTargets, and Reactome. It uses the Anthropic API with structured outputs to extract
 structured annotations from each source and to merge them with conflict resolution, then
 builds a NetworkX graph from the merged annotations to score and rank targets for
 prioritization. The merged records are further enriched with database-backed signals that
@@ -96,10 +96,13 @@ inputs/target_genes.txt
 The orchestrator [`pipeline.py`](pipeline.py) drives this flow with a concurrency limit of
 3 genes at a time (`SEMAPHORE_LIMIT`), per-gene retry on transient transport errors, and
 error isolation so one gene's failure never kills the run. Before running a gene's stages it
-consults a **two-layer resume cache** (`outputs/cache/`): a final-layer hit reuses the whole
-enriched record, while a raw-layer hit replays only merge + enrich from cached extractions —
-so editing the pathway synonym map skips all fetch + extraction calls (the merge model still
-runs for multi-source genes; see [Resume cache](#resume-cache)).
+consults a **five-layer resume cache** (`outputs/cache/`): per-source snapshots, one record
+per extraction and per merge call, and a validated per-gene assembly — so editing the
+pathway synonym map re-assembles from cached evidence with no fetch or extraction calls
+(see [Resume cache](#resume-cache) and [`docs/AGENTIC.md`](docs/AGENTIC.md), which also
+covers the optional cBioPortal / DepMap / ChEMBL / ClinicalTrials.gov sources, scoring
+profiles, the adaptive investigation loop, target discovery and the `agent_cli.py`
+assistant).
 Each run's artifacts are written to a **timestamped directory**,
 `outputs/runs/{YYYYMMDD_HHMMSS}/`, so consecutive runs never overwrite one another;
 `outputs/latest` is a symlink kept pointing at the most recent run, and reader tools
@@ -126,17 +129,15 @@ marked `cache_control: ephemeral`, so after the first call the shared prefix is 
 cache rather than re-billed on every gene. The models are env-configurable
 (`EXTRACTION_MODEL`, `MERGE_MODEL`) rather than hardcoded.
 
-Both stages **request** `temperature=0` (greedy decoding), but `src/llm.py` transparently
-retries **without** the param for a model that rejects it (e.g. `claude-opus-4-8` returns a
-400), memoizing that model — so decoding is only near-deterministic on temp-0-capable models
-(the current `claude-sonnet-4-6` runs). Extraction and merge are
-faithful, evidence-grounded tasks — pull structured facts from the source text, reconcile them
-across sources — so deterministic decoding is the correct default and what keeps results
-reproducible across reruns (a cold `FORCE_RERUN` re-runs extraction; an
-`EXTRACT_PROMPT_VERSION` bump or a final-cache-invalidating config change re-runs merge). The
-interactive path sets this in `src/extractor.py`/`src/merger.py` via the shared
-`src/llm.py:call_tool(temperature=…)` helper; the Batch path sets it per request in
-`batch_pipeline.py`. Note temp-0 is near-deterministic (greedy), not a bit-identical guarantee.
+Both stages get structured output via **structured outputs** (`output_config.format`, a JSON
+schema derived from the `annotate_target` tool definition) — not forced `tool_choice`, which
+the current model generation rejects — and send **no `temperature`**, which current models no
+longer accept either. Decoding is therefore not deterministic on any model: two cold runs on the
+same genes can differ slightly. Reproducibility comes from the resume cache instead — a warm
+rerun reuses cached extractions and merges, so variance only appears when a stage actually
+re-runs (a cold `FORCE_RERUN`, an `EXTRACT_PROMPT_VERSION` bump, or a final-cache-invalidating
+config change). The interactive path goes through the shared `src/llm.py:call_tool` helper; the
+Batch path builds the same `output_config` per request in `batch_pipeline.py`.
 
 ## Quick Start
 
@@ -231,11 +232,16 @@ Fill these into your `.env` file (never commit it — it is git-ignored):
 | `CENSUS_MIN_CELLS` | Optional | Drop cell types with fewer cells than this (default `50`) | — |
 | `CENSUS_CACHE_DIR` | Optional | Where per-(gene, tissue) Census results are cached (default `refs/census_cache/`) | — |
 | `RUN_DIR` | Optional | Directory this run writes its artifacts to (default `outputs/runs/{timestamp}/`, freshly timestamped per run). Set it to pin a run to a specific directory, or — for a reader tool — to load a specific past run instead of `outputs/latest` | — |
-| `ENABLE_CACHE` | Optional | Two-layer on-disk resume cache; re-runs skip already-computed work (default `true`) | — |
-| `CACHE_DIR` | Optional | Cache root, **shared across runs** (not under the per-run directory); holds `raw/` (extractions) and `final/` (enriched records) (default `outputs/cache/`) | — |
-| `FORCE_RERUN` | Optional | Bypass **both** cache layers and recompute the whole chain; still rewrites both (default `false`) | — |
-| `FORCE_REMERGE` | Optional | Bypass the **final** layer only; replay merge + enrich from the raw cache (skips fetch + extract — merge model still runs for multi-source genes). Forces that replay even when nothing changed — synonym/reference edits already trigger it automatically via `full_key` (default `false`) | — |
-| `PRUNE_CACHE` | Optional | After a successful run, delete cache files whose keys no longer match the current config (old entries from prior synonym/config changes). Disable to keep stale files without disabling the cache. Skipped under `FORCE_RERUN` (default `true`) | — |
+| `ENABLE_CACHE` | Optional | Five-layer on-disk resume cache; re-runs skip already-computed work (default `true`) | — |
+| `CACHE_DIR` | Optional | Cache root, **shared across runs** (default `outputs/cache/`); layout in [`docs/AGENTIC.md`](docs/AGENTIC.md#cache-step-1b) | — |
+| `FORCE_RERUN` | Optional | Bypass **every** cache layer and recompute the whole chain (default `false`) | — |
+| `FORCE_REFETCH_SOURCES` | Optional | Re-fetch source snapshots only; extraction/merge are reused when the re-fetched content is unchanged (default `false`) | — |
+| `FORCE_REMERGE` | Optional | Re-run merge (and orchestrator decisions) and re-assemble, from cached snapshots + extractions (default `false`) | — |
+| `PRUNE_CACHE` / `CACHE_MAX_AGE_DAYS` | Optional | Age-based eviction of shared cache files older than `CACHE_MAX_AGE_DAYS` (default `true` / `90`). Safe: each run directory keeps the evidence it used | — |
+| `REFUSAL_MAX_ATTEMPTS` | Optional | Total attempts for one exact request the model declined before it is left for human review (default `2`) | — |
+| `SCORING_PROFILE` / `COMPARE_SCORING_PROFILES` | Optional | `baseline_v1` (default) or `experimental_v2`; a comma list writes `profile_comparison.tsv` | — |
+| `ENABLE_CBIOPORTAL`, `ENABLE_DEPMAP`, `ENABLE_CHEMBL`, `ENABLE_CLINICAL_TRIALS` | Optional | Report-only evidence sources, all off by default; settings in [`docs/AGENTIC.md`](docs/AGENTIC.md) | — |
+| `ENABLE_ADAPTIVE_LOOP`, `ENABLE_DISCOVERY` | Optional | Report-only investigation loop; automatic target discovery (both off by default) | — |
 | `FUZZY_THRESHOLD` | Optional | Min rapidfuzz score to accept a fuzzy canonical pathway match (default `85`) | — |
 | `AUTO_UPDATE_SYNONYMS` | Optional | After a run, refresh `refs/pathway_synonyms.json` from this run's NON-CANONICAL names (default `false`) | — |
 | `SYNONYM_MODEL` | Optional | Model the synonym builder uses for ambiguous names (default `claude-sonnet-4-6`) | — |
@@ -334,93 +340,39 @@ directories accumulate under `outputs/runs/`; prune them manually when no longer
 
 ### Resume cache
 
-When `ENABLE_CACHE=true` (default), the pipeline keeps a **two-layer** on-disk cache under
-`CACHE_DIR` (`outputs/cache/`), shared across runs (not under the per-run directory). Splitting the cache means that curating pathway annotations —
-editing the synonym map or the Reactome reference — refreshes the output **without** paying
-for fetch + extraction again.
+When `ENABLE_CACHE=true` (default), the pipeline keeps a **five-layer** cache under
+`CACHE_DIR` (`outputs/cache/`), shared across runs:
 
-```
-                              run_gene(gene)
-                                    │
-                  ┌─────────────────▼──────────────────────────┐
-                  │ Layer 2 — final cache                      │
-                  │ outputs/cache/final/{gene}_{full_key}.json │
-                  └─────────────────┬──────────────────────────┘
-                       HIT ◄────────┤────────► MISS
-                  return enriched   │   ┌─────────────────────────────────────────────┐
-                  record (no work)  │   │ Layer 1 — raw extraction cache              │
-                                    │   │ outputs/cache/raw/{gene}_{extract_key}.json │
-                                    │   └──────────┬──────────────────────────────────┘
-                                    │     HIT ◄────┤────► MISS
-                                    │  skip fetch  │   fetch + extract (API),
-                                    │  + extract   │   then write raw cache
-                                    │     │        │        │
-                                    │     └───►  merge + enrich  ◄───┘
-                                    │              │
-                                    │      write final cache, return
-```
-
-**Layer 1 — raw extraction cache** (`outputs/cache/raw/{gene}_{extract_key}.json`) holds the
-high-confidence per-source extractions that feed the merge. `extract_key` digests the
-fetch + extract inputs **only**: gene symbol, disease context (which shapes the PubMed query
-and the extractor prompt), extraction model, PubMed depth, and an extraction-prompt version.
-It deliberately **excludes** the synonym map, the Reactome reference, and every merge/enrich
-parameter — so a synonym edit never invalidates it.
-
-**Layer 2 — final enriched cache** (`outputs/cache/final/{gene}_{full_key}.json`) holds the
-final enriched record (unchanged schema). `full_key` is `extract_key` **plus** the merge
-model, the **content hash** of `refs/pathway_synonyms.json` and `refs/reactome_pathways.txt`,
-and the enrich params (CellxGene tissue/version + toggle, STRING thresholds, GTEx
-thresholds). Editing the synonym map or the Reactome reference changes only this key.
-
-| Layer | Path | Key includes | Invalidated by |
+| Layer | Path | Keyed on | Holds |
 |---|---|---|---|
-| Raw extraction | `cache/raw/{gene}_{extract_key}.json` | gene, disease context, extraction model, PubMed depth, extraction-prompt version | gene/source/disease/extraction-model/prompt change — **not** synonym/reference edits, the confidence threshold, or merge/enrich params |
-| Final enriched | `cache/final/{gene}_{full_key}.json` | `extract_key` + synonym-file hash + Reactome-file hash + confidence threshold + merge model + enrich params | any of the above **or** any synonym/reference/threshold/merge/enrich change |
+| Source snapshots | `sources/{source}/{gene}_{query_key}.json` | what was requested (declared config fields, validated IDs, PubMed query terms + aliases) | the fetched data + its content hash, with a per-source TTL or frozen policy |
+| Panels | `panels/{source}/…` | study + gene set | cohort data (cBioPortal) |
+| Extraction | `extract/{gene}_{llm_request_hash}.json` | the full rendered request (model, prompt, text, schema, max_tokens) | one validated result per call |
+| Merge | `merge/{gene}_{llm_request_hash}.json` | the merge call's rendered request | one validated merge result |
+| Assembly | `final/{gene}_{lookup_key}.json` | gene + every declared config field + reference-file hashes + versions | the enriched record **and the content hashes it consumed** |
 
-**Execution order** in `run_gene`: (1) final-cache hit → return the record, no work; (2) else
-raw-cache hit → skip fetch + extract and replay merge + enrich (**no fetch/extract API
-calls**); (3) else run the full chain and write the raw cache. The final cache is always
-written at the end.
+`run_gene` serves an assembly hit only if every recorded dependency is still fresh **and**
+content-identical; otherwise it walks down the layers, reusing whatever is still valid.
+Because LLM layers key on the rendered request, an unchanged input never re-bills a call, and
+a changed one always does. A record with any `failed` source is never cached. Each run
+directory keeps the evidence it consumed (`raw/{gene}_raw.json`), cache hits included.
 
-**Flags:**
-
-- `ENABLE_CACHE=false` — disable both layers.
-- `FORCE_RERUN=true` — bypass **both** layers; recompute the whole chain (re-fetch,
-  re-extract, re-merge) and rewrite both caches.
-- `FORCE_REMERGE=true` — bypass the **final** layer only; replay merge + enrich from the raw
-  cache and rewrite the final cache. Skips fetch + extraction; the merge model still runs for
-  multi-source genes, so it is free for single-source genes and otherwise costs only merge
-  tokens — far cheaper than a full rerun.
-
-**Curate pathways cheaply.** Because `full_key` includes the synonym-file hash but
-`extract_key` does not, editing `refs/pathway_synonyms.json` (e.g. via
-`scripts/build_synonyms.py`) automatically makes every gene's final cache stale while its raw
-cache stays valid. The next run therefore takes the raw-cache path — replaying merge + enrich
-with the new synonyms and **no fetch or extraction API calls** (the canonicalization that a
-synonym edit changes is local; the merge model only re-runs for multi-source genes, billing
-merge tokens, and single-source genes re-canonicalize for free):
+**Curate pathways cheaply.** Editing `refs/pathway_synonyms.json` or the Reactome reference
+changes only the assembly key: the next run re-assembles from cached snapshots and
+extractions with **no fetch or extraction calls** (multi-source merges are cached too, so a
+synonym edit re-bills nothing).
 
 ```bash
-# 1. curate the synonym map (local-first; see Pathway canonicalization)
-python scripts/build_synonyms.py
-
-# 2. rerun — synonym edits already invalidate the final layer, so this alone
-#    replays merge + enrich from the raw cache (no fetch/extract; merge tokens only
-#    for multi-source genes). FORCE_REMERGE=true forces the same path even when
-#    nothing changed.
-python pipeline.py
+python scripts/build_synonyms.py   # curate the synonym map
+python pipeline.py                 # re-assembles from cache
 ```
 
-The run report's *Genes* block shows how this resolved: `Remerged` counts genes served from
-the raw cache (merge + enrich rerun, no fetch/extract API calls), `Cached` counts whole-record
-final-cache hits, and the *LLM Usage* `Calls` line reflects only merge calls for the remerged
-genes (the single-source merge path makes no LLM call at all).
+The run report's *Genes* block shows `Cached` (assembly hits) and `Reassembled` (everything
+reused, only the deterministic assembly re-ran). Full details, FORCE-flag semantics and the
+refusal policy: [`docs/AGENTIC.md`](docs/AGENTIC.md#cache-step-1b).
 
-> **Migration note.** Caches written before this change were flat files
-> (`outputs/cache/{gene}_{key}.json`). They are not read by the new `raw/` and `final/`
-> layers; the pipeline logs a warning if it finds any and ignores them. They are safe to
-> delete once a full run has repopulated `outputs/cache/raw/` and `outputs/cache/final/`.
+> **Migration note.** Older `outputs/cache/raw/` files and flat `outputs/cache/*.json` files
+> are no longer read; age-based pruning removes them.
 
 ## Repository Layout
 
@@ -442,7 +394,10 @@ bio-annotation-pipeline/
 │
 ├── src/
 │   ├── config.py               ← centralized env-driven config dataclass
-│   ├── llm.py                  ← shared Anthropic forced-tool-use + caching helper
+│   ├── llm.py                  ← shared structured-output call helper (+ LLM cache hook)
+│   ├── cache/                  ← five-layer cache (store, keys, snapshots, LLM, assembly)
+│   ├── evidence.py             ← evidence status contract
+│   ├── gene_identity.py        ← HGNC identity + validated cross-references
 │   ├── pathways.py             ← shared pathway canonicalization (exact/synonym/fuzzy)
 │   ├── fetchers/
 │   │   ├── pubmed.py           ← PubMed/Entrez abstract fetcher
@@ -479,9 +434,10 @@ bio-annotation-pipeline/
 ├── BioAnnot.desktop            ← desktop-menu entry for the launcher
 │
 └── outputs/                    ← auto-created at runtime
-    ├── cache/                  ← two-layer resume cache, SHARED across runs (git-ignored)
-    │   ├── raw/                ← Layer 1: cached extractions, keyed by extract_key
-    │   └── final/             ← Layer 2: enriched records, keyed by full_key
+    ├── cache/                  ← five-layer resume cache, SHARED across runs (git-ignored)
+    │   ├── sources/ panels/    ← source snapshots
+    │   ├── extract/ merge/     ← one record per LLM call
+    │   └── final/              ← validated per-gene assemblies
     ├── latest ─▶ runs/{ts}     ← symlink to the most recent run
     └── runs/
         └── {YYYYMMDD_HHMMSS}/  ← one timestamped directory per run
@@ -649,7 +605,7 @@ A first run with empty caches runs the full chain for every gene:
 ║ Genes                                                ║
 ║   Total:      5     Succeeded: 5                     ║
 ║   Failed:     0     Cached:    0                     ║
-║   Remerged:   0    (raw-cache, no fetch/extract)     ║
+║   Reassembled:0    (cached sources + extraction)     ║
 ╠══════════════════════════════════════════════════════╣
 ║ Pathway Quality                                      ║
 ║   NON-CANONICAL: 5/113 (4.4%)                        ║
@@ -679,7 +635,7 @@ cache (no fetch/extract) and prunes the stale-key files left behind — note the
 ║ Genes                                                ║
 ║   Total:      5     Succeeded: 0                     ║
 ║   Failed:     0     Cached:    0                     ║
-║   Remerged:   5    (raw-cache, no fetch/extract)     ║
+║   Reassembled:5    (cached sources + extraction)     ║
 ║   Cache pruned: 0 raw, 14 final                      ║
 ╠══════════════════════════════════════════════════════╣
 ║ ...                                                  ║
@@ -837,8 +793,8 @@ can't represent natively (nested dicts/lists) are JSON-stringified. The CX2 step
 ## Run Report
 
 At the end of every `pipeline.py` run a boxed report is logged and printed, summarizing:
-gene outcomes (total / succeeded / failed / **cached** = final-cache hits / **remerged** =
-raw-cache hits whose merge + enrich rerun with no fetch/extract API calls), pathway quality
+gene outcomes (total / succeeded / failed / **cached** = assembly hits / **reassembled** =
+every source and extraction reused, only the deterministic assembly re-ran), pathway quality
 (NON-CANONICAL count and percentage), LLM usage (calls, input/output/cache-read tokens, cache
 hit rate), the estimated USD cost, and total runtime. During the run a `tqdm` progress bar
 shows the current gene and whether it was computed or served from the resume cache.
@@ -882,12 +838,12 @@ python scripts/generate_report.py    # resolves outputs/latest, or set RUN_DIR
 ## Tests
 
 ```bash
-pytest                      # 95 tests
+pytest                      # 400+ tests, no network or API calls
 ```
 
-The suite covers the config dataclass and weight validation, the two-layer resume cache
-(raw/final key scoping, `FORCE_REMERGE`/`FORCE_RERUN` semantics, and `run_gene`'s
-final→raw→full execution order with cached/remerged accounting), pathway canonicalization
+The suite covers the config dataclass and weight validation, the five-layer cache
+(dependency validation, FORCE-flag semantics, failure/refusal handling, run-local evidence,
+config-field declarations), the frozen `baseline_v1` scoring fixtures, batch/live parity, pathway canonicalization
 (exact / synonym / fuzzy + the gene-token guard), per-gene retry behavior, network scoring,
 the two-tier GTEx safety filter (tier thresholds, precedence, config-driven penalties), the
 HTML report generator (tabs, links, safety banners, plot placeholders), and the
@@ -920,13 +876,12 @@ The following extension is still planned:
 
 ## Known Limitations
 
-- **LLM non-determinism causes run-to-run variance (model-dependent).** The extractor and
-  merger are generative. Both **request** `temperature=0`, but a model that rejects the param
-  (e.g. `claude-opus-4-8`) is retried without it, so extraction is only near-deterministic on
-  temp-0-capable models (e.g. `claude-sonnet-4-6`) and genuinely nondeterministic otherwise.
+- **LLM non-determinism causes run-to-run variance.** The extractor and merger are
+  generative, and no current model accepts `temperature`, so cold runs are nondeterministic
+  on every model.
   Grounded pathway selection (a fixed candidate set + required supporting-evidence quotes)
   bounds the pathway drift, but repeated cold runs can still return different phrasing or a
-  different low-confidence tail. In normal operation the two-layer cache freezes results, so
+  different low-confidence tail. In normal operation the five-layer cache freezes results, so
   variance only surfaces when a stage actually re-runs (a `FORCE_RERUN`/`EXTRACT_PROMPT_VERSION`
   bump for extraction, or any final-cache-invalidating change for merge).
 
@@ -946,14 +901,9 @@ The following extension is still planned:
   the composite score is noisy at small scale. Run with a substantial target list before
   relying on the centrality terms.
 
-- **The raw cache key intentionally excludes synonym/reference content.** `make_extract_key`
-  (`pipeline.py`) digests only fetch + extract inputs, *not* `pathway_synonyms.json` or
-  `reactome_pathways.txt` — by design, so curating canonicalization re-runs merge + enrich for
-  free off the cached extractions instead of re-fetching and re-extracting. The synonym and
-  reference file hashes live in `make_full_key` (the final layer) instead. Do **not** move them
-  into `make_extract_key`: it would couple the layers and silently break the fetch/extract-free re-merge
-  (the regression `tests/test_cache.py::test_extract_key_excludes_merge_and_enrich_params`
-  guards against). See [Resume cache](#resume-cache).
+- **Reference files are assembly inputs, not extraction inputs.** The synonym map and
+  Reactome reference are fingerprinted into the assembly key only, so curating
+  canonicalization never re-runs fetch or extraction. See [Resume cache](#resume-cache).
 
 - **`source_pmids` are unioned from inputs, not taken from the merger model.** The
   `annotate_target` tool schema has no `source_pmids` field, so the merged record's PMIDs
