@@ -89,11 +89,30 @@ def test_gene_absent_from_gtex_is_unflagged(gtex):
     assert r["max_vital_tpm"] == 0.0
 
 
-def test_table_unavailable_degrades_to_no_concern(monkeypatch):
+def test_table_unavailable_is_failed_not_a_clean_bill(monkeypatch):
+    # Regression (plan Step 1a): a GTEx download failure used to yield a plain
+    # no-penalty assessment that got cached forever, leaving a tier-1 gene
+    # (FGFR4, normally x0.60) unpenalized on every warm run. It must now be
+    # marked "failed" so the pipeline refuses to cache it.
     monkeypatch.setattr(gs, "_GTEX", None)
-    r = gs.assess_safety("ANY")
-    assert r["safety_flag"] is False
+    monkeypatch.setattr(gs, "_load_gtex", lambda: None)
+    r = gs.assess_safety("FGFR4")
+    assert r["status"] == "failed"
     assert r["safety_penalty"] == 1.00
+
+
+def test_failed_load_is_retried_on_next_assessment(monkeypatch, gtex):
+    monkeypatch.setattr(gs, "_GTEX", None)
+    loads = []
+    monkeypatch.setattr(gs, "_load_gtex", lambda: loads.append(1) or _fake_gtex(
+        {"FGFR4": {"Liver": 50.0}}))
+    assert gs.assess_safety("FGFR4")["status"] == "ok"
+    assert loads == [1]
+
+
+def test_gene_absent_from_loaded_table_is_unavailable(gtex):
+    gtex({"TP53": {"Liver": 1.0}})
+    assert gs.assess_safety("NOTAGENE")["status"] == "unavailable"
 
 
 def test_penalty_values_are_config_driven(gtex, monkeypatch):

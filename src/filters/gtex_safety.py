@@ -18,6 +18,7 @@ import httpx
 import pandas as pd
 
 from src.config import config
+from src.evidence import classify_gtex
 
 log = logging.getLogger("bio_annot.gtex_safety")
 
@@ -113,13 +114,29 @@ def _load_gtex() -> pd.DataFrame | None:
     return frame
 
 
-# Module-level cache: parsed once on first import.
+# Module-level cache: parsed once on first import; retried by _gtex_table() if
+# that first load failed (e.g. a transient download error), so one bad import
+# doesn't disable the safety filter for the whole run.
 _GTEX: pd.DataFrame | None = _load_gtex()
 
 
-def _empty_assessment(gene: str) -> dict:
-    """Safe default when a gene is absent from GTEx (or the table is unavailable)."""
+def _gtex_table() -> pd.DataFrame | None:
+    global _GTEX
+    if _GTEX is None:
+        _GTEX = _load_gtex()
+    return _GTEX
+
+
+def _empty_assessment(gene: str, status: str) -> dict:
+    """No-penalty assessment for a gene with no usable GTEx row.
+
+    ``status`` says why (src/evidence.py): ``unavailable`` when the gene is absent
+    from a loaded table, ``failed`` when the table itself could not be loaded.
+    A ``failed`` record is never written to the shared cache (it would otherwise
+    keep a tier-1 gene unpenalized on every warm run).
+    """
     return {
+        "status": status,
         "gene": gene,
         "safety_flag": False,
         "tier1_flag": False,
@@ -154,10 +171,12 @@ def assess_safety(
     A flag deprioritizes the target downstream (score × penalty), never eliminates
     it. Returns an unflagged, no-penalty assessment if the gene is not in GTEx.
     """
-    if _GTEX is None or gene not in _GTEX.index:
-        return _empty_assessment(gene)
+    table = _gtex_table()
+    status = classify_gtex(table is not None, table is not None and gene in table.index)
+    if status != "ok":
+        return _empty_assessment(gene, status)
 
-    row = _GTEX.loc[gene]
+    row = table.loc[gene]
     # A symbol can map to multiple rows (paralogous Ensembl IDs); collapse by the
     # max median TPM per tissue so we assess the worst case.
     if isinstance(row, pd.DataFrame):
@@ -208,6 +227,7 @@ def assess_safety(
         note = ""
 
     return {
+        "status": "ok",
         "gene": gene,
         "safety_flag": safety_flag,
         "tier1_flag": tier1_flag,

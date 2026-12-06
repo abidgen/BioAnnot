@@ -15,14 +15,20 @@ UNIPROT_SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
 
 
 @retry
-async def fetch_uniprot(gene: str, organism: str = "9606") -> dict[str, Any]:
+async def fetch_uniprot(
+    gene: str, organism: str = "9606", accession: str | None = None
+) -> dict[str, Any]:
     """Fetch the top UniProtKB entry for a gene in a given organism (default human).
 
     Returns a flat dict with accession, names, function text, subcellular
     locations, keywords and GO terms. Returns {} if the gene is not found.
     """
+    # A validated accession (src/gene_identity.py) pins the exact entry; the
+    # gene_exact symbol search is the fallback when identity didn't validate.
+    query = (f"accession:{accession}" if accession else
+             f"gene_exact:{gene} AND organism_id:{organism} AND reviewed:true")
     params = {
-        "query": f"gene_exact:{gene} AND organism_id:{organism} AND reviewed:true",
+        "query": query,
         "format": "json",
         "size": "1",
     }

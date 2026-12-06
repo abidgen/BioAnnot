@@ -44,6 +44,14 @@ query ($ensemblId: String!) {
 """
 
 
+class OpenTargetsGraphQLError(RuntimeError):
+    """The response carried GraphQL ``errors`` — possibly with partial data.
+
+    Raised rather than logged so a partial response is never treated as clean
+    data; the snapshot isn't cached and the gene is retried on the next run.
+    """
+
+
 async def _graphql(client: httpx.AsyncClient, query: str, variables: dict) -> dict:
     """POST a GraphQL query and return the 'data' object."""
     resp = await client.post(
@@ -53,28 +61,34 @@ async def _graphql(client: httpx.AsyncClient, query: str, variables: dict) -> di
     resp.raise_for_status()
     payload = resp.json()
     if payload.get("errors"):
-        log.warning("OpenTargets GraphQL errors: %s", payload["errors"])
+        raise OpenTargetsGraphQLError(str(payload["errors"])[:500])
     return payload.get("data") or {}
 
 
 @retry
-async def fetch_opentargets(gene_symbol: str) -> dict:
-    """Resolve a gene symbol to an Ensembl target ID, then fetch associations.
+async def fetch_opentargets(gene_symbol: str, ensembl_id: str | None = None) -> dict:
+    """Fetch a target's associations from OpenTargets.
+
+    ``ensembl_id`` (validated by src/gene_identity.py) is used directly when
+    given; otherwise the symbol is resolved via search. Either way the returned
+    ``approvedSymbol`` must equal ``gene_symbol`` — a fuzzy search hit for a
+    different gene returns ``{}`` (logged) instead of misattributed data.
 
     Returns a dict with ensembl_id, symbol, function_descriptions, pathways and
     disease_associations. Returns {} if the symbol cannot be resolved.
     """
     async with httpx.AsyncClient(timeout=30.0) as client:
-        # 1. Resolve gene symbol -> Ensembl ID.
-        search_data = await _graphql(client, _SEARCH_QUERY, {"q": gene_symbol})
-        hits = search_data.get("search", {}).get("hits", [])
-        if not hits:
-            log.warning("OpenTargets: no target hit for %s", gene_symbol)
-            return {}
-        ensembl_id = hits[0].get("id", "")
+        # 1. Resolve gene symbol -> Ensembl ID (unless identity supplied one).
         if not ensembl_id:
-            log.warning("OpenTargets: empty Ensembl ID for %s", gene_symbol)
-            return {}
+            search_data = await _graphql(client, _SEARCH_QUERY, {"q": gene_symbol})
+            hits = search_data.get("search", {}).get("hits", [])
+            if not hits:
+                log.warning("OpenTargets: no target hit for %s", gene_symbol)
+                return {}
+            ensembl_id = hits[0].get("id", "")
+            if not ensembl_id:
+                log.warning("OpenTargets: empty Ensembl ID for %s", gene_symbol)
+                return {}
 
         # 2. Fetch target associations.
         target_data = await _graphql(
@@ -84,6 +98,11 @@ async def fetch_opentargets(gene_symbol: str) -> dict:
     target = target_data.get("target")
     if not target:
         log.warning("OpenTargets: no target record for %s (%s)", gene_symbol, ensembl_id)
+        return {}
+    approved = (target.get("approvedSymbol") or "").upper()
+    if approved != gene_symbol.upper():
+        log.warning("OpenTargets: %s resolved to %s (%s) — symbol mismatch, ignoring",
+                    gene_symbol, approved, ensembl_id)
         return {}
 
     pathways = [

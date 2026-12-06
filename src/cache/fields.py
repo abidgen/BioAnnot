@@ -1,0 +1,142 @@
+"""Which cache layers each ``PipelineConfig`` field affects (plan Step 1b).
+
+Every config field must be declared here — in one or more layers, or as having
+no cache effect. ``tests/test_cache_fields.py`` fails when a field is missing,
+which is what would have caught the historical gaps (``pubmed_include_gene_field``,
+``fuzzy_threshold``, ``census_min_cells`` and ``max_tokens`` absent from every key).
+
+The declarations are not just documentation: the key builders read them via
+:func:`config_slice`, so declaring a field for a layer *is* putting it in that
+layer's key.
+
+Layers:
+  source:<name>  the per-(source, gene) snapshot query key
+  extract/merge  LLM request hashes (the rendered request already captures the
+                 model/max_tokens, but the declaration keeps the audit complete)
+  assembly       the deterministic per-gene assembly (reconciliation/enrich)
+  scoring        post-hoc panel scoring only — deliberately in no per-gene key
+  report         run-level, post-hoc report analysis only (e.g. cBioPortal
+                 pairwise stats) — deliberately in no per-gene key
+  derived        shapes a refs/ side cache whose *content* is fingerprinted into
+                 a key (disease terms, gene aliases, census tissue, synonyms)
+"""
+
+from __future__ import annotations
+
+import dataclasses
+
+PUBMED, UNIPROT, OPENTARGETS = "source:pubmed", "source:uniprot", "source:opentargets"
+STRING, CELLXGENE = "source:string", "source:cellxgene"
+CBIOPORTAL = "source:cbioportal"
+DEPMAP, CHEMBL, TRIALS = "source:depmap", "source:chembl", "source:clinicaltrials"
+EXTRACT, MERGE, ASSEMBLY = "extract", "merge", "assembly"
+SCORING, DERIVED, REPORT = "scoring", "derived", "report"
+
+CONFIG_FIELD_LAYERS: dict[str, frozenset[str]] = {
+    name: frozenset(layers) for name, layers in {
+        "extraction_model": {EXTRACT},
+        "merge_model": {MERGE},
+        "max_tokens": {EXTRACT, MERGE},
+        "extraction_max_words": {EXTRACT},
+        "confidence_threshold": {ASSEMBLY},
+        "pubmed_max_results": {PUBMED},
+        "pubmed_extract_limit": {PUBMED},
+        "pubmed_include_gene_field": {PUBMED},
+        # Shapes the PubMed query (via the resolved terms), the extractor's system
+        # prompt (captured by the request hash) and disease scoring.
+        "disease_context": {PUBMED, EXTRACT, SCORING, TRIALS, DEPMAP},
+        "disease_terms": {PUBMED, SCORING},
+        "auto_disease_terms": {DERIVED},
+        "disease_terms_cache_dir": {DERIVED},
+        "disease_terms_max": {DERIVED},
+        "disease_term_model": {DERIVED},
+        "refresh_disease_terms": {DERIVED},
+        "auto_gene_aliases": {DERIVED},
+        "gene_aliases_cache_dir": {DERIVED},
+        "gene_alias_max": {DERIVED},
+        "refresh_gene_aliases": {DERIVED},
+        "string_min_score": {STRING},
+        "string_limit": {STRING},
+        "gtex_vital_tpm_threshold": {ASSEMBLY},
+        "gtex_tpm_threshold": {ASSEMBLY},
+        "gtex_tier2_min_tissues": {ASSEMBLY},
+        "gtex_tier1_penalty": {ASSEMBLY},
+        "gtex_tier2_penalty": {ASSEMBLY},
+        "enable_cellxgene": {CELLXGENE, ASSEMBLY},
+        "census_version": {CELLXGENE},
+        "census_tissue": {CELLXGENE},
+        # Applied after the census query, so it re-filters a cached snapshot.
+        "census_min_cells": {ASSEMBLY},
+        "auto_census_tissue": {DERIVED},
+        "refresh_census_tissue": {DERIVED},
+        "census_tissue_model": {DERIVED},
+        "census_tissue_cache_dir": {DERIVED},
+        "census_tissue_max": {DERIVED},
+        "weight_betweenness": {SCORING},
+        "weight_degree": {SCORING},
+        "weight_disease": {SCORING},
+        "weight_druggability": {SCORING},
+        "weight_cellxgene": {SCORING},
+        "network_centrality_edge_types": {SCORING},
+        "scoring_profile": {SCORING},
+        "compare_scoring_profiles": {SCORING},
+        "fuzzy_threshold": {ASSEMBLY},
+        "synonym_candidates": {DERIVED},
+        "synonym_model": {DERIVED},
+        "auto_update_synonyms": {DERIVED},
+        "enable_cbioportal": {CBIOPORTAL, ASSEMBLY},
+        "cbioportal_study": {CBIOPORTAL},
+        "cbioportal_molecular_profiles": {CBIOPORTAL},
+        "cbioportal_min_profiled_samples": {REPORT},
+        "cbioportal_fdr_threshold": {REPORT},
+        "cbioportal_hypermutation_tmb": {REPORT},
+        "enable_depmap": {DEPMAP, ASSEMBLY},
+        "depmap_release": {DEPMAP},
+        "depmap_dependency_threshold": {DEPMAP},
+        "depmap_lineage_map": {DEPMAP},
+        "enable_chembl": {CHEMBL, ASSEMBLY},
+        "chembl_min_pchembl": {CHEMBL},
+        "chembl_min_assay_confidence": {CHEMBL},
+        "enable_clinical_trials": {TRIALS, ASSEMBLY},
+        "clinical_trials_max_results": {TRIALS},
+        "enable_adaptive_loop": {REPORT},
+        "adaptive_policy": {REPORT},
+        "adaptive_judge_model": {REPORT},
+        "adaptive_max_passes": {REPORT},
+        "adaptive_call_timeout_s": {REPORT},
+        "adaptive_call_retries": {REPORT},
+        "adaptive_run_budget_calls": {REPORT},
+        "adaptive_precheck_confidence": {REPORT},
+    }.items()
+}
+
+# Fields that change no cached content: run control, logging, credentials,
+# layout, and the cache's own switches.
+NO_CACHE_EFFECT: frozenset[str] = frozenset({
+    "gene_list", "semaphore_limit", "log_level", "ncbi_email", "ncbi_api_key",
+    "census_cache_dir", "depmap_dir", "layout_seed", "layout_k", "run_dir", "enable_cache",
+    "cache_dir", "prune_cache", "force_rerun", "force_remerge",
+    "chat_model", "enable_discovery", "discovery_channels",
+    "discovery_limit_per_channel", "force_refetch_sources", "cache_max_age_days", "refusal_max_attempts",
+})
+
+
+def fields_for(layer: str) -> tuple[str, ...]:
+    """Config fields declared for ``layer``, in sorted order (stable keys)."""
+    return tuple(sorted(f for f, ls in CONFIG_FIELD_LAYERS.items() if layer in ls))
+
+
+def config_slice(config, layer: str) -> dict:
+    """``{field: value}`` for every field declared for ``layer``; sets are sorted
+    so the slice hashes stably."""
+    out = {}
+    for name in fields_for(layer):
+        value = getattr(config, name)
+        out[name] = sorted(value) if isinstance(value, (set, frozenset)) else value
+    return out
+
+
+def undeclared_fields(config_cls) -> set[str]:
+    """Config fields declared nowhere — must be empty (enforced by a test)."""
+    names = {f.name for f in dataclasses.fields(config_cls)}
+    return names - set(CONFIG_FIELD_LAYERS) - NO_CACHE_EFFECT

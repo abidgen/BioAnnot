@@ -82,9 +82,11 @@ def _tissue_key(tissues: list[str]) -> str:
 
 
 def _cache_path(gene: str, tissue_key: str) -> Path:
-    """Per-(gene, tissue-set) cache file. min_cells is applied after load, not here,
-    so changing CENSUS_MIN_CELLS reuses one cache file rather than refetching."""
-    return CACHE_DIR / f"{gene}_{tissue_key}.json"
+    """Per-(census version, gene, tissue-set) cache file. The version is part of
+    the path so a CENSUS_VERSION bump can never serve the old release's data.
+    min_cells is applied after load, not here, so changing CENSUS_MIN_CELLS
+    reuses one cache file rather than refetching."""
+    return CACHE_DIR / CENSUS_VERSION / f"{gene}_{tissue_key}.json"
 
 
 def _load_cache(gene: str, tissue: str) -> dict | None:
@@ -102,8 +104,8 @@ def _load_cache(gene: str, tissue: str) -> dict | None:
 
 def _write_cache(gene: str, tissue: str, stats: dict) -> None:
     """Atomically write per-cell-type stats to the cache."""
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = _cache_path(gene, tissue)
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.part")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(stats, f, indent=2)
@@ -217,25 +219,36 @@ async def fetch_cellxgene(
     Results are cached to ``CENSUS_CACHE_DIR/{gene}_{tissue_key}.json``. Returns
     ``{}`` if the fetcher is disabled (ENABLE_CELLXGENE) or there is no data.
     """
-    tissues = _parse_tissues(tissue if tissue is not None else config.census_tissue)
-    tissue_key = _tissue_key(tissues)
     min_cells = CENSUS_MIN_CELLS if min_cells is None else min_cells
-    gene = gene.upper()  # census feature_name uses HGNC symbols
-
     if not ENABLE_CELLXGENE:
         log.info("CellxGene disabled (ENABLE_CELLXGENE); skipping %s", gene)
         return {}
+    return filter_stats(await fetch_cellxgene_stats(gene, tissue), min_cells)
 
+
+async def fetch_cellxgene_stats(
+    gene: str, tissue: str | list[str] | None = None
+) -> dict[str, dict]:
+    """Unfiltered ``{cell_type: {"mean", "n_cells"}}`` for a gene across a tissue
+    set (side-cached per census version). The pipeline snapshots this and applies
+    ``census_min_cells`` afterwards via :func:`filter_stats`, so a min-cells
+    change re-filters cached data instead of re-querying Census."""
+    tissues = _parse_tissues(tissue if tissue is not None else config.census_tissue)
+    tissue_key = _tissue_key(tissues)
+    gene = gene.upper()  # census feature_name uses HGNC symbols
     stats = _load_cache(gene, tissue_key)
     if stats is None:
         stats = await asyncio.to_thread(_query_census, gene, tissues)
         _write_cache(gene, tissue_key, stats)
+    return stats
 
-    filtered = {
-        cell_type: s["mean"]
-        for cell_type, s in stats.items()
-        if s.get("n_cells", 0) >= min_cells
-    }
-    return dict(
-        sorted(filtered.items(), key=lambda kv: kv[1], reverse=True)
-    )
+
+def filter_stats(stats: dict[str, dict], min_cells: int) -> dict[str, float]:
+    """``{cell_type: mean}`` for cell types with ≥ ``min_cells`` cells, sorted by
+    descending mean (vectorized over the stats table)."""
+    if not stats:
+        return {}
+    frame = pd.DataFrame.from_dict(stats, orient="index")
+    kept = frame.loc[frame["n_cells"] >= min_cells, "mean"]
+    kept = kept.sort_values(ascending=False, kind="stable")
+    return {str(k): float(v) for k, v in kept.items()}
