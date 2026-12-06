@@ -340,3 +340,43 @@ def test_report_orders_genes_by_composite_desc(tmp_path, annotations):
     html = _render(tmp_path, annotations, order=[("CD276", 0.90), ("MYCN", 0.20)])
     assert html.index("selectGene('CD276')") < html.index("selectGene('MYCN')")
     assert "class='tab active' data-gene='CD276'" in html
+
+
+# --- report-only evidence sources (plan Steps 2–3) ---
+
+def test_evidence_statuses_render_distinctly(tmp_path, annotations):
+    annotations["MYCN"]["cbioportal"] = {"status": "not_profiled", "data": {"profiled": 0}}
+    annotations["CD276"]["cbioportal"] = {"status": "observed_zero", "data": {
+        "altered": 0, "profiled": 40, "frequency": 0.0, "study": "nbl"}}
+    annotations["CD276"]["modality"] = {"modality_class": "antibody_accessible"}
+    annotations["CD276"]["chembl"] = {"status": "unavailable", "data": {
+        "direct_target_evidence": {}, "modality_class": "antibody_accessible",
+        "note": "Few or no small-molecule records is expected for an antibody-class "
+                "target and says nothing about druggability."}}
+    html = _render(tmp_path, annotations)
+    assert "not covered by this source&#x27;s assay" in html
+    assert "measured — none found" in html
+    assert "says nothing about druggability" in html
+    assert "Report only — not used in the priority score." in html
+    assert "sec-coalteration" not in html   # no analysis file → no tab
+
+
+def test_coalteration_tab_when_analysis_present(tmp_path, annotations):
+    run_dir = tmp_path / "runs" / "20260706_122549"
+    run_dir.mkdir(parents=True)
+    pair = {"gene_a": "CD276", "gene_b": "MYCN", "jointly_profiled": 50,
+            "table": {"both": 9, "a_only": 1, "b_only": 2, "neither": 38},
+            "eligible": True, "odds_ratio_corrected": 80.0,
+            "or_ci95_corrected": [10.0, 600.0], "fisher_p": 1e-6, "q_value_bh": 1e-6,
+            "significant_fdr": True, "tendency": "co-occurrence"}
+    (run_dir / "cbioportal_pairwise.json").write_text(json.dumps({
+        "cohort": {"study": "nbl", "patients": 50, "duplicate_samples_dropped": 3,
+                   "cohort_policy": "one sample per patient", "min_jointly_profiled": 20,
+                   "fdr_threshold": 0.1},
+        "pairs": [pair],
+        "sensitivity_analysis": {"label": "Sensitivity analysis: excluding 2 hypermutated",
+                                 "excluded_samples": ["x"], "pairs": [pair]}}))
+    html = _render(tmp_path, annotations)
+    assert "data-sec='coalteration'" in html and "id='sec-coalteration'" in html
+    assert "Haldane" in html and "Sensitivity analysis" in html
+    assert "<tr class=flag>" in html

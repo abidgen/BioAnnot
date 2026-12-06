@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import xmltodict
 
+from src.aio import RateLimiter
 from src.config import config
 from src.gene_aliases import load_cached_gene_aliases
 from src.utils import (
@@ -21,6 +22,10 @@ log = logging.getLogger("bio_annot.pubmed")
 
 ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+
+# NCBI E-utilities policy: 3 requests/s, 10 with an API key. One limiter for
+# every PubMed request in the process, independent of gene concurrency.
+NCBI_LIMITER = RateLimiter(10.0 if config.ncbi_api_key else 3.0)
 
 
 def _entrez_params() -> dict:
@@ -55,6 +60,7 @@ async def _esearch(term: str, retmax: int) -> list[str]:
         "sort": "relevance",
         **_entrez_params(),
     }
+    await NCBI_LIMITER.wait()
     async with httpx.AsyncClient(timeout=30.0) as client:
         resp = await client.get(ESEARCH_URL, params=params)
         resp.raise_for_status()
@@ -145,6 +151,7 @@ async def fetch_abstracts(pmids: list[str]) -> list[dict[str, Any]]:
         **_entrez_params(),
     }
 
+    await NCBI_LIMITER.wait()
     async with httpx.AsyncClient(timeout=30.0) as client:
         resp = await client.get(EFETCH_URL, params=params)
         resp.raise_for_status()

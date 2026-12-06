@@ -31,6 +31,11 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.utils import load_disease_context, resolve_run_dir
+from scripts.report_sections import (
+    CSS as EVIDENCE_CSS,
+    render_coalteration_section,
+    render_evidence_sections,
+)
 
 # --- Color scheme (kept in one place; emitted as CSS custom properties) ---
 COLORS = {
@@ -450,6 +455,7 @@ def _render_gene_panel(symbol: str, gene: dict, composite: float, active: bool) 
         + _render_pmids(gene.get("source_pmids", []))
         + "</div>"
         + _render_cellxgene(gene.get("cellxgene_expression") or {})
+        + render_evidence_sections(gene)
     )
 
     active_cls = " active" if active else ""
@@ -1007,7 +1013,7 @@ nav.toptabs .toptab.active { background: var(--navy); color: #fff; }
 
 
 JS = r"""
-var SECTIONS = ['genes', 'priority', 'network', 'plots', 'matrix'];
+var SECTIONS = ['genes', 'priority', 'network', 'plots', 'matrix', 'coalteration'];
 var CURRENT_GENE = null;
 
 function activateSection(sec) {
@@ -1237,11 +1243,19 @@ def render_html(
         + _render_pathway_matrix(genes, annotations, disease_context)
         + "</div></section>"
     )
+    # Co-alteration tab only when this run produced a cBioPortal analysis.
+    coalteration = render_coalteration_section(run_dir)
+    tabs = TOP_TABS + ([("coalteration", "Co-alteration")] if coalteration else [])
+    coalteration_section = (
+        "<section class='topsec' id='sec-coalteration'><div class='section'>"
+        f"<h3>Co-alteration — cBioPortal</h3>{coalteration}</div></section>"
+        if coalteration else ""
+    )
 
     top_nav = "<nav class='toptabs'>" + "".join(
         f"<button class='toptab{' active' if sec == 'genes' else ''}' "
         f"data-sec='{sec}' onclick=\"goSec('{sec}')\">{_esc(label)}</button>"
-        for sec, label in TOP_TABS
+        for sec, label in tabs
     ) + "</nav>"
 
     header = (
@@ -1265,9 +1279,10 @@ def render_html(
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
         "<title>BioAnnot Annotation Report</title>"
-        f"<style>{CSS}</style></head><body>"
+        f"<style>{CSS}{EVIDENCE_CSS}</style></head><body>"
         f"{header}{top_nav}<main>"
         f"{genes_section}{priority_section}{network_section}{plots_section}{matrix_section}"
+        f"{coalteration_section}"
         "</main>"
         f"{data_script}"
         f"<script src='{D3_CDN}'></script>"
