@@ -1,0 +1,8 @@
+{
+  "_comment": "TEMPLATE — curate before using for a promotion decision (see src/evaluation.py). Positives: surface-antigen-class targets with clinical antibody/CAR-T programs in pediatric solid tumors. Negatives: DepMap common-essential housekeeping genes. held_out lists controls never used to choose weights. expert_order (optional) is a lab-ranked list, best first.",
+  "disease_context": "neuroblastoma",
+  "positives": ["CD276", "GPC2", "B4GALNT1", "ALK", "L1CAM", "GPC3"],
+  "negatives": ["RPL3", "POLR2A", "PSMA1", "RPS6", "SF3B1", "EEF2"],
+  "held_out": ["GPC2", "L1CAM", "GPC3", "POLR2A", "RPS6", "EEF2"],
+  "expert_order": []
+}
