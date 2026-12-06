@@ -71,6 +71,9 @@ class RunState:
     returncode: int | None = None
     gene_status: dict[str, str] = field(default_factory=dict)
     error: str = ""
+    # "discovery" until the child announces its discovered gene list, then
+    # "annotation" — lets a cancel say which phase it interrupted.
+    phase: str = "annotation"
 
     @property
     def elapsed(self) -> float:
@@ -98,6 +101,7 @@ class RunState:
             "returncode": self.returncode,
             "report_ready": self.report_ready,
             "error": self.error,
+            "phase": self.phase,
         }
 
 
@@ -178,6 +182,8 @@ class PipelineRunner:
                 overrides=dict(overrides),
             )
             state.gene_status = {g: "queued" for g in genes}
+            if env.get("ENABLE_DISCOVERY", "false").lower() == "true":
+                state.phase = "discovery"   # gene list arrives from the child
 
             self._proc = proc
             self._state = state
@@ -200,6 +206,8 @@ class PipelineRunner:
                 match = PROGRESS_RE.search(line)
                 if match:
                     state.gene_status[match["gene"]] = match["status"]
+                elif DISCOVERY_RE.search(line):
+                    adopt_discovered_genes(state)
                 self._append(line)
         finally:
             proc.stdout.close()
@@ -258,7 +266,9 @@ class PipelineRunner:
             return False
 
         state.status = "cancelled"
-        state.error = "Cancelled from the web interface."
+        state.error = ("Cancelled during discovery (no genes annotated yet)."
+                       if state.phase == "discovery"
+                       else "Cancelled from the web interface.")
         try:
             pgid = os.getpgid(proc.pid)
         except ProcessLookupError:
@@ -275,6 +285,20 @@ class PipelineRunner:
         except ProcessLookupError:
             pass
         return True
+
+
+DISCOVERY_RE = re.compile(r"DISCOVERY status=done\b")
+
+
+def adopt_discovered_genes(state: RunState) -> None:
+    """Initialize the gene list from the file discovery wrote atomically before
+    announcing itself — the line carries no gene identities, the file does."""
+    path = state.run_dir / "target_genes.txt"
+    genes = [g.strip().upper() for g in path.read_text(encoding="utf-8").splitlines()
+             if g.strip() and not g.startswith("#")] if path.exists() else []
+    state.genes = genes
+    state.gene_status = {g: "queued" for g in genes}
+    state.phase = "annotation"
 
 
 def _mint_run_id() -> str:

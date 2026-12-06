@@ -21,23 +21,18 @@ from src.config import PipelineConfig
 # Model IDs offered in the model pickers. Rendered as a <datalist> rather than a
 # closed <select> so a newer model can be typed in without a code change.
 #
-# The starred ones accept `temperature=0`. This matters here: src/llm.py asks for
-# temperature=0 and transparently retries without it on models that reject the
-# parameter (Opus 4.8/4.7 and the 5-series return a 400), so extraction on those
-# is nondeterministic run-to-run. Picking a temp-0-capable model is what makes a
-# run reproducible.
-TEMP0_MODELS = (
+# No model is reproducible run-to-run any more: src/llm.py sends no
+# temperature (current models reject it), so reproducibility comes from the
+# resume cache, not decoding. claude-sonnet-4-6 stays first as the tested
+# default; the 5.5 family is offered but not yet validated for this pipeline.
+MODEL_SUGGESTIONS = (
     "claude-sonnet-4-6",
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-haiku-5-5",
     "claude-opus-4-6",
     "claude-haiku-4-5",
 )
-OTHER_MODELS = (
-    "claude-opus-5",
-    "claude-sonnet-5",
-    "claude-opus-4-8",
-    "claude-opus-4-7",
-)
-MODEL_SUGGESTIONS = TEMP0_MODELS + OTHER_MODELS
 
 # Fields the app owns and the user must not edit: the launcher assigns a fresh
 # run directory per run and writes that run's own gene file. Shown read-only so
@@ -55,6 +50,9 @@ GROUP_ORDER = (
     "STRING",
     "GTEx safety",
     "CellxGene",
+    "Extra data sources",
+    "Target discovery",
+    "Adaptive investigation",
     "Scoring weights",
     "Pathway matching",
     "Layout",
@@ -104,12 +102,15 @@ FIELDS: tuple[FormField, ...] = (
     # ---- Models ----------------------------------------------------------
     _f("extraction_model", "EXTRACTION_MODEL", "Models", "Extraction model", "text",
        "Reads abstracts and database records and pulls out structured annotations. "
-       "The bulk of the cost. Models marked ✓ accept temperature=0, which makes "
-       "extraction near-reproducible; the others drift between runs.",
+       "The bulk of the cost. Output varies a little between cold runs on any "
+       "model; cached results are reused, so warm reruns are stable.",
        suggestions=MODEL_SUGGESTIONS),
     _f("merge_model", "MERGE_MODEL", "Models", "Merge model", "text",
        "Reconciles the per-source annotations for a gene into one record. Cheaper "
        "than extraction — only runs for genes with more than one source.",
+       suggestions=MODEL_SUGGESTIONS),
+    _f("chat_model", "CHAT_MODEL", "Models", "Assistant model", "text",
+       "Model behind the command-line assistant (agent_cli.py). Not used by runs.",
        suggestions=MODEL_SUGGESTIONS),
     _f("max_tokens", "MAX_TOKENS", "Models", "Max response tokens", "number",
        "Ceiling on each model reply. Raise only if annotations look truncated.",
@@ -229,6 +230,112 @@ FIELDS: tuple[FormField, ...] = (
        minimum=0.0, maximum=1.0, step=0.05),
 
     # ---- CellxGene -------------------------------------------------------
+    # ---- Extra data sources (report-only; all off by default) --------------
+    _f("enable_cbioportal", "ENABLE_CBIOPORTAL", "Extra data sources",
+       "Add cBioPortal alteration data", "checkbox",
+       "Adds per-gene alteration frequency and gene-pair co-occurrence / mutual "
+       "exclusivity from one cBioPortal study to the report. Does not change the "
+       "ranking."),
+    _f("cbioportal_study", "CBIOPORTAL_STUDY", "Extra data sources",
+       "cBioPortal study ID", "text",
+       "Exactly one study, e.g. nbl_target_2018_pub. Required when cBioPortal is on.",
+       suggestions=("nbl_target_2018_pub", "rms_nih_2014")),
+    _f("cbioportal_molecular_profiles", "CBIOPORTAL_MOLECULAR_PROFILES",
+       "Extra data sources", "Alteration types", "text",
+       "Comma-separated: MUTATION_EXTENDED and/or COPY_NUMBER_ALTERATION."),
+    _f("cbioportal_min_profiled_samples", "CBIOPORTAL_MIN_PROFILED_SAMPLES",
+       "Extra data sources", "Minimum shared samples per gene pair", "number",
+       "A gene pair is only tested when at least this many patients were profiled "
+       "for both genes.", minimum=1, maximum=10000, step=1),
+    _f("cbioportal_fdr_threshold", "CBIOPORTAL_FDR_THRESHOLD", "Extra data sources",
+       "False discovery rate cutoff", "number",
+       "Gene pairs at or below this Benjamini-Hochberg q-value are flagged.",
+       minimum=0.001, maximum=0.5, step=0.01),
+    _f("cbioportal_hypermutation_tmb", "CBIOPORTAL_HYPERMUTATION_TMB",
+       "Extra data sources", "Hypermutation sensitivity cutoff (TMB)", "number",
+       "Above 0, the report adds a second, clearly labeled analysis that leaves out "
+       "samples above this mutation burden. 0 = off. The main analysis is never "
+       "filtered.", minimum=0, maximum=500, step=1),
+    _f("enable_depmap", "ENABLE_DEPMAP", "Extra data sources",
+       "Add DepMap gene essentiality", "checkbox",
+       "Adds how strongly cancer cell lines depend on each gene, in the disease's "
+       "own lineage and in others. The first run downloads several hundred MB. "
+       "Does not change the ranking."),
+    _f("depmap_release", "DEPMAP_RELEASE", "Extra data sources", "DepMap release",
+       "text", "Pinned release name, e.g. DepMap Public 24Q4.",
+       suggestions=("DepMap Public 24Q4",)),
+    _f("depmap_dir", "DEPMAP_DIR", "Extra data sources", "DepMap download folder",
+       "text", "Where DepMap files are stored after the first download."),
+    _f("depmap_dependency_threshold", "DEPMAP_DEPENDENCY_THRESHOLD",
+       "Extra data sources", "Dependency cutoff (Chronos score)", "number",
+       "A cell line counts as dependent on a gene below this score. -0.5 is common; "
+       "-1 is the typical effect of a core essential gene.",
+       minimum=-3, maximum=0, step=0.1),
+    _f("depmap_lineage_map", "DEPMAP_LINEAGE_MAP", "Extra data sources",
+       "Disease to DepMap lineage", "text",
+       "Which DepMap lineages count as the disease, e.g. "
+       "neuroblastoma=Neuroblastoma; separate diseases with ';' and labels with '|'."),
+    _f("enable_chembl", "ENABLE_CHEMBL", "Extra data sources",
+       "Add ChEMBL compound activity", "checkbox",
+       "Adds measured small-molecule activity against each gene's protein. Few "
+       "records is normal for antibody targets. Does not change the ranking."),
+    _f("chembl_min_pchembl", "CHEMBL_MIN_PCHEMBL", "Extra data sources",
+       "Minimum potency (pChEMBL)", "number",
+       "6 means 1 micromolar or better.", minimum=4, maximum=11, step=0.5),
+    _f("chembl_min_assay_confidence", "CHEMBL_MIN_ASSAY_CONFIDENCE",
+       "Extra data sources", "Minimum assay confidence", "number",
+       "9 keeps only assays on this exact protein; 8 also keeps assays on a "
+       "closely related protein, labeled as such.", minimum=8, maximum=9, step=1),
+    _f("enable_clinical_trials", "ENABLE_CLINICAL_TRIALS", "Extra data sources",
+       "Add clinical trials", "checkbox",
+       "Adds ClinicalTrials.gov studies mentioning each gene in the disease. Does "
+       "not change the ranking."),
+    _f("clinical_trials_max_results", "CLINICAL_TRIALS_MAX_RESULTS",
+       "Extra data sources", "Trials per search", "number",
+       "When a search matches more, the report says it is showing a partial list.",
+       minimum=1, maximum=100, step=1),
+    # ---- Target discovery ---------------------------------------------
+    _f("enable_discovery", "ENABLE_DISCOVERY", "Target discovery",
+       "Find candidate targets automatically", "checkbox",
+       "Instead of your gene list, pull candidates for the disease from Open Targets "
+       "(genetics, somatic mutations, expression, animal models — each ranked on its "
+       "own evidence) and annotate them. Every candidate's outcome is recorded."),
+    _f("discovery_channels", "DISCOVERY_CHANNELS", "Target discovery",
+       "Evidence types to search", "text",
+       "Comma-separated Open Targets evidence types."),
+    _f("discovery_limit_per_channel", "DISCOVERY_LIMIT_PER_CHANNEL", "Target discovery",
+       "Candidates per evidence type", "number",
+       "Top candidates taken from each evidence type before combining.",
+       minimum=1, maximum=100, step=1),
+    # ---- Adaptive investigation (report-only) ---------------------------
+    _f("enable_adaptive_loop", "ENABLE_ADAPTIVE_LOOP", "Adaptive investigation",
+       "Let the pipeline dig deeper where useful", "checkbox",
+       "After a gene is ranked, decide whether extra report detail is worth fetching "
+       "(more abstracts, wider trial lists, related compound assays). Never changes "
+       "the ranking."),
+    _f("adaptive_policy", "ADAPTIVE_POLICY", "Adaptive investigation", "Who decides",
+       "text", "'llm' asks the decision model; 'rules' uses fixed rules (no extra "
+       "model calls).", suggestions=("llm", "rules")),
+    _f("adaptive_judge_model", "ADAPTIVE_JUDGE_MODEL", "Adaptive investigation",
+       "Decision model", "text", "Model that decides what to investigate.",
+       suggestions=MODEL_SUGGESTIONS),
+    _f("adaptive_max_passes", "ADAPTIVE_MAX_PASSES", "Adaptive investigation",
+       "Rounds per gene", "number", "Maximum decide-and-fetch rounds for one gene.",
+       minimum=1, maximum=5, step=1),
+    _f("adaptive_call_timeout_s", "ADAPTIVE_CALL_TIMEOUT_S", "Adaptive investigation",
+       "Decision timeout (seconds)", "number",
+       "Each decision call gives up after this long.", minimum=5, maximum=600, step=5),
+    _f("adaptive_call_retries", "ADAPTIVE_CALL_RETRIES", "Adaptive investigation",
+       "Decision retries", "number", "Retries for a failed decision call.",
+       minimum=0, maximum=3, step=1),
+    _f("adaptive_run_budget_calls", "ADAPTIVE_RUN_BUDGET_CALLS", "Adaptive investigation",
+       "Decision calls per run", "number",
+       "Total decision calls allowed across all genes (retries count).",
+       minimum=1, maximum=1000, step=1),
+    _f("adaptive_precheck_confidence", "ADAPTIVE_PRECHECK_CONFIDENCE",
+       "Adaptive investigation", "Skip when confidence is at least", "number",
+       "Genes at or above this confidence with two or more sources skip the decision "
+       "entirely.", minimum=0.5, maximum=1.0, step=0.05),
     _f("enable_cellxgene", "ENABLE_CELLXGENE", "CellxGene",
        "Use single-cell expression", "checkbox",
        "Grounds cell-type claims in measured CellxGene Census data. Turning it off "
@@ -287,6 +394,19 @@ FIELDS: tuple[FormField, ...] = (
        minimum=0.0, maximum=1.0, step=0.05),
 
     # ---- Pathway matching ------------------------------------------------
+    _f("scoring_profile", "SCORING_PROFILE", "Scoring weights", "Scoring formula",
+       "text", "baseline_v1 is the established formula. experimental_v2 adds "
+       "essentiality and alteration terms and is for evaluation only.",
+       suggestions=("baseline_v1", "experimental_v2")),
+    _f("compare_scoring_profiles", "COMPARE_SCORING_PROFILES", "Scoring weights",
+       "Also compare formulas", "text",
+       "Comma-separated formulas to rank side by side (written to "
+       "profile_comparison.tsv). Free: no extra downloads or model calls."),
+    _f("network_centrality_edge_types", "NETWORK_CENTRALITY_EDGE_TYPES",
+       "Scoring weights", "Connection types used for network scores", "text",
+       "Comma-separated. Defaults to shared pathways, shared GO processes, direct "
+       "interactions and STRING interactions. Types left out still appear in the "
+       "network view but don't affect ranking."),
     _f("fuzzy_threshold", "FUZZY_THRESHOLD", "Pathway matching",
        "Name-match strictness", "number",
        "How close a pathway name must be to a canonical Reactome name to count as "
@@ -322,8 +442,22 @@ FIELDS: tuple[FormField, ...] = (
     _f("force_remerge", "FORCE_REMERGE", "Cache", "Force re-merge only", "checkbox",
        "Replays merging from cached extractions — no new fetches or extraction "
        "calls. Much cheaper than a full recompute. Ignored if the above is set."),
-    _f("prune_cache", "PRUNE_CACHE", "Cache", "Clean up stale cache", "checkbox",
-       "Deletes cache entries that no longer match the current settings."),
+    _f("force_refetch_sources", "FORCE_REFETCH_SOURCES", "Cache",
+       "Force re-fetch of source data", "checkbox",
+       "Re-downloads PubMed/UniProt/OpenTargets/STRING/CellxGene data. Extraction "
+       "and merging are reused if the downloaded content turns out unchanged."),
+    _f("prune_cache", "PRUNE_CACHE", "Cache", "Clean up old cache", "checkbox",
+       "Deletes shared cache entries older than the maximum cache age below. "
+       "Each run keeps its own copy of the evidence it used, so this never "
+       "affects past runs."),
+    _f("cache_max_age_days", "CACHE_MAX_AGE_DAYS", "Cache", "Maximum cache age (days)",
+       "number", "Shared cache entries older than this are deleted when cleanup runs.",
+       minimum=1, maximum=3650, step=1),
+    _f("refusal_max_attempts", "REFUSAL_MAX_ATTEMPTS", "Models",
+       "Attempts before a refusal is left for review", "number",
+       "If the model declines a request, it is retried on later runs up to this "
+       "many attempts in total, then left for a person to review.",
+       minimum=1, maximum=5, step=1),
     _f("cache_dir", "CACHE_DIR", "Cache", "Cache directory", "text",
        "Shared across runs, so caching survives from one run to the next."),
 

@@ -179,6 +179,22 @@ class PipelineConfig:
     weight_cellxgene: float = field(
         default_factory=lambda: float(os.getenv("WEIGHT_CELLXGENE", "0.15")))
 
+    # Scoring profile (src/scoring.py). baseline_v1 is the frozen formula;
+    # experimental_v2 must be chosen explicitly. A comma list in
+    # COMPARE_SCORING_PROFILES writes a side-by-side profile_comparison.tsv.
+    scoring_profile: str = field(
+        default_factory=lambda: os.getenv("SCORING_PROFILE", "baseline_v1"))
+    compare_scoring_profiles: str = field(
+        default_factory=lambda: os.getenv("COMPARE_SCORING_PROFILES", ""))
+
+    # Edge types centrality is computed over (plan Step 4a). New edge types are
+    # excluded unless listed here, so adding one never silently moves scores.
+    network_centrality_edge_types: str = field(
+        default_factory=lambda: os.getenv(
+            "NETWORK_CENTRALITY_EDGE_TYPES",
+            "pathway_comembership,go_bp_comembership,direct_interaction,"
+            "string_interaction"))
+
     # Fuzzy matching
     fuzzy_threshold: int = field(
         default_factory=lambda: int(os.getenv("FUZZY_THRESHOLD", "85")))
@@ -242,6 +258,117 @@ class PipelineConfig:
     force_remerge: bool = field(
         default_factory=lambda:
         os.getenv("FORCE_REMERGE", "false").lower() == "true"
+    )
+
+    # cBioPortal (plan Step 2) — report-only; off until a user opts in. One
+    # explicit study per run; no cross-study selection or aggregation in v1.
+    enable_cbioportal: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_CBIOPORTAL", "false").lower() == "true")
+    cbioportal_study: str = field(
+        default_factory=lambda: os.getenv("CBIOPORTAL_STUDY", ""))
+    cbioportal_molecular_profiles: str = field(
+        default_factory=lambda: os.getenv(
+            "CBIOPORTAL_MOLECULAR_PROFILES", "MUTATION_EXTENDED,COPY_NUMBER_ALTERATION"))
+    # Minimum jointly profiled samples for a gene pair to enter the FDR family.
+    cbioportal_min_profiled_samples: int = field(
+        default_factory=lambda: int(os.getenv("CBIOPORTAL_MIN_PROFILED_SAMPLES", "20")))
+    cbioportal_fdr_threshold: float = field(
+        default_factory=lambda: float(os.getenv("CBIOPORTAL_FDR_THRESHOLD", "0.10")))
+    # > 0 adds a labeled sensitivity analysis excluding samples above this TMB
+    # (mutations/Mb). 0 = off. Never applied to the primary analysis.
+    cbioportal_hypermutation_tmb: float = field(
+        default_factory=lambda: float(os.getenv("CBIOPORTAL_HYPERMUTATION_TMB", "0")))
+
+    # DepMap (plan Step 3a) — report-only; off by default (large first download).
+    enable_depmap: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_DEPMAP", "false").lower() == "true")
+    depmap_release: str = field(
+        default_factory=lambda: os.getenv("DEPMAP_RELEASE", "DepMap Public 24Q4"))
+    depmap_dir: str = field(
+        default_factory=lambda: os.getenv("DEPMAP_DIR", "refs/depmap/"))
+    # Chronos gene effect below this = "dependent" (the one definition used).
+    depmap_dependency_threshold: float = field(
+        default_factory=lambda: float(os.getenv("DEPMAP_DEPENDENCY_THRESHOLD", "-0.5")))
+    # Explicit disease → DepMap lineage labels (matched against OncotreeLineage
+    # or OncotreePrimaryDisease); never inferred. "disease=Label|Label; ..."
+    depmap_lineage_map: str = field(
+        default_factory=lambda: os.getenv(
+            "DEPMAP_LINEAGE_MAP",
+            "neuroblastoma=Neuroblastoma;rhabdomyosarcoma=Embryonal Rhabdomyosarcoma"
+            "|Alveolar Rhabdomyosarcoma|Rhabdomyosarcoma"))
+
+    # ChEMBL (plan Step 3b) — report-only; off by default.
+    enable_chembl: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_CHEMBL", "false").lower() == "true")
+    chembl_min_pchembl: float = field(
+        default_factory=lambda: float(os.getenv("CHEMBL_MIN_PCHEMBL", "6.0")))
+    # 9 = direct single-protein assignment only; 8 also admits homology-assigned
+    # records, which are labeled as such.
+    chembl_min_assay_confidence: int = field(
+        default_factory=lambda: int(os.getenv("CHEMBL_MIN_ASSAY_CONFIDENCE", "9")))
+
+    # ClinicalTrials.gov (plan Step 3c) — report-only; off by default.
+    enable_clinical_trials: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_CLINICAL_TRIALS", "false").lower() == "true")
+    clinical_trials_max_results: int = field(
+        default_factory=lambda: int(os.getenv("CLINICAL_TRIALS_MAX_RESULTS", "20")))
+
+    # Bounded orchestration over report-only depth (plan Step 5). Off by default;
+    # never changes any scored field.
+    enable_adaptive_loop: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_ADAPTIVE_LOOP", "false").lower() == "true")
+    # "llm" (decision model) or "rules" (deterministic baseline policy).
+    adaptive_policy: str = field(
+        default_factory=lambda: os.getenv("ADAPTIVE_POLICY", "llm"))
+    adaptive_judge_model: str = field(
+        default_factory=lambda: os.getenv("ADAPTIVE_JUDGE_MODEL", "claude-sonnet-4-6"))
+    adaptive_max_passes: int = field(
+        default_factory=lambda: int(os.getenv("ADAPTIVE_MAX_PASSES", "2")))
+    adaptive_call_timeout_s: float = field(
+        default_factory=lambda: float(os.getenv("ADAPTIVE_CALL_TIMEOUT_S", "60")))
+    adaptive_call_retries: int = field(
+        default_factory=lambda: int(os.getenv("ADAPTIVE_CALL_RETRIES", "1")))
+    # Decision calls across the whole run (reserved at dispatch incl. retries).
+    adaptive_run_budget_calls: int = field(
+        default_factory=lambda: int(os.getenv("ADAPTIVE_RUN_BUDGET_CALLS", "50")))
+    # Skip the decision call when confidence ≥ this and ≥ 2 sources merged.
+    adaptive_precheck_confidence: float = field(
+        default_factory=lambda: float(os.getenv("ADAPTIVE_PRECHECK_CONFIDENCE", "0.85")))
+
+    # Autonomous target discovery (plan Step 8). When on, the gene list comes
+    # from OpenTargets for DISEASE_CONTEXT instead of GENE_LIST. Off by default.
+    enable_discovery: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_DISCOVERY", "false").lower() == "true")
+    # Evidence datatype channels, each ranked on its own score, then unioned.
+    discovery_channels: str = field(
+        default_factory=lambda: os.getenv(
+            "DISCOVERY_CHANNELS",
+            "genetic_association,somatic_mutation,rna_expression,animal_model"))
+    discovery_limit_per_channel: int = field(
+        default_factory=lambda: int(os.getenv("DISCOVERY_LIMIT_PER_CHANNEL", "10")))
+
+    # Conversational CLI (agent_cli.py, plan Step 7). Held on the tested model
+    # until the 5.5-family move (plan Step 0c) is evaluated.
+    chat_model: str = field(
+        default_factory=lambda: os.getenv("CHAT_MODEL", "claude-sonnet-4-6"))
+
+    # Force a re-fetch of the per-source snapshots only (PubMed, UniProt,
+    # OpenTargets, STRING, CellxGene). Extraction / merge / assembly are reused
+    # when the re-fetched content hash is unchanged. See src/cache/.
+    force_refetch_sources: bool = field(
+        default_factory=lambda:
+        os.getenv("FORCE_REFETCH_SOURCES", "false").lower() == "true"
+    )
+    # Age-based eviction for the shared cache (every layer, by stored_at). Each
+    # run directory keeps the evidence it consumed, so eviction never loses a
+    # past run's reproducibility.
+    cache_max_age_days: int = field(
+        default_factory=lambda: int(os.getenv("CACHE_MAX_AGE_DAYS", "90"))
+    )
+    # Total LLM attempts for one exact request before a refusal stops being
+    # retried and is surfaced for human review (src/cache/attempts.py).
+    refusal_max_attempts: int = field(
+        default_factory=lambda: int(os.getenv("REFUSAL_MAX_ATTEMPTS", "2"))
     )
 
     def __post_init__(self):

@@ -93,8 +93,9 @@ async def start_run(request: Request) -> JSONResponse:
     overrides = payload.get("overrides") or {}
 
     problems: list[str] = []
-    if not genes:
-        problems.append("Enter at least one gene symbol.")
+    discovering = str(overrides.get("enable_discovery", "")).lower() in ("true", "1", "on")
+    if not genes and not discovering:
+        problems.append("Enter at least one gene symbol, or turn on target discovery.")
     if not str(overrides.get("disease_context", "")).strip():
         problems.append("Enter a disease context.")
     problems.extend(validate_overrides(overrides))

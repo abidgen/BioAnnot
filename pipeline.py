@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-import hashlib
 import json
 import logging
 import os
@@ -36,21 +35,19 @@ load_dotenv()
 from src.config import config, PipelineConfig
 from src.utils import (
     setup_logging, load_gene_list, load_ref_set, load_disease_context,
-    disease_terms_cache_path,
 )
 from src.disease_terms import ensure_disease_terms
 from src.census_tissue import ensure_census_tissue
 from src.gene_aliases import (
     alias_resolution_summary,
     ensure_gene_aliases,
-    gene_aliases_cache_path,
     load_cached_gene_aliases,
 )
 from src.fetchers.pubmed import search_pmids, fetch_abstracts
 from src.fetchers.uniprot import fetch_uniprot
 from src.fetchers.opentargets import fetch_opentargets
 from src.fetchers.string_db import fetch_string
-from src.fetchers.cellxgene import fetch_cellxgene
+from src.fetchers.cellxgene import fetch_cellxgene_stats, filter_stats
 from src.extractor import (
     extract_from_text,
     extract_from_uniprot,
@@ -65,9 +62,31 @@ from src.merger import (
 from src.tractability import attach_tractability
 from src.pathways import SYNONYMS_PATH
 from src.filters.gtex_safety import assess_safety
+from src.llm import RefusalError
+from src.evidence import (
+    envelope,
+    classify_pubmed, classify_record, classify_string, classify_cellxgene,
+    classify_tractability, has_failure, record_status,
+)
+from src.gene_identity import classify_identity, resolve_gene_identity, validated
+from src.fetchers.cbioportal import fetch_panel_snapshot
+from src.cbioportal import per_gene_frequency, run_panel_analysis
+from src.fetchers.depmap import DepMapRelease, ensure_release, gene_dependency, parse_lineage_map
+from src.fetchers.chembl import fetch_direct_target_evidence, fetch_related_antigen_evidence
+from src.fetchers.clinicaltrials import fetch_trials
+from src.modality import ESSENTIALITY_RELEVANCE, SPARSE_CHEMBL_NOTE, classify_modality
+from src.orchestrator import RunBudget, investigate, make_action_runner
+from src import discovery, scoring
+from src.discovery import discover_targets_for_disease
+from src.cache import assembly
+from src.cache.fields import config_slice
+from src.cache.hashing import file_fingerprint
+from src.cache.layers import CachePolicy
+from src.cache.llm_cache import LLMCacheScope, RefusalNeedsReview, llm_cache_scope
+from src.cache.sources import fetch_snapshot
+from src.cache.store import CacheLayer, atomic_write_json
 from src.network import (
     build_target_network,
-    compute_priority_scores,
     save_network,
     save_prioritized_tsv,
 )
@@ -183,8 +202,7 @@ class RunStats:
     genes_failed: int = 0
     genes_cached: int = 0
     genes_remerged: int = 0
-    cache_raw_pruned: int = 0
-    cache_final_pruned: int = 0
+    cache_pruned: int = 0
     llm_calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -310,11 +328,8 @@ class RunStats:
         # Cache-prune line is shown only when something was actually pruned, so a
         # clean run isn't cluttered.
         prune_rows = []
-        if self.cache_raw_pruned or self.cache_final_pruned:
-            prune_rows = [_row(
-                f"   Cache pruned: {self.cache_raw_pruned} raw, "
-                f"{self.cache_final_pruned} final"
-            )]
+        if self.cache_pruned:
+            prune_rows = [_row(f"   Cache pruned: {self.cache_pruned} expired files")]
 
         lines = [
             "",
@@ -324,7 +339,7 @@ class RunStats:
             _row(" Genes"),
             _row(f"   Total:      {self.genes_total:<4}  Succeeded: {self.genes_succeeded:<4}"),
             _row(f"   Failed:     {self.genes_failed:<4}  Cached:    {self.genes_cached:<4}"),
-            _row(f"   Remerged:   {self.genes_remerged:<4} (raw-cache, no fetch/extract)"),
+            _row(f"   Reassembled:{self.genes_remerged:<4} (cached sources + extraction)"),
             *prune_rows,
             *self._alias_rows(),
             *self._model_rows(),
@@ -348,189 +363,22 @@ class RunStats:
         print(report)
 
 
-async def run_fetch_stage(gene: str, config: PipelineConfig) -> dict[str, Any]:
-    """Fetch raw data from PubMed, UniProt, OpenTargets.
-
-    Returns a dict with the assembled PubMed abstract text (plus its PMIDs) and
-    the raw UniProt / OpenTargets records (``{}`` when a source has no entry).
-    """
-    pmids = await search_pmids(gene, config.pubmed_max_results)
-    abstracts = await fetch_abstracts(pmids)
-    pubmed_text = "\n\n".join(
-        f"PMID:{a['pmid']}\n{a['abstract']}" for a in abstracts
-    )
-    up_data = await fetch_uniprot(gene)
-    ot_data = await fetch_opentargets(gene)
-    return {
-        "pmids": pmids,
-        "pubmed_text": pubmed_text,
-        "uniprot": up_data,
-        "opentargets": ot_data,
-    }
-
-
-async def run_extract_stage(
-    gene: str, fetched: dict[str, Any], config: PipelineConfig
-) -> tuple[list[dict], list[dict], list[dict]]:
-    """Extract structured annotations from each source.
-
-    Runs the LLM extractor over PubMed text, UniProt, and OpenTargets, persists
-    the per-source extractions to ``{run_dir}/raw/{gene}_raw.json``, and returns
-    ``(extractions, usages, literature_pathways)`` — every successful per-source
-    extraction (**pre-confidence-filter**), the per-call token-usage dicts for
-    stats accounting, and the PubMed grounded pathway selections. The confidence
-    gate is applied later, at consumption in ``run_gene``, so the raw cache stores
-    the unfiltered extractions and a ``CONFIDENCE_THRESHOLD`` change is honored by
-    re-filtering on a re-merge rather than forcing re-extraction.
-
-    Two ID-backed structured sources supply the candidate set for grounded
-    selection (generation → selection): OpenTargets' Reactome pathways and UniProt
-    GO biological-process terms. Offering both means the literature verifies the
-    structured associations rather than the extractor inventing pathways from
-    function-description prose.
-    """
-    usages: list[dict] = []
-
-    up_data = fetched["uniprot"]
-    ot_data = fetched["opentargets"]
-
-    # ID-backed pathway names from both structured sources are the selection
-    # candidates offered to the PubMed extractor (OpenTargets Reactome pathways +
-    # UniProt GO biological-process terms), OpenTargets first and case-insensitively
-    # deduped. An empty list (e.g. CD276, no OT pathways and no GO-BP terms)
-    # restricts PubMed pathways to those the abstracts name outright.
-    ot_candidates = [p["name"] for p in structured_pathways_from_opentargets(ot_data)]
-    go_candidates = [p["name"] for p in structured_pathways_from_uniprot(up_data)]
-    candidates: list[str] = []
-    seen_cand: set[str] = set()
-    for name in ot_candidates + go_candidates:
-        if name.lower() in seen_cand:
-            continue
-        seen_cand.add(name.lower())
-        candidates.append(name)
-
-    pubmed_ann, pubmed_usage = await extract_from_text(
-        gene, fetched["pubmed_text"], fetched["pmids"],
-        pathway_candidates=candidates,
-    )
-    usages.append(pubmed_usage)
-    # The PubMed selections (name + quote) drive pathway categorization downstream.
-    # Captured here, independent of the confidence gate and the merge, so the
-    # pathway record is deterministic given the raw cache.
-    literature_pathways = pubmed_ann.get("pathways") or []
-
-    uniprot_ann = None
-    if up_data:
-        uniprot_ann, uniprot_usage = await extract_from_uniprot(gene, up_data)
-        usages.append(uniprot_usage)
-
-    ot_ann = None
-    if ot_data:
-        ot_ann, ot_usage = await extract_from_opentargets(gene, ot_data)
-        usages.append(ot_usage)
-
-    # Persist the raw per-source LLM extractions for provenance/debugging.
-    # (STRING partners are persisted with the merged record, not here.)
-    raw_path = RUN_DIR / "raw" / f"{gene}_raw.json"
-    with open(raw_path, "w", encoding="utf-8") as f:
-        json.dump(
-            {"pubmed": pubmed_ann, "uniprot": uniprot_ann, "opentargets": ot_ann},
-            f,
-            indent=2,
-        )
-
-    # Return every successful per-source extraction, unfiltered; run_gene applies
-    # the confidence gate at consumption (see docstring).
-    extractions = [a for a in [pubmed_ann, uniprot_ann, ot_ann] if a]
-    return extractions, usages, literature_pathways
-
-
-async def run_merge_stage(
-    gene: str, extractions: list[dict], config: PipelineConfig
-) -> tuple[dict | None, dict | None]:
-    """Merge and resolve conflicts across sources.
-
-    Returns ``(merged, usage)``. ``merged`` is ``None`` (a clean skip, logged)
-    when no source cleared the confidence gate, so the gene is excluded from
-    output without being treated as a failure. ``usage`` is the merge call's
-    token-usage dict, or ``None`` when no LLM merge call was made (single source
-    or no sources).
-    """
-    if not extractions:
-        log.warning("No high-confidence sources for %s", gene)
-        return None, None
-    return await merge_annotations(gene, extractions, _reactome_ref())
-
-
-async def run_enrich_stage(
-    gene: str, merged: dict, config: PipelineConfig
-) -> dict:
-    """Enrich the merged record with STRING, GTEx, and CellxGene.
-
-    Mutates and returns ``merged`` with ``string_interactors``,
-    ``safety_assessment``, and (when enabled) ``cellxgene_expression`` plus
-    measured cell types unioned into ``cellular_states``.
-    """
-    # STRING PPI partners (factual, not LLM-extracted) for the network builder.
-    string_interactors = await fetch_string(gene)
-    merged["string_interactors"] = string_interactors
-
-    # GTEx normal-tissue safety assessment for the network scorer.
-    safety = assess_safety(gene)
-    merged["safety_assessment"] = safety
-    if safety.get("safety_flag"):
-        log.warning(
-            "Safety flag for %s: high normal expression in %d sensitive tissues %s "
-            "(max %.1f TPM)",
-            gene,
-            safety.get("tissue_count_above_threshold", 0),
-            safety.get("high_expression_tissues", []),
-            safety.get("max_tpm", 0.0),
-        )
-
-    # CellxGene Census single-cell expression — grounds cellular_states in
-    # measured per-cell-type expression for the configured tissue.
-    if config.enable_cellxgene:
-        census_data = await fetch_cellxgene(gene)
-        merged["cellxgene_expression"] = {
-            "tissue": config.census_tissue,
-            "census_version": config.census_version,
-            "top_cell_types": [
-                {"cell_type": k, "mean_expr": v}
-                for k, v in list(census_data.items())[:10]
-            ],
-            "cell_type_count": len(census_data),
-        }
-        # Union the top 5 measured cell types into cellular_states (prefixed so
-        # their provenance is distinguishable from LLM-extracted states), order-
-        # preserving and deduped.
-        top5 = [f"CellxGene: {ct}" for ct in list(census_data.keys())[:5]]
-        merged["cellular_states"] = list(
-            dict.fromkeys(merged.get("cellular_states", []) + top5)
-        )
-
-    return merged
-
-
-# ── Two-layer resume cache ────────────────────────────────────────────────────
+# ── Per-gene stages over the five-layer cache (src/cache/) ────────────────────
 #
-# The cache is split into two independent layers so that editing the pathway
-# synonym map or the Reactome reference can refresh annotations WITHOUT paying for
-# fetch + extract again:
+#   sources/{source}  per-(source, gene) snapshots  — fetch_snapshot()
+#   extract           one record per extraction LLM call (llm_request_hash)
+#   merge             one record per merge LLM call (llm_request_hash)
+#   final             per-gene assembly, served only if every recorded
+#                     dependency is still fresh AND content-identical
+#   (panels/          cohort-level snapshots — cBioPortal, Step 2)
 #
-#   Layer 1 — raw extraction cache   outputs/cache/raw/{gene}_{extract_key}.json
-#       The unfiltered per-source extractions (the confidence gate is applied at
-#       merge time, not here). Keyed by fetch + extract inputs ONLY (gene, disease
-#       context, extraction model, PubMed depth, extraction-prompt version).
-#       Excludes the synonym map, the Reactome reference, the confidence threshold,
-#       and all merge/enrich params — so editing any of those never invalidates it.
+# FORCE_RERUN bypasses every layer; FORCE_REFETCH_SOURCES only the snapshots
+# (extraction/merge are reused when the re-fetched content is unchanged);
+# FORCE_REMERGE only merge + assembly. See src/cache/layers.py:CachePolicy.
 #
-#   Layer 2 — final enriched cache   outputs/cache/final/{gene}_{full_key}.json
-#       The final enriched record (unchanged contents/schema). Keyed by the
-#       extract_key PLUS the synonym-map and Reactome-reference file hashes and the
-#       downstream config (confidence threshold, merge model, merge/enrich params)
-#       — so editing any of those invalidates only this layer, and the raw layer
-#       (hence fetch + extract) stays valid for a fetch/extract-free re-merge.
+# Every run directory keeps the evidence each gene consumed
+# (raw/{gene}_raw.json) — on a cache hit too — so the shared cache can be
+# evicted by age without losing a past run's reproducibility.
 #
 # Bump EXTRACT_PROMPT_VERSION whenever the extractor's prompt or output contract
 # changes in a way that should invalidate cached raw extractions.
@@ -584,460 +432,617 @@ async def run_enrich_stage(
 #        structurally (src/fetchers/opentargets.py drugAndClinicalCandidates) and
 #        listed in the report. The raw-cache payload gained known_drugs, so v11
 #        entries lack them and must regenerate.
-EXTRACT_PROMPT_VERSION = "12"
-
-RAW_CACHE_SUBDIR = "raw"
-FINAL_CACHE_SUBDIR = "final"
-
-
-# Memoize file fingerprints within a process: (path, mtime_ns, size) → digest.
-# The synonym map and Reactome reference don't change mid-run, so each is read +
-# hashed at most once even though make_full_key is called ~2x per gene. Keying on
-# stat() means an edit (new mtime/size) still produces a fresh digest.
-_FINGERPRINT_CACHE: dict[tuple, str] = {}
+#   v13: output protocol migrated from forced tool_choice + temperature=0 to
+#        structured outputs (output_config.format) with no temperature
+#        (src/llm.py) — decoding changed, so v12 extractions must regenerate.
+EXTRACT_PROMPT_VERSION = "13"
 
 
-def _file_fingerprint(path) -> str:
-    """A short content hash of a file, or "absent" if it does not exist.
+def _fetch_pubmed(gene: str, cfg: PipelineConfig, identity: dict):
+    async def run() -> dict:
+        pmids = await search_pmids(gene, cfg.pubmed_max_results, cfg.pubmed_extract_limit)
+        return {"pmids": pmids, "abstracts": await fetch_abstracts(pmids)}
+    return run()
 
-    Used to fold the synonym map and Reactome reference into the final cache key
-    so any edit to either file changes the key (and only the final layer's key).
-    The content hash is computed once per (path, mtime, size) and cached, so the
-    large Reactome file is not re-read on every key computation in a run.
-    """
-    p = Path(path)
+
+# Every per-gene source in one registry: (fetch coroutine factory, status
+# classifier). A factory takes (gene, config, identity) — ``identity`` is the
+# validated record from src/gene_identity.py ({} for the identity fetch
+# itself). New sources plug in here and inherit caching + status handling.
+SOURCE_SPECS: dict[str, tuple] = {
+    "identity": (lambda gene, cfg, ids: resolve_gene_identity(gene), classify_identity),
+    "pubmed": (_fetch_pubmed, classify_pubmed),
+    "uniprot": (lambda gene, cfg, ids: fetch_uniprot(
+        gene, accession=validated(ids, "uniprot_accession")), classify_record),
+    "opentargets": (lambda gene, cfg, ids: fetch_opentargets(
+        gene, ensembl_id=validated(ids, "ensembl_id")), classify_record),
+    "string": (lambda gene, cfg, ids: fetch_string(
+        gene, min_score=cfg.string_min_score, limit=cfg.string_limit), classify_string),
+    "cellxgene": (lambda gene, cfg, ids: fetch_cellxgene_stats(gene, cfg.census_tissue),
+                  classify_cellxgene),
+}
+
+# Which validated identity axis keys each source's lookup (part of its query key).
+IDENTITY_AXIS = {"uniprot": "uniprot_accession", "opentargets": "ensembl_id",
+                 "chembl": "uniprot_accession", "depmap": "entrez_id"}
+
+
+def source_query(
+    source: str, gene: str, cfg: PipelineConfig, identity: dict | None = None
+) -> dict:
+    """What a source snapshot is keyed on: its declared config fields, the
+    validated identity cross-reference it looks up by, and — for PubMed — the
+    resolved query terms and gene aliases that shape the search."""
+    query = config_slice(cfg, f"source:{source}")
+    if source in IDENTITY_AXIS:
+        query["id"] = validated(identity, IDENTITY_AXIS[source])
+    if source == "pubmed":
+        query["query_terms"] = load_disease_context()["pubmed_query_terms"]
+        query["aliases"] = load_cached_gene_aliases(gene) or []
+    return query
+
+
+async def snapshot_source(
+    source: str, gene: str, cfg: PipelineConfig, policy: CachePolicy,
+    identity: dict | None = None,
+) -> dict:
+    fetch, classify = SOURCE_SPECS[source]
+    return await fetch_snapshot(
+        policy, source, gene, source_query(source, gene, cfg, identity),
+        lambda: fetch(gene, cfg, identity or {}), classify,
+    )
+
+
+async def run_fetch_stage(
+    gene: str, cfg: PipelineConfig, policy: CachePolicy
+) -> dict[str, dict]:
+    """Resolve the gene's identity, then snapshot PubMed, UniProt and
+    OpenTargets (concurrently) using its validated cross-references."""
+    identity = await snapshot_source("identity", gene, cfg, policy)
+    ids = identity["data"] or {}
+    names = ("pubmed", "uniprot", "opentargets")
+    records = await asyncio.gather(
+        *(snapshot_source(n, gene, cfg, policy, ids) for n in names))
+    return {"identity": identity, **dict(zip(names, records))}
+
+
+def pubmed_text(abstracts: list[dict]) -> str:
+    """Render abstracts in fetched (relevance) order — the order decides what
+    survives EXTRACTION_MAX_WORDS truncation, so it must never be re-sorted."""
+    return "\n\n".join(f"PMID:{a['pmid']}\n{a['abstract']}" for a in abstracts)
+
+
+def pathway_candidates(up_data: dict, ot_data: dict) -> list[str]:
+    """ID-backed pathway names offered to the PubMed extractor for grounded
+    selection: OpenTargets Reactome first, then UniProt GO-BP, deduped
+    case-insensitively. Empty → PubMed pathways only where abstracts name them."""
+    names = ([p["name"] for p in structured_pathways_from_opentargets(ot_data)]
+             + [p["name"] for p in structured_pathways_from_uniprot(up_data)])
+    seen: set[str] = set()
+    out: list[str] = []
+    for name in names:
+        if name.lower() not in seen:
+            seen.add(name.lower())
+            out.append(name)
+    return out
+
+
+async def _attempt(source: str, coro, statuses: dict) -> tuple[dict | None, dict | None]:
+    """Await one extraction; a refusal marks that source ``refused`` and lets the
+    gene continue on its other sources instead of failing outright."""
     try:
-        st = p.stat()
-    except OSError:
-        return "absent"
-    cache_key = (str(p), st.st_mtime_ns, st.st_size)
-    digest = _FINGERPRINT_CACHE.get(cache_key)
-    if digest is None:
-        digest = hashlib.md5(p.read_bytes()).hexdigest()[:12]
-        _FINGERPRINT_CACHE[cache_key] = digest
-    return digest
+        return await coro
+    except (RefusalError, RefusalNeedsReview) as exc:
+        log.warning("%s extraction refused: %s", source, exc)
+        statuses[source] = "refused"
+        return None, None
 
 
-def _disease_terms_fingerprint(context: str) -> str:
-    """Content hash of the auto-derived disease-terms set for ``context``, or "absent".
+@dataclass
+class RunContext:
+    """Run-level inputs shared by every gene (fetched once in main())."""
+    panel: dict | None = None        # cBioPortal panel snapshot record
+    panel_error: str = ""            # why the panel is missing, if it failed
+    depmap: Any = None               # loaded DepMapRelease
+    depmap_error: str = ""
+    budget: RunBudget | None = None  # orchestrator's run-level call budget
 
-    Folded into the raw extraction key so a ``REFRESH_DISEASE_TERMS`` run whose new
-    term set changes the PubMed query invalidates cached extractions. Hashes ONLY
-    ``pubmed_query_terms`` — the slice of the term set that shapes the raw fetch —
-    so scoring-only synonym edits (an enrich-layer input) don't needlessly re-run
-    fetch/extract, and the cache file's volatile ``generated_at`` timestamp is
-    ignored (a re-derivation with an unchanged term set keeps the same key). Reads
-    the cache file at ``disease_terms_cache_path(context)``; returns "absent" when
-    no cache exists (manual DISEASE_TERMS or fallback path), leaving the key
-    determined by ``disease_context`` alone.
-    """
-    path = disease_terms_cache_path(context)
+
+async def _prepare_cbioportal(genes, cfg, policy, ctx: RunContext) -> None:
+    identities = await asyncio.gather(
+        *(snapshot_source("identity", g, cfg, policy) for g in genes))
+    entrez = {g: validated(r["data"], "entrez_id") for g, r in zip(genes, identities)}
+    profiles = [p.strip() for p in cfg.cbioportal_molecular_profiles.split(",") if p.strip()]
     try:
-        st = path.stat()
-    except OSError:
-        return "absent"
-    cache_key = ("disease_terms", str(path), st.st_mtime_ns, st.st_size)
-    digest = _FINGERPRINT_CACHE.get(cache_key)
-    if digest is None:
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            return "absent"
-        query = [str(t).lower() for t in data.get("pubmed_query_terms", [])
-                 if str(t).strip()]
-        digest = hashlib.md5("|".join(query).encode()).hexdigest()[:12]
-        _FINGERPRINT_CACHE[cache_key] = digest
-    return digest
+        ctx.panel = await fetch_snapshot(
+            policy, "cbioportal", cfg.cbioportal_study,
+            {"study": cfg.cbioportal_study, "profiles": profiles,
+             "genes": sorted((g, e) for g, e in entrez.items())},
+            lambda: fetch_panel_snapshot(cfg.cbioportal_study, entrez, profiles),
+            lambda data: "ok" if data and data.get("samples") else "unavailable",
+            layer_prefix="panels",
+        )
+    except Exception as exc:  # noqa: BLE001 — report-only source
+        log.error("cBioPortal panel fetch failed (%s); continuing without it", exc)
+        ctx.panel_error = str(exc)
 
 
-def _gene_alias_fingerprint(gene: str) -> str:
-    """Content hash of the auto-derived PubMed aliases for ``gene``, or "absent".
-
-    Folded into the raw extraction key because the alias set shapes the PubMed
-    query (and therefore the fetched abstracts), so a ``REFRESH_GENE_ALIASES`` run
-    that changes a gene's aliases invalidates its cached extraction. Hashes ONLY
-    the ``aliases`` list, so the cache file's volatile ``generated_at`` timestamp
-    is ignored — a re-derivation yielding the same aliases keeps the same key.
-    Returns "absent" when no cache exists (AUTO_GENE_ALIASES off, or derivation
-    skipped), leaving the key determined by the gene symbol alone.
-    """
-    path = gene_aliases_cache_path(gene)
+async def _prepare_depmap(cfg, ctx: RunContext) -> None:
+    """Download (once, under a lock) and load the pinned release — here, before
+    any gene task exists, never lazily from concurrent tasks."""
     try:
-        st = path.stat()
-    except OSError:
-        return "absent"
-    cache_key = ("gene_aliases", str(path), st.st_mtime_ns, st.st_size)
-    digest = _FINGERPRINT_CACHE.get(cache_key)
-    if digest is None:
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            return "absent"
-        aliases = [str(a).lower() for a in data.get("aliases", []) if str(a).strip()]
-        digest = hashlib.md5("|".join(aliases).encode()).hexdigest()[:12]
-        _FINGERPRINT_CACHE[cache_key] = digest
-    return digest
+        directory = await ensure_release(cfg.depmap_release, Path(cfg.depmap_dir))
+        ctx.depmap = await asyncio.to_thread(DepMapRelease, directory, cfg.depmap_release)
+    except Exception as exc:  # noqa: BLE001 — report-only source
+        log.error("DepMap %s unavailable (%s); continuing without it",
+                  cfg.depmap_release, exc)
+        ctx.depmap_error = str(exc)
 
 
-def make_extract_key(gene: str, config: PipelineConfig) -> str:
-    """Cache key for the raw extraction layer (fetch + extract inputs only).
-
-    Digests the gene, the disease context (which shapes the PubMed query and the
-    extractor system prompt), the auto-derived disease-terms fingerprint (the
-    resolved PubMed query terms, so a REFRESH_DISEASE_TERMS run with a changed term
-    set invalidates cached extractions), the gene's auto-derived alias fingerprint
-    (which shapes the gene half of that query), the extraction model, the PubMed
-    candidate-pool depth and extract limit, the extractor's word-truncation budget,
-    and the extraction-prompt version. Deliberately excludes the synonym map, the
-    Reactome reference, and every merge/enrich parameter so synonym/reference edits
-    leave the raw layer valid.
-
-    DO NOT add the synonym-map or Reactome-reference hash here — those belong in
-    ``make_full_key`` (the final layer). Folding them in would couple the two cache
-    layers and silently break the fetch/extract-free re-merge after a synonym
-    edit. (The disease-terms and gene-alias fingerprints ARE raw-layer inputs —
-    both change the PubMed fetch — so they belong here, unlike those two.) The test
-    ``tests/test_cache.py::test_extract_key_excludes_merge_and_enrich_params``
-    guards this invariant.
-    """
-    components = "|".join([
-        gene,
-        config.disease_context,
-        _disease_terms_fingerprint(config.disease_context),
-        _gene_alias_fingerprint(gene),
-        config.extraction_model,
-        str(config.pubmed_max_results),
-        str(config.pubmed_extract_limit),
-        str(config.extraction_max_words),
-        EXTRACT_PROMPT_VERSION,
-    ])
-    return hashlib.md5(components.encode()).hexdigest()[:12]
+async def prepare_run_context(
+    genes: list[str], cfg: PipelineConfig, policy: CachePolicy
+) -> RunContext:
+    """Fetch run-level data before per-gene processing: the cBioPortal panel
+    (one call for the whole gene set) and the DepMap release. Failures are
+    recorded, not raised — both are report-only and must not sink the run."""
+    ctx = RunContext(budget=RunBudget(cfg.adaptive_run_budget_calls))
+    if cfg.enable_cbioportal and cfg.cbioportal_study:
+        await _prepare_cbioportal(genes, cfg, policy, ctx)
+    if cfg.enable_depmap:
+        await _prepare_depmap(cfg, ctx)
+    return ctx
 
 
-# Config fields that change the FINAL record given the same raw extractions, i.e.
-# everything consumed downstream of extraction: the confidence gate (applied at
-# merge time), the merge model, and every merge/enrich knob. Keep this in sync
-# with run_gene's confidence filter + run_merge_stage + run_enrich_stage — adding
-# a merge/enrich parameter means adding it here so the final cache invalidates
-# when it changes. (The synonym-map and Reactome-reference file hashes are folded
-# in separately, since they are file content rather than config fields.)
-_FINAL_KEY_CONFIG_FIELDS = (
-    "confidence_threshold",
-    "merge_model",
-    "census_tissue",
-    "census_version",
-    "enable_cellxgene",
-    "string_min_score",
-    "string_limit",
-    "gtex_vital_tpm_threshold",
-    "gtex_tpm_threshold",
-    "gtex_tier2_min_tissues",
-    "gtex_tier1_penalty",
-    "gtex_tier2_penalty",
-)
-
-
-def make_full_key(gene: str, config: PipelineConfig) -> str:
-    """Cache key for the final enriched layer (the whole chain).
-
-    Builds on ``make_extract_key`` and adds everything that can change the final
-    record given the same raw extractions: the synonym-map and Reactome-reference
-    file fingerprints plus every field in ``_FINAL_KEY_CONFIG_FIELDS`` (confidence
-    gate, merge model, and the merge/enrich params). Editing the synonym map or the
-    Reactome reference changes only this key, never the extract key.
-    """
-    components = [
-        make_extract_key(gene, config),
-        _file_fingerprint(SYNONYMS_PATH),
-        _file_fingerprint(REACTOME_REF_PATH),
-    ]
-    components += [str(getattr(config, field)) for field in _FINAL_KEY_CONFIG_FIELDS]
-    return hashlib.md5("|".join(components).encode()).hexdigest()[:12]
-
-
-# Backward-compatible alias: the historical single-cache key is the final-layer
-# key. Existing callers and tests that import ``make_cache_key`` keep working.
-make_cache_key = make_full_key
-
-
-def _raw_cache_path(gene: str, config: PipelineConfig) -> Path:
-    return (Path(config.cache_dir) / RAW_CACHE_SUBDIR
-            / f"{gene}_{make_extract_key(gene, config)}.json")
-
-
-def _final_cache_path(gene: str, config: PipelineConfig) -> Path:
-    return (Path(config.cache_dir) / FINAL_CACHE_SUBDIR
-            / f"{gene}_{make_full_key(gene, config)}.json")
-
-
-def _load_cache_file(path: Path) -> dict | None:
-    """Load a JSON cache file; treat a corrupt/unreadable one as a miss.
-
-    A truncated file (a run interrupted mid-write, a full disk) must not wedge a
-    gene forever: a decode/OS error logs a warning and returns None so the gene
-    simply recomputes (and overwrites the bad file) instead of raising a
-    non-retryable JSONDecodeError on every future run. Mirrors the guarded reads
-    in src/pathways.py, src/fetchers/cellxgene.py, and scripts/build_synonyms.py.
-    """
+async def _report_source(
+    record: dict, field_name: str, source: str, gene: str, query: dict, fetch, classify,
+    policy: CachePolicy, shape=lambda data: data,
+) -> dict | None:
+    """Snapshot one report-only source and attach it as a status envelope; a
+    failure is recorded as ``failed`` (so the assembly isn't cached) instead of
+    failing the gene. Returns the snapshot, or None on failure."""
     try:
-        return json.loads(path.read_text())
-    except (json.JSONDecodeError, OSError) as exc:
-        log.warning("Cache file %s is unreadable (%s); ignoring it", path, exc)
+        snap = await fetch_snapshot(policy, source, gene, query, fetch, classify)
+    except Exception as exc:  # noqa: BLE001 — report-only source
+        log.warning("%s for %s failed: %s", source, gene, exc)
+        record[field_name] = envelope("failed", None, str(exc)[:300])
+        record_status(record, source, "failed")
         return None
+    record[field_name] = envelope(snap["status"], shape(snap["data"]))
+    record_status(record, source, snap["status"])
+    return snap
 
 
-def read_cache(gene: str, config: PipelineConfig) -> dict | None:
-    """Return a gene's final enriched record, or None on miss / disabled / force.
-
-    Honors ENABLE_CACHE (off → no cache), FORCE_RERUN (recompute everything), and
-    FORCE_REMERGE (recompute merge + enrich from the raw cache). All three cause a
-    final-cache miss; the fresh result is still written back afterward.
-    """
-    if not config.enable_cache or config.force_rerun or config.force_remerge:
-        return None
-    path = _final_cache_path(gene, config)
-    if path.exists():
-        data = _load_cache_file(path)
-        if data is not None:
-            log.info("Gene %s: final-cache hit → skipping all stages", gene)
-            return data
-    return None
+def _found(key: str):
+    """Classifier: ok when ``data[key]`` is non-empty, observed_zero when the
+    source answered with none, unavailable when it had no record at all."""
+    return lambda data: ("unavailable" if not data
+                         else "ok" if data.get(key) else "observed_zero")
 
 
-def write_cache(gene: str, config: PipelineConfig, result: dict) -> None:
-    """Persist a gene's final enriched record (no-op if caching disabled)."""
-    if not config.enable_cache:
-        return
-    path = _final_cache_path(gene, config)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2, default=str))
-    log.info("Gene %s: final result cached to %s", gene, path)
+async def run_report_stage(
+    gene: str, record: dict, cfg: PipelineConfig, policy: CachePolicy,
+    identity: dict, context: RunContext,
+) -> dict[str, dict]:
+    """Attach the report-only sources (cBioPortal, DepMap, ChEMBL, trials).
+    None of these fields is read by the scorer. Returns the snapshots consumed
+    (assembly dependencies)."""
+    used: dict[str, dict] = {}
+    modality = record["modality"]["modality_class"]
+    antigens = (identity or {}).get("related_antigens") or []
 
-
-def read_raw_cache(
-    gene: str, config: PipelineConfig
-) -> tuple[list[dict], list[dict], list[dict], list[dict], list[dict], list[dict]] | None:
-    """Return the cached structured fetch/extract outputs, or None on miss.
-
-    Tuple order:
-    ``(extractions, ot_pathways, literature_pathways, uniprot_go, tractability, known_drugs)``.
-
-    Honors ENABLE_CACHE and FORCE_RERUN (which bypasses both layers). FORCE_REMERGE
-    deliberately does NOT bypass this layer — that is what lets a re-merge skip
-    re-fetching/re-extracting: the extractions are reused and only the confidence
-    filter + merge + enrich rerun. Empty lists are a valid hit (the gene yielded no
-    extraction at all).
-
-    ``ot_pathways`` are OpenTargets' structured Reactome pathways (native
-    ``{pathway, pathwayId}`` shape); ``uniprot_go`` are UniProt's GO terms (native
-    ``{id, aspect, term}`` shape, all aspects — reconcile filters to P);
-    ``literature_pathways`` are the PubMed grounded selections
-    (``{pathway, supporting_evidence}``); ``tractability`` are OpenTargets'
-    applicable tractability buckets (``{id, modality}``); ``known_drugs`` are
-    OpenTargets' drugs/clinical candidates (``{id, name, drug_type, max_stage}``).
-    All are *fetch/extract* outputs that bypass the LLM, so they belong in this
-    layer — caching them keeps the re-merge path fetch-free while still reproducing
-    the structured signals.
-    """
-    if not config.enable_cache or config.force_rerun:
-        return None
-    path = _raw_cache_path(gene, config)
-    if path.exists():
-        data = _load_cache_file(path)
-        if data is not None:
-            log.info("Gene %s: raw extraction cache hit", gene)
-            return (
-                data.get("extractions") or [],
-                data.get("ot_pathways") or [],
-                data.get("literature_pathways") or [],
-                data.get("uniprot_go") or [],
-                data.get("tractability") or [],
-                data.get("known_drugs") or [],
+    if cfg.enable_cbioportal:
+        panel = (context.panel or {}).get("data")
+        if panel is None:
+            record["cbioportal"] = envelope("failed", None, context.panel_error)
+            record_status(record, "cbioportal", "failed")
+        else:
+            # Per-gene summary keyed on study + profiles + this gene's Entrez ID
+            # only — panel membership never changes this gene's key.
+            snap = await _report_source(
+                record, "cbioportal", "cbioportal_gene", gene,
+                {"study": panel["study"], "profiles": panel["profiles"],
+                 "entrez": panel["genes"].get(gene)},
+                lambda: asyncio.sleep(0, result=per_gene_frequency(panel, gene)),
+                lambda data: data["status"], policy,
+                shape=lambda d: {**{k: v for k, v in d.items() if k != "status"},
+                                 "study": panel["study"]},
             )
-    return None
+            used["cbioportal_gene"] = snap
+
+    if cfg.enable_depmap:
+        if context.depmap is None:
+            record["depmap"] = envelope("failed", None, context.depmap_error)
+            record_status(record, "depmap", "failed")
+        else:
+            labels = parse_lineage_map(cfg.depmap_lineage_map).get(
+                cfg.disease_context.lower(), [])
+            entrez = validated(identity, "entrez_id")
+            used["depmap"] = await _report_source(
+                record, "depmap", "depmap", gene,
+                {**source_query("depmap", gene, cfg, identity), "lineages": labels},
+                lambda: asyncio.sleep(0, result=gene_dependency(
+                    context.depmap, int(entrez) if entrez else None, labels,
+                    cfg.depmap_dependency_threshold)),
+                lambda data: data["status"], policy,
+                shape=lambda d: {**d, "modality_class": modality,
+                                 "essentiality_relevance": ESSENTIALITY_RELEVANCE[modality]},
+            )
+
+    if cfg.enable_chembl:
+        accession = validated(identity, "uniprot_accession")
+        direct = await _report_source(
+            record, "chembl", "chembl", gene, source_query("chembl", gene, cfg, identity),
+            lambda: fetch_direct_target_evidence(
+                accession, cfg.chembl_min_pchembl, cfg.chembl_min_assay_confidence),
+            _found("records"), policy,
+            shape=lambda d: {"direct_target_evidence": d,
+                             "modality_class": modality,
+                             "note": SPARSE_CHEMBL_NOTE.get(modality, "")},
+        )
+        used["chembl"] = direct
+        if direct is not None and antigens:
+            related = []
+            for antigen in antigens:
+                snap = await fetch_snapshot(
+                    policy, "chembl_antigen", gene, {"antigen": antigen},
+                    lambda a=antigen: fetch_related_antigen_evidence(a["antigen_chembl_id"]),
+                    _found("drugs"))
+                used[f"chembl_antigen:{antigen['antigen']}"] = snap
+                related.append({"relationship": antigen, **snap["data"]})
+            # Separate key; never counted as direct-target potency or tractability.
+            record["chembl"]["data"]["related_antigen_evidence"] = related
+
+    if cfg.enable_clinical_trials:
+        terms = [gene] + (load_cached_gene_aliases(gene) or [])
+        direct = await _report_source(
+            record, "clinical_trials", "clinicaltrials", gene,
+            {**source_query("clinicaltrials", gene, cfg), "terms": terms},
+            lambda: fetch_trials(terms, cfg.disease_context, cfg.clinical_trials_max_results),
+            _found("studies"), policy,
+            shape=lambda d: {"direct_target_evidence": d},
+        )
+        used["clinicaltrials"] = direct
+        if direct is not None and antigens:
+            names = [a["antigen"] for a in antigens]
+            snap = await fetch_snapshot(
+                policy, "clinicaltrials_antigen", gene,
+                {**source_query("clinicaltrials", gene, cfg), "terms": names},
+                lambda: fetch_trials(names, cfg.disease_context,
+                                     cfg.clinical_trials_max_results),
+                _found("studies"))
+            used["clinicaltrials_antigen"] = snap
+            record["clinical_trials"]["data"]["related_antigen_evidence"] = {
+                "relationships": antigens, **snap["data"]}
+
+    return {k: v for k, v in used.items() if v is not None}
 
 
-def write_raw_cache(
-    gene: str,
-    config: PipelineConfig,
-    extractions: list[dict],
-    ot_pathways: list[dict] | None = None,
-    literature_pathways: list[dict] | None = None,
-    uniprot_go: list[dict] | None = None,
-    tractability: list[dict] | None = None,
-    known_drugs: list[dict] | None = None,
-) -> None:
-    """Persist a gene's unfiltered extractions + structured fetch outputs (no-op if off)."""
-    if not config.enable_cache:
-        return
-    path = _raw_cache_path(gene, config)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(
-        {
-            "extractions": extractions,
-            "ot_pathways": ot_pathways or [],
-            "literature_pathways": literature_pathways or [],
-            "uniprot_go": uniprot_go or [],
-            "tractability": tractability or [],
-            "known_drugs": known_drugs or [],
-        },
-        indent=2, default=str,
-    ))
-    log.info("Gene %s: raw extraction cached to %s", gene, path)
+@dataclass
+class ExtractResult:
+    extractions: list[dict]
+    usages: list[dict]
+    literature_pathways: list[dict]
+    llm_records: list[dict]
+    statuses: dict[str, str]
 
 
-def prune_stale_cache(
-    config: PipelineConfig, gene_list: list[str]
-) -> tuple[int, int]:
-    """Delete cache files whose keys no longer match the current config.
+async def run_extract_stage(
+    gene: str, snapshots: dict[str, dict], cfg: PipelineConfig, policy: CachePolicy
+) -> ExtractResult:
+    """One extraction per source, each cached by its own llm_request_hash.
 
-    Each synonym/config change writes a new-key file without removing the old
-    one, so ``outputs/cache/`` accumulates files that will never be read again.
-    For every gene this keeps only the file matching the current key in each
-    layer (``extract_key`` for ``raw/``, ``full_key`` for ``final/``) and deletes
-    the rest, matching files by the ``{gene}_`` filename prefix. Returns
-    ``(raw_pruned, final_pruned)``. A no-op (returns ``(0, 0)``) when caching or
-    pruning is disabled.
+    Returns every successful extraction **pre-confidence-filter** (the gate is
+    applied in run_gene, so a CONFIDENCE_THRESHOLD change re-filters without
+    re-extracting) plus the PubMed grounded pathway selections.
     """
-    if not config.enable_cache or not config.prune_cache:
-        return (0, 0)
+    statuses = {name: snap["status"] for name, snap in snapshots.items()}
+    pubmed = snapshots["pubmed"]["data"] or {}
+    up_data = snapshots["uniprot"]["data"] or {}
+    ot_data = snapshots["opentargets"]["data"] or {}
 
-    raw_dir = Path(config.cache_dir) / RAW_CACHE_SUBDIR
-    final_dir = Path(config.cache_dir) / FINAL_CACHE_SUBDIR
-    raw_pruned = final_pruned = 0
+    scope = LLMCacheScope(policy, "extract", gene, cfg.refusal_max_attempts)
+    usages: list[dict] = []
+    with llm_cache_scope(scope):
+        pubmed_ann, usage = await _attempt("pubmed", extract_from_text(
+            gene, pubmed_text(pubmed.get("abstracts") or []), pubmed.get("pmids") or [],
+            pathway_candidates=pathway_candidates(up_data, ot_data),
+        ), statuses)
+        usages.append(usage)
+        uniprot_ann = ot_ann = None
+        if up_data:
+            uniprot_ann, usage = await _attempt(
+                "uniprot", extract_from_uniprot(gene, up_data), statuses)
+            usages.append(usage)
+        if ot_data:
+            ot_ann, usage = await _attempt(
+                "opentargets", extract_from_opentargets(gene, ot_data), statuses)
+            usages.append(usage)
 
-    for gene in gene_list:
-        current_raw = _raw_cache_path(gene, config).name
-        if raw_dir.is_dir():
-            for f in raw_dir.glob(f"{gene}_*.json"):
-                if f.name != current_raw:
-                    log.debug("Pruning stale raw cache file: %s", f.name)
-                    f.unlink()
-                    raw_pruned += 1
+    return ExtractResult(
+        extractions=[a for a in (pubmed_ann, uniprot_ann, ot_ann) if a],
+        usages=[u for u in usages if u],
+        # PubMed's selections drive pathway reconciliation regardless of whether
+        # its record later clears the confidence gate.
+        literature_pathways=(pubmed_ann or {}).get("pathways") or [],
+        llm_records=scope.records,
+        statuses=statuses,
+    )
 
-        current_final = _final_cache_path(gene, config).name
-        if final_dir.is_dir():
-            for f in final_dir.glob(f"{gene}_*.json"):
-                if f.name != current_final:
-                    log.debug("Pruning stale final cache file: %s", f.name)
-                    f.unlink()
-                    final_pruned += 1
 
-    return raw_pruned, final_pruned
+async def run_merge_stage(
+    gene: str, extractions: list[dict], cfg: PipelineConfig, policy: CachePolicy
+) -> tuple[dict | None, dict | None, list[dict]]:
+    """Merge the gated extractions. Returns ``(merged, usage, llm_records)``;
+    ``merged`` is None (clean skip) when no source cleared the gate. Only the
+    merge LLM call is cached here — the deterministic post-processing in
+    merge_annotations runs on every assembly, for one source or many."""
+    if not extractions:
+        log.warning("No high-confidence sources for %s", gene)
+        return None, None, []
+    scope = LLMCacheScope(policy, "merge", gene, cfg.refusal_max_attempts)
+    with llm_cache_scope(scope):
+        merged, usage = await merge_annotations(gene, extractions, _reactome_ref())
+    return merged, usage, scope.records
+
+
+async def run_enrich_stage(
+    gene: str, merged: dict, cfg: PipelineConfig, policy: CachePolicy
+) -> tuple[dict, dict[str, dict]]:
+    """Fold STRING, GTEx and CellxGene into ``merged``; returns the record and the
+    snapshots consumed. Statuses land in ``merged['evidence_status']``."""
+    snapshots = {"string": await snapshot_source("string", gene, cfg, policy)}
+    merged["string_interactors"] = snapshots["string"]["data"] or []
+    record_status(merged, "string", snapshots["string"]["status"])
+
+    safety = assess_safety(gene)
+    merged["safety_assessment"] = safety
+    record_status(merged, "gtex", safety.get("status", "ok"))
+    if safety.get("safety_flag"):
+        log.warning(
+            "Safety flag for %s: high normal expression in %d sensitive tissues %s "
+            "(max %.1f TPM)", gene, safety.get("tissue_count_above_threshold", 0),
+            safety.get("high_expression_tissues", []), safety.get("max_tpm", 0.0),
+        )
+
+    if not cfg.enable_cellxgene:
+        record_status(merged, "cellxgene", "skipped")
+        return merged, snapshots
+
+    snapshots["cellxgene"] = await snapshot_source("cellxgene", gene, cfg, policy)
+    record_status(merged, "cellxgene", snapshots["cellxgene"]["status"])
+    census = filter_stats(snapshots["cellxgene"]["data"] or {}, cfg.census_min_cells)
+    merged["cellxgene_expression"] = {
+        "tissue": cfg.census_tissue,
+        "census_version": cfg.census_version,
+        "top_cell_types": [{"cell_type": k, "mean_expr": v}
+                           for k, v in list(census.items())[:10]],
+        "cell_type_count": len(census),
+    }
+    # Top 5 measured cell types join cellular_states, prefixed for provenance.
+    top5 = [f"CellxGene: {ct}" for ct in list(census)[:5]]
+    merged["cellular_states"] = list(dict.fromkeys(merged.get("cellular_states", []) + top5))
+    return merged, snapshots
+
+
+def assemble(
+    gene: str, merged: dict, snapshots: dict[str, dict], extracted: ExtractResult
+) -> dict:
+    """Deterministic assembly: pathway reconciliation, tractability, known drugs
+    and per-source evidence statuses. No LLM call."""
+    up_data = snapshots["uniprot"]["data"] or {}
+    ot_data = snapshots["opentargets"]["data"] or {}
+    merged = reconcile_pathways(
+        merged, {"pathways": ot_data.get("pathways") or []},
+        {"go_terms": up_data.get("go_terms") or []},
+        extracted.literature_pathways, _reactome_ref(),
+    )
+    buckets = ot_data.get("tractability") or []
+    merged = attach_tractability(merged, buckets)
+    merged["known_drugs"] = ot_data.get("known_drugs") or []
+    for source, status in extracted.statuses.items():
+        record_status(merged, source, status)
+    record_status(merged, "tractability",
+                  classify_tractability(buckets, target_found=bool(ot_data)))
+    # The target's own modality, from its own tractability (never a related
+    # antigen's) — qualifies report-only evidence; Step 6 conditions on it.
+    merged["modality"] = classify_modality(merged["tractability"])
+    return merged
+
+
+def assembly_fingerprints(gene: str) -> dict:
+    """Reference-file content folded into the assembly keys (synonym map and
+    Reactome reference) — editing either re-assembles without re-extracting."""
+    return {
+        "reactome": file_fingerprint(REACTOME_REF_PATH),
+        "synonyms": file_fingerprint(SYNONYMS_PATH),
+    }
+
+
+def assembly_lookup_key(gene: str, cfg: PipelineConfig) -> str:
+    return assembly.lookup_key(
+        gene, cfg,
+        {**assembly_fingerprints(gene),
+         "pubmed_query": source_query("pubmed", gene, cfg)},
+        {"prompt": EXTRACT_PROMPT_VERSION},
+    )
+
+
+def write_run_evidence(gene: str, payload: dict) -> None:
+    """Retain what this gene consumed inside the run directory (atomic)."""
+    atomic_write_json(RUN_DIR / "raw" / f"{gene}_raw.json", {"gene": gene, **payload})
+
+
+def _evidence_from_records(records: list[dict]) -> dict:
+    sources = {r["source"]: r for r in records if "source" in r}
+    llm = [r for r in records if "llm_request_hash" in r]
+    return {"sources": sources, "llm": llm}
+
+
+def prune_cache(cfg: PipelineConfig) -> int:
+    """Age-based eviction across every layer (and the legacy raw/ directory).
+    A no-op when caching or pruning is disabled. Returns files deleted."""
+    if not cfg.enable_cache or not cfg.prune_cache:
+        return 0
+    root = Path(cfg.cache_dir)
+    names = ["extract", "merge", "final", "decisions", "manifests", "raw"]
+    for group in ("sources", "panels"):
+        if (root / group).is_dir():
+            names += [f"{group}/{d.name}" for d in (root / group).iterdir() if d.is_dir()]
+    return sum(CacheLayer(root, n).prune(cfg.cache_max_age_days) for n in names)
 
 
 async def run_gene(
-    gene: str, config: PipelineConfig, stats: RunStats
+    gene: str, config: PipelineConfig, stats: RunStats,
+    context: RunContext | None = None,
 ) -> dict | None:
-    """Run all stages for a single gene through the two-layer resume cache.
+    """Run all stages for one gene through the five-layer cache.
 
-    Execution order:
-      1. Final-cache (full_key) hit → return the cached record, no work done
-         (counts in ``stats.genes_cached``).
-      2. Raw-cache (extract_key) hit → skip fetch + extract and replay merge +
-         enrich from the cached extractions, no fetch/extract API cost (counts in
-         ``stats.genes_remerged``). This is the fetch/extract-free path a synonym
-         edit or FORCE_REMERGE takes (the merge model still runs for multi-source
-         genes).
-      3. Miss on both → run fetch + extract, write the raw cache, then merge +
-         enrich.
+      1. Assembly hit (all dependencies fresh + identical) → return it; the
+         consumed evidence is still copied into this run's directory
+         (``stats.genes_cached``).
+      2. Otherwise walk down: snapshots → extraction → merge → assembly, each
+         layer serving what it can. A gene whose sources and extractions all
+         came from cache counts as ``genes_remerged``; one that fetched or
+         extracted anything live counts as ``genes_succeeded``.
 
-    Returns the enriched annotation, or ``None`` when no high-confidence source
-    survived the merge gate.
+    A record with any ``failed`` evidence is returned but NOT cached, so a
+    transient failure (e.g. a GTEx download) is retried next run instead of
+    being frozen in. Returns None when no source cleared the confidence gate.
     """
-    # Layer 2 — final enriched cache: a hit short-circuits the whole chain.
-    cached = read_cache(gene, config)
-    if cached is not None:
+    policy = CachePolicy.from_config(config)
+    key = assembly_lookup_key(gene, config)
+
+    hit = assembly.read(policy, gene, key)
+    if hit is not None:
+        record, dep_records = hit
+        log.info("Gene %s: assembly-cache hit → skipping all stages", gene)
+        write_run_evidence(gene, {"from_cache": True, "assembly_lookup_key": key,
+                                  **_evidence_from_records(dep_records)})
         stats.genes_cached += 1
-        # Marker so the progress bar can show "cached"; stripped in main() before
-        # the record is written to final_annotations.json.
-        cached["_from_cache"] = True
-        return cached
+        await maybe_investigate(gene, record, config, policy, context)
+        record["_from_cache"] = True  # progress marker, stripped in main()
+        return record
 
-    # Layer 1 — raw extraction cache: a hit replays merge + enrich with no
-    # fetch/extract API calls (the fetch/extract-free re-merge path).
-    cached_raw = read_raw_cache(gene, config)
-    if cached_raw is not None:
-        (extractions, ot_pathways, literature_pathways,
-         uniprot_go, tractability, known_drugs) = cached_raw
-        log.info(
-            "Gene %s: raw-cache hit → replaying merge + enrich "
-            "(no fetch/extract API calls)",
-            gene,
-        )
-        stats.genes_remerged += 1
-        full_chain = False
-    else:
-        full_chain = True
-        fetched = await run_fetch_stage(gene, config)
-        extractions, extract_usages, literature_pathways = await run_extract_stage(
-            gene, fetched, config
-        )
-        for usage in extract_usages:
+    snapshots = await run_fetch_stage(gene, config, policy)
+    extracted = await run_extract_stage(gene, snapshots, config, policy)
+    for usage in extracted.usages:
+        if not usage.get("served_from_cache"):
             stats.add_usage(usage)
-        # The structured OpenTargets/UniProt fetch outputs bypass the LLM entirely;
-        # cache them beside the extractions so a re-merge keeps them. Stored in
-        # their native shapes — OpenTargets pathways {pathway, pathwayId} + UniProt
-        # GO {id, aspect, term} (conversion is reconcile_pathways' job, and doing it
-        # here too silently yielded zero structured pathways in run 20260723_205505),
-        # OpenTargets tractability buckets {id, modality}, and known drugs.
-        ot = fetched["opentargets"] or {}
-        ot_pathways = ot.get("pathways") or []
-        uniprot_go = (fetched["uniprot"] or {}).get("go_terms") or []
-        tractability = ot.get("tractability") or []
-        known_drugs = ot.get("known_drugs") or []
-        write_raw_cache(
-            gene, config, extractions, ot_pathways, literature_pathways,
-            uniprot_go, tractability, known_drugs,
-        )
 
-    # Apply the confidence gate here (not at extract time) so the raw cache holds
-    # the unfiltered extractions: a CONFIDENCE_THRESHOLD change invalidates the
-    # final layer (via full_key) and is honored by re-filtering on a re-merge,
-    # without re-extracting.
-    sources = [
-        a for a in extractions
-        if a.get("confidence", 0) >= config.confidence_threshold
-    ]
-
-    merged, merge_usage = await run_merge_stage(gene, sources, config)
+    sources = [a for a in extracted.extractions
+               if a.get("confidence", 0) >= config.confidence_threshold]
+    merged, merge_usage, merge_records = await run_merge_stage(gene, sources, config, policy)
     if merged is None:
+        write_run_evidence(gene, {"from_cache": False, "outcome": "insufficient_evidence",
+                                  "sources": snapshots, "llm": extracted.llm_records})
         return None
-    if merge_usage:
+    if merge_usage and not merge_usage.get("served_from_cache"):
         stats.add_usage(merge_usage)
 
-    # Reconcile pathways deterministically, after the merge, so the merge LLM never
-    # arbitrates them: cross both ID-backed structured sources (OpenTargets Reactome
-    # pathways + UniProt GO-BP terms) with the PubMed grounded selections into the
-    # supported / unsupported / literature_only buckets, feeding the network only
-    # the literature-grounded ones.
-    merged = reconcile_pathways(
-        merged, {"pathways": ot_pathways}, {"go_terms": uniprot_go},
-        literature_pathways, _reactome_ref(),
-    )
+    merged = assemble(gene, merged, snapshots, extracted)
+    enriched, enrich_snapshots = await run_enrich_stage(gene, merged, config, policy)
+    run_level = await run_report_stage(
+        gene, enriched, config, policy, snapshots["identity"]["data"] or {},
+        context or RunContext())
+    all_snapshots = {**snapshots, **enrich_snapshots, **run_level}
+    llm_records = extracted.llm_records + merge_records
 
-    # Fold in OpenTargets' structured tractability (druggability), bypassing the
-    # LLM. Kept distinct from the literature-mined druggability_notes; the network
-    # scorer prefers this graded [0,1] signal, and the report shows them separately.
-    merged = attach_tractability(merged, tractability)
-    # OpenTargets known drugs & clinical candidates — actual therapies (distinct
-    # from tractability potential). Display-only; the report lists them.
-    merged["known_drugs"] = known_drugs
-
-    enriched = await run_enrich_stage(gene, merged, config)
-
-    # Count a "success" only for a gene that ran the full fetch+extract+merge+
-    # enrich chain (both cache layers cold/bypassed). Cache hits (genes_cached)
-    # and re-merges (genes_remerged) are tracked separately, so the outcome
-    # buckets stay disjoint: Total = Succeeded + Cached + Remerged + Failed.
-    if full_chain:
+    live = (any(not s["cache_hit"] for s in snapshots.values())
+            or any(not r["cache_hit"] for r in extracted.llm_records))
+    if live:
         stats.genes_succeeded += 1
+    else:
+        stats.genes_remerged += 1
 
-    # Append the merged record to the run's annotations log, then cache it.
+    write_run_evidence(gene, {
+        "from_cache": False, "assembly_lookup_key": key,
+        "sources": all_snapshots,
+        "llm": [r["record"] for r in llm_records],
+    })
     with open(ANNOTATIONS_JSONL, "a", encoding="utf-8") as f:
         f.write(json.dumps(enriched) + "\n")
-    write_cache(gene, config, enriched)
+
+    if has_failure(enriched):
+        log.warning("Gene %s: evidence has a failed source %s — not caching the "
+                    "assembly, so the next run retries it", gene,
+                    enriched.get("evidence_status"))
+    else:
+        deps = ([s["dependency"] for s in all_snapshots.values()]
+                + [r["dependency"] for r in llm_records])
+        assembly.write(policy, gene, key, enriched, deps,
+                       assembly_fingerprints(gene), config)
+    # After the assembly is final (and cached without it): report-only depth.
+    await maybe_investigate(gene, enriched, config, policy, context,
+                            snapshots["identity"]["data"])
     return enriched
+
+
+ORCHESTRATOR_FETCHERS = {
+    "pubmed": lambda gene, max_results, limit: _fetch_pubmed_depth(gene, max_results, limit),
+    "extract": lambda gene, text, pmids, words: extract_from_text(gene, text, pmids,
+                                                                  max_words=words),
+    "chembl": lambda acc, pchembl, conf: fetch_direct_target_evidence(acc, pchembl, conf),
+    "trials": lambda terms, cond, n: fetch_trials(terms, cond, n),
+    "aliases": lambda gene: load_cached_gene_aliases(gene),
+    "validated": lambda identity, axis: validated(identity, axis),
+    "pubmed_text": lambda abstracts: pubmed_text(abstracts),
+}
+
+
+async def _fetch_pubmed_depth(gene: str, max_results: int, limit: int) -> dict:
+    pmids = await search_pmids(gene, max_results, limit)
+    return {"pmids": pmids, "abstracts": await fetch_abstracts(pmids)}
+
+
+async def run_discovery(cfg: PipelineConfig) -> list[str]:
+    """Discover candidates, write the gene list + pending inventory into the run
+    directory, then announce it (the launcher reads the file on this line)."""
+    channels = [c.strip() for c in cfg.discovery_channels.split(",") if c.strip()]
+    found = await discover_targets_for_disease(
+        cfg.disease_context, channels, cfg.discovery_limit_per_channel)
+    genes = discovery.write_inventory(RUN_DIR, found)
+    log.info(discovery.DISCOVERY_LINE.format(status="done", n=len(genes)))
+    return genes
+
+
+async def record_discovery_outcomes(
+    genes: list[str], final_annotations: dict, errors: dict[str, str],
+    cfg: PipelineConfig,
+) -> None:
+    """Give every discovered candidate exactly one terminal status."""
+    policy = CachePolicy.from_config(cfg)
+    unresolved = set()
+    for gene in genes:
+        if gene in final_annotations or gene in errors:
+            continue
+        try:
+            ident = await snapshot_source("identity", gene, cfg, policy)
+            if not (ident["data"] or {}).get("hgnc_symbol"):
+                unresolved.add(gene)
+        except Exception:  # noqa: BLE001 — classification only
+            unresolved.add(gene)
+    for gene in genes:
+        status, reason = discovery.terminal_status(gene, final_annotations, errors, unresolved)
+        discovery.append_status(RUN_DIR, gene, status, reason)
+    discovery.consolidate(RUN_DIR)
+
+
+async def maybe_investigate(
+    gene: str, record: dict, cfg: PipelineConfig, policy: CachePolicy,
+    context: RunContext | None, identity: dict | None = None,
+) -> None:
+    """Attach ``report_supplement`` when the adaptive loop is on. Writes no
+    scored field (see src/orchestrator.py)."""
+    if not cfg.enable_adaptive_loop:
+        return
+    context = context or RunContext()
+    if context.budget is None:
+        context.budget = RunBudget(cfg.adaptive_run_budget_calls)
+    if identity is None:
+        identity = (await snapshot_source("identity", gene, cfg, policy))["data"] or {}
+    record["report_supplement"] = await investigate(
+        gene, record, identity, cfg, policy, context.budget,
+        make_action_runner(cfg, policy, ORCHESTRATOR_FETCHERS))
 
 
 # Transient transport-level errors worth retrying. Logic/data errors
@@ -1051,7 +1056,8 @@ RETRYABLE_ERRORS = (
 
 
 async def run_gene_with_retry(
-    gene: str, config: PipelineConfig, stats: RunStats
+    gene: str, config: PipelineConfig, stats: RunStats,
+    context: RunContext | None = None,
 ) -> dict | None:
     """Run all stages for a gene with retry on transient errors.
 
@@ -1060,7 +1066,7 @@ async def run_gene_with_retry(
     """
     for attempt in range(1, 4):  # 3 attempts
         try:
-            return await run_gene(gene, config, stats)
+            return await run_gene(gene, config, stats, context)
         except RETRYABLE_ERRORS as e:
             if attempt == 3:
                 log.error(
@@ -1086,15 +1092,12 @@ async def main() -> None:
     # Start each run with a fresh annotations log so re-runs don't accumulate.
     ANNOTATIONS_JSONL.unlink(missing_ok=True)
 
-    # Pre-two-layer caches were flat files directly under cache_dir; they are not
-    # read by the new raw/ + final/ layers. Warn so they can be cleaned up; this
-    # run repopulates both layers as genes recompute.
+    # Flat files and the old raw/ layer predate the five-layer cache and are
+    # never read; age-based pruning removes them once they expire.
     legacy = [p for p in Path(config.cache_dir).glob("*.json") if p.is_file()]
     if legacy:
         log.warning(
-            "Found %d legacy flat cache file(s) in %s from before the two-layer "
-            "cache; they are ignored. Delete them once raw/ and final/ are "
-            "populated by this run.",
+            "Found %d legacy flat cache file(s) in %s; they are ignored.",
             len(legacy), config.cache_dir,
         )
 
@@ -1119,7 +1122,16 @@ async def main() -> None:
     await ensure_census_tissue(config.disease_context)
     log.info("Census tissue(s): %s", config.census_tissue)
 
-    genes = load_gene_list(config.gene_list)
+    if config.enable_discovery:
+        genes = await run_discovery(config)
+        if not genes:
+            log.warning("Discovery found no candidates for %r — nothing to annotate.",
+                        config.disease_context)
+            (RUN_DIR / "final_annotations.json").write_text("{}", encoding="utf-8")
+            print(f"Discovery found no candidate targets for {config.disease_context!r}.")
+            return
+    else:
+        genes = load_gene_list(config.gene_list)
     log.info("Processing %d genes", len(genes))
     # Record the resolved configuration now that disease terms and census tissue
     # have been derived, so the snapshot reflects what this run actually used.
@@ -1141,6 +1153,9 @@ async def main() -> None:
     stats.merge_model = config.merge_model
     stats.prompt_version = EXTRACT_PROMPT_VERSION
 
+    # Run-level snapshots (e.g. the cBioPortal panel) before per-gene work.
+    context = await prepare_run_context(genes, config, CachePolicy.from_config(config))
+
     # Process genes with a concurrency limit (respect API rate limits).
     sem = asyncio.Semaphore(config.semaphore_limit)
 
@@ -1157,7 +1172,7 @@ async def main() -> None:
             pbar.set_postfix(gene=gene, stage="running", refresh=True)
             _log_progress(gene, "running", pbar.n, len(genes))
             try:
-                result = await run_gene_with_retry(gene, config, stats)
+                result = await run_gene_with_retry(gene, config, stats, context)
             except Exception:
                 # Advance the bar on failure too — a stalled bar reads as a hang.
                 # The exception still propagates; gather() collects it and the
@@ -1195,6 +1210,9 @@ async def main() -> None:
             final_annotations[gene] = result
     if failed:
         log.warning("Failed genes (excluded from output): %s", failed)
+    if config.enable_discovery:
+        errors = {g: str(r) for g, r in zip(genes, results) if isinstance(r, Exception)}
+        await record_discovery_outcomes(genes, final_annotations, errors, config)
 
     # Write final merged JSON
     final_json_path = RUN_DIR / "final_annotations.json"
@@ -1204,11 +1222,23 @@ async def main() -> None:
         "Wrote %d annotations → %s", len(final_annotations), final_json_path
     )
 
+    # Run-level, report-only analyses (never feed the score).
+    if context.panel and context.panel.get("data"):
+        analysis = run_panel_analysis(context.panel["data"], sorted(final_annotations), config)
+        atomic_write_json(RUN_DIR / "cbioportal_pairwise.json", analysis)
+        log.info("Wrote cBioPortal pairwise analysis (%d pairs)", len(analysis["pairs"]))
+
     # Build network and prioritize
     G = build_target_network(final_annotations)
     save_network(G, str(RUN_DIR / "target_network.gpickle"))
-    scores = compute_priority_scores(G, config.disease_context)
+    scores = scoring.score(G, config.disease_context)
     save_prioritized_tsv(scores, str(RUN_DIR / "prioritized_targets.tsv"))
+    log.info("Scoring profile: %s", config.scoring_profile)
+    compared = [p.strip() for p in config.compare_scoring_profiles.split(",") if p.strip()]
+    if compared:
+        # Paired comparison over the same records — no extra fetch or LLM cost.
+        scoring.compare(G, compared, config.disease_context).to_csv(
+            RUN_DIR / "profile_comparison.tsv", sep="\t", index=False)
     log.info("Top 5 targets: %s", [s["gene"] for s in scores[:5]])
 
     # Build the report's supporting assets, then the self-contained HTML itself.
@@ -1242,19 +1272,11 @@ async def main() -> None:
     except Exception:  # noqa: BLE001 — report is a convenience artifact, not core
         log.exception("Failed to generate HTML report (run outputs are intact)")
 
-    # Prune stale cache files (old keys left by prior synonym/config changes) so
-    # the cache doesn't grow unbounded. Skipped on FORCE_RERUN (the whole cache is
-    # being refreshed anyway). Runs BEFORE AUTO_UPDATE_SYNONYMS: that rewrite would
-    # shift full_key, which must not retroactively mark this run's just-written
-    # final files as stale and delete them.
-    if not config.force_rerun:
-        raw_pruned, final_pruned = prune_stale_cache(config, genes)
-        stats.cache_raw_pruned = raw_pruned
-        stats.cache_final_pruned = final_pruned
-        if raw_pruned or final_pruned:
-            log.info(
-                "Pruned stale cache: %d raw, %d final", raw_pruned, final_pruned
-            )
+    # Age-based eviction across every cache layer. Safe at any time: each run
+    # directory already holds the evidence it consumed (raw/{gene}_raw.json).
+    stats.cache_pruned = prune_cache(config)
+    if stats.cache_pruned:
+        log.info("Pruned %d expired cache files", stats.cache_pruned)
 
     # Optionally refresh the pathway synonym map from this run's NON-CANONICAL
     # names, so the next run's fuzzy canonicalization picks them up.
