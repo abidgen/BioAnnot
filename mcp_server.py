@@ -34,13 +34,14 @@ import inspect  # noqa: E402
 import json  # noqa: E402
 import logging  # noqa: E402
 from pathlib import Path  # noqa: E402
-from typing import Any, Callable  # noqa: E402
+from typing import Annotated, Any, Callable  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mcp.server import MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp_types import ToolAnnotations  # noqa: E402
+from pydantic import Field  # noqa: E402
 
 from src import agent_tools  # noqa: E402
 from src.redact import RedactingFormatter, redact  # noqa: E402
@@ -62,6 +63,14 @@ INSTRUCTIONS = (
     "or fetch new data. " + UNTRUSTED_NOTICE)
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
                             idempotent_hint=True, open_world_hint=False)
+
+
+def _described(param: inspect.Parameter, description: str | None) -> inspect.Parameter:
+    """``param`` carrying its ``agent_tools`` description into the MCP input schema;
+    type and default are unchanged."""
+    if not description:
+        return param
+    return param.replace(annotation=Annotated[param.annotation, Field(description=description)])
 
 
 def guarded(tool: agent_tools.Tool) -> Callable[..., dict]:
@@ -88,7 +97,10 @@ def guarded(tool: agent_tools.Tool) -> Callable[..., dict]:
         return json.loads(text)
 
     signature = inspect.signature(handler, eval_str=True)
-    call.__signature__ = signature.replace(return_annotation=dict[str, Any])
+    call.__signature__ = signature.replace(
+        parameters=[_described(p, tool.properties.get(p.name, {}).get("description"))
+                    for p in signature.parameters.values()],
+        return_annotation=dict[str, Any])
     call.__name__ = tool.name
     call.__doc__ = tool.description
     return call

@@ -133,6 +133,8 @@ def text(result) -> str:
 # --- registration --------------------------------------------------------------
 
 def test_only_read_only_tools_are_registered():
+    names = [t.name for t in tools()]
+    assert len(names) == len(set(names)) == len(EXPECTED_TOOLS) == 8
     listed = {t.name: t for t in tools()}
     assert set(listed) == EXPECTED_TOOLS
     assert "run_pipeline_for_genes" not in listed
@@ -140,6 +142,19 @@ def test_only_read_only_tools_are_registered():
         assert t.annotations.read_only_hint is True
         assert t.annotations.destructive_hint is False
         assert t.annotations.open_world_hint is False
+
+
+def test_every_argument_has_its_agent_tools_description():
+    """Descriptions come from src/agent_tools.py; types and defaults are unchanged."""
+    specs = at.build_read_only_tools()
+    for t in tools():
+        props = t.input_schema["properties"]
+        assert set(props) == set(specs[t.name].properties), t.name
+        for name, prop in props.items():
+            assert prop["description"] == specs[t.name].properties[name]["description"]
+    ranking = next(t for t in tools() if t.name == "get_priority_ranking").input_schema
+    assert ranking["properties"]["top_n"]["default"] is None
+    assert "anyOf" in ranking["properties"]["top_n"]  # integer | null, as before
 
 
 def test_a_non_read_only_tool_is_refused_at_registration(monkeypatch):
