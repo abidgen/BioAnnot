@@ -16,7 +16,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUNS_ROOT = REPO_ROOT / "outputs" / "runs"
 
-RUN_ID_RE = re.compile(r"^\d{8}_\d{6}$")
+# A timestamped run (``YYYYMMDD_HHMMSS``, what the pipeline writes by default) or a
+# named run under a date (``YYYYMMDD_<name>``, a ``RUN_DIR`` set by hand, e.g.
+# ``20261207_phase1_B``). The name starts with a letter and holds only letters,
+# digits and ``_``, so no id can carry a path separator, a dot or ``..``.
+RUN_ID_RE = re.compile(r"^\d{8}_(?:\d{6}|[A-Za-z][A-Za-z0-9_]{0,63})$")
 
 # Lines pipeline.py emits regardless of version — the fallback for older runs.
 # MULTILINE so `$` anchors to each log line rather than the end of the file.
@@ -57,14 +61,21 @@ def is_valid_run_id(run_id: str) -> bool:
     return bool(RUN_ID_RE.match(run_id or ""))
 
 
+def _within(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+        return True
+    except ValueError:
+        return False
+
+
 def run_dir_for(run_id: str) -> Path | None:
-    """Resolve a run id to its directory, or None if it isn't a real run."""
+    """Resolve a run id to its directory, or None if it isn't a real run.
+    A run directory that is a symlink resolving outside the runs root is refused."""
     if not is_valid_run_id(run_id):
         return None
     candidate = (RUNS_ROOT / run_id).resolve()
-    try:
-        candidate.relative_to(RUNS_ROOT.resolve())
-    except ValueError:
+    if not _within(candidate, RUNS_ROOT):
         return None  # escaped the runs root — refuse it
     return candidate if candidate.is_dir() else None
 
@@ -89,6 +100,23 @@ def _status_for(run_dir: Path) -> str:
     if (run_dir / "final_annotations.json").is_file():
         return "partial"
     return "failed"
+
+
+def _started_at(run_dir: Path) -> datetime | None:
+    """When the run began: ``run_config.json``'s ``started_at`` (named runs have no
+    timestamp in their id), else the id's own timestamp."""
+    path = run_dir / "run_config.json"
+    if path.is_file():
+        try:
+            value = json.loads(path.read_text(encoding="utf-8")).get("started_at")
+            if value:
+                return datetime.fromisoformat(value)
+        except (json.JSONDecodeError, OSError, ValueError, AttributeError):
+            pass
+    try:
+        return datetime.strptime(run_dir.name, "%Y%m%d_%H%M%S")
+    except ValueError:
+        return None
 
 
 def _from_run_config(run_dir: Path) -> dict | None:
@@ -184,14 +212,12 @@ def describe_run(run_dir: Path) -> dict:
     run_id = run_dir.name
     info = _from_run_config(run_dir) or _from_log(run_dir)
     genes = info.get("genes") or []
-    try:
-        started_at = datetime.strptime(run_id, "%Y%m%d_%H%M%S")
-    except ValueError:
-        started_at = None
+    started_at = _started_at(run_dir)
     duration = _duration_seconds(run_dir, started_at)
     return {
         "run_id": run_id,
-        "started": started_at.isoformat(sep=" ") if started_at else run_id,
+        "started": (started_at.replace(tzinfo=None).isoformat(sep=" ", timespec="seconds")
+                    if started_at else run_id),
         "status": _status_for(run_dir),
         "disease_context": info.get("disease_context", ""),
         "genes": genes,
@@ -204,13 +230,20 @@ def describe_run(run_dir: Path) -> dict:
 
 
 def list_runs(limit: int | None = None) -> list[dict]:
-    """All runs on disk, newest first."""
+    """All runs on disk, newest first (by recorded start time; a run with none
+    sorts by its id's date). Symlinked run directories that resolve outside the
+    runs root are skipped."""
     if not RUNS_ROOT.is_dir():
         return []
+
+    def order(d: Path) -> tuple:
+        started = _started_at(d)
+        return (started.replace(tzinfo=None).isoformat() if started else d.name[:8], d.name)
+
     dirs = sorted(
-        (d for d in RUNS_ROOT.iterdir() if d.is_dir() and is_valid_run_id(d.name)),
-        key=lambda d: d.name,
-        reverse=True,
+        (d for d in RUNS_ROOT.iterdir()
+         if is_valid_run_id(d.name) and d.is_dir() and _within(d, RUNS_ROOT)),
+        key=order, reverse=True,
     )
     if limit is not None:
         dirs = dirs[:limit]

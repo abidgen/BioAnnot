@@ -284,10 +284,9 @@ def test_list_runs_reads_the_real_output_directory():
         pytest.skip("no outputs/runs/ in this checkout")
     listed = runs_mod.list_runs()
     assert all(runs_mod.is_valid_run_id(r["run_id"]) for r in listed)
-    # Newest first.
-    assert [r["run_id"] for r in listed] == sorted(
-        (r["run_id"] for r in listed), reverse=True
-    )
+    # Newest first, by recorded start time (named runs carry no time in their id).
+    started = [r["started"] for r in listed]
+    assert started == sorted(started, reverse=True)
 
 
 # --------------------------------------------------------------------------
@@ -445,3 +444,26 @@ def test_a_second_run_is_refused_while_one_is_active(tmp_path):
     finally:
         local.cancel()
         shutil.rmtree(state.run_dir, ignore_errors=True)
+
+
+@pytest.mark.parametrize("run_id", ["20261207_phase1_B", "20261206_live_s55_gate045",
+                                    "20260724_173349"])
+def test_named_run_ids_are_valid(run_id):
+    assert runs_mod.is_valid_run_id(run_id)
+
+
+@pytest.mark.parametrize("run_id", ["20261207_1abc", "20261207_a.b", "20261207_a-b",
+                                    "20261207_a/b", "20261207_" + "a" * 65, "20261207_"])
+def test_named_run_ids_reject_unsafe_names(run_id):
+    assert not runs_mod.is_valid_run_id(run_id)
+
+
+def test_symlinked_run_dir_outside_root_is_refused(tmp_path, monkeypatch):
+    root, outside = tmp_path / "runs", tmp_path / "outside"
+    root.mkdir()
+    (outside / "x").mkdir(parents=True)
+    (root / "20260101_120000").mkdir()
+    (root / "20260101_130000").symlink_to(outside / "x", target_is_directory=True)
+    monkeypatch.setattr(runs_mod, "RUNS_ROOT", root)
+    assert runs_mod.run_dir_for("20260101_130000") is None
+    assert [r["run_id"] for r in runs_mod.list_runs()] == ["20260101_120000"]
