@@ -45,7 +45,9 @@ from src.untrusted import with_untrusted_clause, wrap_source
 log = logging.getLogger("bio_annot.orchestrator")
 
 # 2: untrusted-text clause + <retrieved_source> wrapping of the record state.
-POLICY_VERSION = 2
+# 3: record-level action eligibility (ACTION_ELIGIBILITY): chembl_include_homology
+#    is offered only when ChEMBL resolved a target for the gene.
+POLICY_VERSION = 3
 
 # Every field compute_priority_scores (or build_target_network) reads.
 SCORED_FIELDS = ("pathways", "pathway_details", "disease_associations", "interactors",
@@ -115,8 +117,25 @@ ACTIONS: tuple[Action, ...] = (
 )
 
 
-def available_actions(cfg) -> list[Action]:
-    return [a for a in ACTIONS if not a.requires or getattr(cfg, a.requires, False)]
+# Record-level eligibility (deterministic): an action is offered only when the
+# evidence it builds on exists, keyed on the record's evidence_status. ChEMBL's
+# "ok" (target + compounds) and "observed_zero" (target, no compound passing
+# the filters) both mean a target was resolved — homology-assigned assays can
+# only add to an existing target. "unavailable" (no accession or no target),
+# "failed", "skipped" or a missing status mean there is nothing to widen.
+ACTION_ELIGIBILITY: dict[str, tuple[str, frozenset[str]]] = {
+    "chembl_include_homology": ("chembl", frozenset({"ok", "observed_zero"})),
+}
+
+
+def available_actions(cfg, record: dict | None = None) -> list[Action]:
+    """Actions enabled by config and, given a ``record``, eligible for it."""
+    actions = [a for a in ACTIONS if not a.requires or getattr(cfg, a.requires, False)]
+    if record is None:
+        return actions
+    status = record.get("evidence_status") or {}
+    return [a for a in actions if a.name not in ACTION_ELIGIBILITY
+            or status.get(ACTION_ELIGIBILITY[a.name][0]) in ACTION_ELIGIBILITY[a.name][1]]
 
 
 @dataclass
@@ -230,7 +249,7 @@ async def investigate(
         inv.trace.append({"pass": 0, "decision": "precheck: baseline already strong"})
     else:
         for n in range(1, cfg.adaptive_max_passes + 1):
-            remaining = [a for a in available_actions(cfg)
+            remaining = [a for a in available_actions(cfg, inv.record)
                          if (a.name, a.param) not in inv.used]
             if not remaining:
                 break

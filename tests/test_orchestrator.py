@@ -23,7 +23,7 @@ def _cfg(**kw):
 
 
 RECORD = {"confidence": 0.7, "source_count": 1, "pathways": ["P"], "tractability":
-          {"score": 0.4}, "evidence_status": {"gtex": "ok"},
+          {"score": 0.4}, "evidence_status": {"gtex": "ok", "chembl": "observed_zero"},
           "modality": {"modality_class": "small_molecule"}}
 
 
