@@ -1,0 +1,87 @@
+{
+ "20261207_phase1_C": {
+  "B4GALNT1": {
+   "stored": 3,
+   "mapped": {
+    "05a8b729481b3af5": "pubmed",
+    "313d3d3e0f84c7d4": "uniprot",
+    "9409896e823d32f3": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "CD276": {
+   "stored": 3,
+   "mapped": {
+    "24fe01408ad44513": "pubmed",
+    "e8e3ac4b99cab80e": "uniprot",
+    "c41ab7af1b5959f1": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "GPC2": {
+   "stored": 3,
+   "mapped": {
+    "1b45da45d4825f2e": "pubmed",
+    "c7babc611d761a24": "uniprot",
+    "e2b98fa72a558fa4": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "MYCN": {
+   "stored": 3,
+   "mapped": {
+    "38a32128d2f99bd6": "pubmed",
+    "0bf3400d76f37f7e": "uniprot",
+    "cab22fd175ff2b94": "opentargets"
+   },
+   "cache_files_exist": true
+  }
+ },
+ "20261206_live_s55_gate045": {
+  "CD276": {
+   "stored": 3,
+   "mapped": {
+    "9172f7d2339f5817": "pubmed",
+    "a32064d6ba7b9eb5": "uniprot",
+    "3a8f534ae16f81ef": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "FGFR4": {
+   "stored": 3,
+   "mapped": {
+    "420341273c6ea96e": "pubmed",
+    "58c0c0159a108fe1": "uniprot",
+    "31a837ef8694c7e3": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "GPC3": {
+   "stored": 3,
+   "mapped": {
+    "1e6c01159788bca3": "pubmed",
+    "9a54d8e8d0474164": "uniprot",
+    "6c2511ae54d1e8ae": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "MYOD1": {
+   "stored": 3,
+   "mapped": {
+    "3c2fb3e2060663c3": "pubmed",
+    "e5ab3b1dba8db7f6": "uniprot",
+    "07f691bffddfca74": "opentargets"
+   },
+   "cache_files_exist": true
+  },
+  "SIX1": {
+   "stored": 3,
+   "mapped": {
+    "25c5086784e74181": "pubmed",
+    "f62c088b59b89548": "uniprot",
+    "4d8e04c23f8fa685": "opentargets"
+   },
+   "cache_files_exist": true
+  }
+ }
+}
