@@ -70,8 +70,7 @@ async def record_merges(genes: list[str], cfg, policy: CachePolicy) -> RequestRe
     for gene in genes:
         snapshots = await pipeline.run_fetch_stage(gene, cfg, policy)
         extracted = await pipeline.run_extract_stage(gene, snapshots, cfg, policy)
-        sources = [a for a in extracted.extractions
-                   if a.get("confidence", 0) >= cfg.confidence_threshold]
+        sources = pipeline.gate_sources(gene, extracted, cfg)
         with recording(recorder):
             await pipeline.run_merge_stage(gene, sources, cfg, policy)
     return recorder
@@ -129,8 +128,9 @@ def store_results(results: list, recorder: RequestRecorder, cfg,
         outcome, data = _parse(result)
         scope.log_attempt(request_hash, req["label"], outcome)
         if outcome == "ok":
-            usage = getattr(result.result.message.usage, "__dict__", {}) or {}
-            scope.store(request_hash, req["label"], data, dict(usage))
+            usage = dict(getattr(result.result.message.usage, "__dict__", {}) or {})
+            usage["model"] = getattr(result.result.message, "model", None) or req["params"]["model"]
+            scope.store(request_hash, req["label"], data, usage)
             counts["ok"] += 1
         else:
             counts["refused" if outcome == "refused" else "failed"] += 1

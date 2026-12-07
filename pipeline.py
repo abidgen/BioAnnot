@@ -570,6 +570,23 @@ async def _attempt(source: str, coro, statuses: dict) -> tuple[dict | None, dict
         return None, None
 
 
+def gate_sources(gene: str, extracted: ExtractResult, cfg: PipelineConfig) -> list[dict]:
+    """Extractions that clear the confidence gate of the model that served them
+    (``CONFIDENCE_THRESHOLD``, or a ``CONFIDENCE_THRESHOLD_BY_MODEL`` override).
+    Shared by the live and batch paths so both gate identically."""
+    kept = []
+    for i, ann in enumerate(extracted.extractions):
+        model = (extracted.models[i] if i < len(extracted.models)
+                 else cfg.extraction_model)
+        cutoff = cfg.confidence_threshold_for(model)
+        if ann.get("confidence", 0) >= cutoff:
+            kept.append(ann)
+        else:
+            log.info("%s: extraction %d below the gate (confidence %.2f < %.2f for %s)",
+                     gene, i + 1, ann.get("confidence", 0), cutoff, model)
+    return kept
+
+
 @dataclass
 class RunContext:
     """Run-level inputs shared by every gene (fetched once in main())."""
@@ -765,6 +782,10 @@ class ExtractResult:
     literature_pathways: list[dict]
     llm_records: list[dict]
     statuses: dict[str, str]
+    # Serving model per extraction (aligned with ``extractions``): the
+    # confidence gate depends on which model rated the record. Missing
+    # entries mean the configured extraction model.
+    models: list[str] = field(default_factory=list)
 
 
 async def run_extract_stage(
@@ -789,20 +810,19 @@ async def run_extract_stage(
             pubmed.get("pmids") or [],
             pathway_candidates=pathway_candidates(up_data, ot_data),
         ), statuses)
-        usages.append(usage)
-        uniprot_ann = ot_ann = None
+        pairs = [(pubmed_ann, usage)]
         if up_data:
-            uniprot_ann, usage = await _attempt(
-                "uniprot", extract_from_uniprot(gene, up_data), statuses)
-            usages.append(usage)
+            pairs.append(await _attempt(
+                "uniprot", extract_from_uniprot(gene, up_data), statuses))
         if ot_data:
-            ot_ann, usage = await _attempt(
-                "opentargets", extract_from_opentargets(gene, ot_data), statuses)
-            usages.append(usage)
+            pairs.append(await _attempt(
+                "opentargets", extract_from_opentargets(gene, ot_data), statuses))
+    kept = [(a, u or {}) for a, u in pairs if a]
 
     return ExtractResult(
-        extractions=[a for a in (pubmed_ann, uniprot_ann, ot_ann) if a],
-        usages=[u for u in usages if u],
+        extractions=[a for a, _ in kept],
+        usages=[u for _, u in pairs if u],
+        models=[u.get("model") or cfg.extraction_model for _, u in kept],
         # PubMed's selections drive pathway reconciliation regardless of whether
         # its record later clears the confidence gate.
         literature_pathways=(pubmed_ann or {}).get("pathways") or [],
@@ -971,8 +991,7 @@ async def run_gene(
         if not usage.get("served_from_cache"):
             stats.add_usage(usage, config.extraction_model)
 
-    sources = [a for a in extracted.extractions
-               if a.get("confidence", 0) >= config.confidence_threshold]
+    sources = gate_sources(gene, extracted, config)
     merged, merge_usage, merge_records = await run_merge_stage(gene, sources, config, policy)
     if merged is None:
         write_run_evidence(gene, {"from_cache": False, "outcome": "insufficient_evidence",

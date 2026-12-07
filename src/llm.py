@@ -218,7 +218,14 @@ async def call_tool(
     cached = scope.lookup(request_hash)
     if cached is not None:
         log.info("%s: LLM cache hit (%s)", label, request_hash)
-        return cached["result"], dict(CACHED_USAGE)
+        # Name the model that produced the cached answer (it decides the
+        # confidence gate). Entries stored before the model was recorded, and
+        # batch entries, were answered by the requested model.
+        stored = cached.get("usage") or {}
+        usage = {**CACHED_USAGE, "model": stored.get("model") or model}
+        if stored.get("fallback_from"):
+            usage["fallback_from"] = stored["fallback_from"]
+        return cached["result"], usage
 
     recorder = current_recorder()
     if recorder is not None:

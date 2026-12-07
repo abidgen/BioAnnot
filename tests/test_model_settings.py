@@ -189,3 +189,89 @@ def test_batch_request_sends_the_recorded_effort():
     assert sent["output_config"]["effort"] == "low"
     assert "effort" not in batch_pipeline.batch_request(
         "h", {**params, "effort": ""})["params"]["output_config"]
+
+
+# --- per-model confidence gate ----------------------------------------------
+
+from src.config import PipelineConfig, parse_model_floats  # noqa: E402
+
+
+def test_parse_model_floats():
+    assert parse_model_floats("") == {}
+    assert parse_model_floats(" claude-sonnet-5-5=0.45 , claude-opus-5-5=0.5") == {
+        "claude-sonnet-5-5": 0.45, "claude-opus-5-5": 0.5}
+    with pytest.raises(ValueError):
+        parse_model_floats("claude-sonnet-5-5")
+
+
+def test_threshold_override_validated(monkeypatch):
+    monkeypatch.setenv("CONFIDENCE_THRESHOLD_BY_MODEL", "claude-sonnet-5-5=1.5")
+    with pytest.raises(ValueError):
+        PipelineConfig()
+
+
+def _extracted(confs, models):
+    import pipeline
+    return pipeline.ExtractResult(
+        extractions=[{"confidence": c} for c in confs], usages=[],
+        literature_pathways=[], llm_records=[], statuses={}, models=models)
+
+
+def _cfg(monkeypatch, by_model="", model="claude-sonnet-5-5"):
+    monkeypatch.setenv("CONFIDENCE_THRESHOLD", "0.65")
+    monkeypatch.setenv("CONFIDENCE_THRESHOLD_BY_MODEL", by_model)
+    monkeypatch.setenv("EXTRACTION_MODEL", model)
+    return PipelineConfig()
+
+
+def test_gate_unchanged_without_overrides(monkeypatch):
+    import pipeline
+    kept = pipeline.gate_sources("G", _extracted([0.9, 0.6, 0.65], ["claude-sonnet-4-6"] * 3),
+                                 _cfg(monkeypatch, model="claude-sonnet-4-6"))
+    assert [a["confidence"] for a in kept] == [0.9, 0.65]
+
+
+def test_gate_uses_the_serving_models_cutoff(monkeypatch):
+    import pipeline
+    cfg = _cfg(monkeypatch, "claude-sonnet-5-5=0.45")
+    # 5.5 answers at 0.5 clear 0.45; a 4.6 fallback answer at 0.5 still needs 0.65
+    kept = pipeline.gate_sources("G", _extracted(
+        [0.8, 0.5, 0.5], ["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-sonnet-4-6"]), cfg)
+    assert len(kept) == 2
+
+
+def test_gate_defaults_missing_models_to_the_extraction_model(monkeypatch):
+    import pipeline
+    cfg = _cfg(monkeypatch, "claude-sonnet-5-5=0.45")
+    assert len(pipeline.gate_sources("G", _extracted([0.5, 0.5], []), cfg)) == 2
+
+
+class _HitScope(_Scope):
+    def __init__(self, usage):
+        super().__init__()
+        self.usage = usage
+
+    def lookup(self, h):
+        return {"result": {"ok": 1}, "usage": self.usage}
+
+
+def test_cache_hit_reports_the_stored_serving_model(fake, monkeypatch):
+    monkeypatch.setattr(llm, "current_scope", lambda: _HitScope(
+        {"model": "claude-sonnet-4-6", "fallback_from": "claude-sonnet-5-5"}))
+    _, usage = _call("claude-sonnet-5-5")
+    assert usage["served_from_cache"] and usage["model"] == "claude-sonnet-4-6"
+    assert usage["fallback_from"] == "claude-sonnet-5-5"
+    assert fake.calls == []
+
+
+def test_old_cache_entries_fall_back_to_the_requested_model(fake, monkeypatch):
+    monkeypatch.setattr(llm, "current_scope", lambda: _HitScope({"input_tokens": 5}))
+    _, usage = _call("claude-sonnet-5-5")
+    assert usage["model"] == "claude-sonnet-5-5"
+
+
+def test_form_renders_per_model_cutoffs_as_env_text():
+    from webapp.schema import FIELDS, to_env_value
+    f = next(x for x in FIELDS if x.name == "confidence_threshold_by_model")
+    assert to_env_value(f, {}) == ""
+    assert to_env_value(f, {"b": 0.5, "a": 0.4}) == "a=0.4,b=0.5"

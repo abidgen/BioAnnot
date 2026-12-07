@@ -47,6 +47,16 @@ batch-refused request falls back in the final live pass. Run cost is summed
 per call at the serving model's rates; calls on a model missing from the table
 are counted as unpriced rather than priced wrongly.
 
+**Per-model confidence gate.** Models rate their own confidence on different
+scales: on 2026-12-06 Sonnet 5.5 rated the same UniProt/OpenTargets text
+0.40–0.60 where Sonnet 4.6 gave 0.62–0.88, so the single 0.65 cutoff dropped
+every structured source and no gene was merged. `CONFIDENCE_THRESHOLD_BY_MODEL`
+(e.g. `claude-sonnet-5-5=0.45`) overrides `CONFIDENCE_THRESHOLD` per model.
+The gate (`pipeline.gate_sources`, shared with the batch path) keys on the model
+that *served* each extraction, so a refusal-fallback answer is judged on its
+own model's scale; cache hits report the stored serving model. Empty by
+default, which leaves every existing run unchanged.
+
 ## Evidence statuses (Step 1a)
 
 `ok` · `observed_zero` (queried, measured nothing) · `unavailable` (no record) ·

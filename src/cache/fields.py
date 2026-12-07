@@ -45,6 +45,7 @@ CONFIG_FIELD_LAYERS: dict[str, frozenset[str]] = {
         "refusal_fallback_model": {EXTRACT, MERGE},
         "extraction_max_words": {EXTRACT},
         "confidence_threshold": {ASSEMBLY},
+        "confidence_threshold_by_model": {ASSEMBLY},
         "pubmed_max_results": {PUBMED},
         "pubmed_extract_limit": {PUBMED},
         "pubmed_include_gene_field": {PUBMED},

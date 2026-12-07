@@ -17,6 +17,18 @@ import datetime
 import os
 
 
+
+def parse_model_floats(text: str) -> dict[str, float]:
+    """``"model-a=0.4, model-b=0.5"`` → ``{"model-a": 0.4, "model-b": 0.5}``."""
+    out: dict[str, float] = {}
+    for item in filter(None, (p.strip() for p in text.split(","))):
+        model, sep, value = item.partition("=")
+        if not sep or not model.strip():
+            raise ValueError(f"Expected model=value, got {item!r}")
+        out[model.strip()] = float(value)
+    return out
+
+
 @dataclass
 class PipelineConfig:
     # Models
@@ -40,6 +52,15 @@ class PipelineConfig:
         default_factory=lambda: os.getenv("GENE_LIST", "inputs/target_genes.txt"))
     confidence_threshold: float = field(
         default_factory=lambda: float(os.getenv("CONFIDENCE_THRESHOLD", "0.65")))
+    # Per-model overrides of confidence_threshold, keyed by the model that
+    # *served* the extraction (a refusal fallback can differ from
+    # extraction_model). Models rate their own confidence on different scales:
+    # on 2026-12-06 Sonnet 5.5 rated the same UniProt/OpenTargets text 0.40–0.60
+    # where Sonnet 4.6 gave 0.62–0.88, so one cutoff silently dropped every
+    # structured source. Env form: "claude-sonnet-5-5=0.45,claude-opus-5-5=0.5".
+    confidence_threshold_by_model: dict = field(
+        default_factory=lambda: parse_model_floats(
+            os.getenv("CONFIDENCE_THRESHOLD_BY_MODEL", "")))
     # Candidate pool depth for the ESearch query (retmax). Fetched relevance-first,
     # then sliced to pubmed_extract_limit — a pool deeper than the limit buffers
     # against validate_pmids() drops so the top relevant hits survive.
@@ -386,7 +407,15 @@ class PipelineConfig:
     refusal_fallback_model: str = field(
         default_factory=lambda: os.getenv("REFUSAL_FALLBACK_MODEL", "").strip())
 
+    def confidence_threshold_for(self, model: str | None) -> float:
+        """The confidence gate for an extraction served by ``model``."""
+        return self.confidence_threshold_by_model.get(model or "", self.confidence_threshold)
+
     def __post_init__(self):
+        for model, value in self.confidence_threshold_by_model.items():
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"Confidence threshold for {model} must be in [0, 1], "
+                                 f"got {value}")
         total = (self.weight_betweenness + self.weight_degree +
                  self.weight_disease + self.weight_druggability +
                  self.weight_cellxgene)

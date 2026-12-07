@@ -472,6 +472,11 @@ FIELDS: tuple[FormField, ...] = (
        "If a model declines a request, send it once to this model instead. Leave "
        "blank for no fallback. The report records which model answered.",
        suggestions=MODEL_SUGGESTIONS),
+    _f("confidence_threshold_by_model", "CONFIDENCE_THRESHOLD_BY_MODEL", "Models",
+       "Confidence cutoff per model", "text",
+       "Models score their own confidence differently, so one cutoff can drop good "
+       "extractions. Format: model=value, comma-separated, e.g. "
+       "claude-sonnet-5-5=0.45. Models not listed use the main cutoff."),
     _f("cache_dir", "CACHE_DIR", "Cache", "Cache directory", "text",
        "Shared across runs, so caching survives from one run to the next."),
 
@@ -497,6 +502,8 @@ def to_env_value(field: FormField, value) -> str:
         return "true" if value in (True, "true", "on", 1, "1") else "false"
     if isinstance(value, (list, tuple, set)):
         return ",".join(str(v) for v in sorted(value))
+    if isinstance(value, dict):  # model=value pairs (src/config.parse_model_floats)
+        return ",".join(f"{k}={v}" for k, v in sorted(value.items()))
     return str(value)
 
 
