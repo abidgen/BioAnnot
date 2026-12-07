@@ -259,6 +259,14 @@ returns and is awkward to parse; these go through the normal log (stdout and `pi
 which is what the browser launcher streams to drive its progress view. The bar now also
 advances on a failed gene — previously a failure left it stalled, which read as a hang.
 
+**Credentials never reach a log.** NCBI request URLs carry `api_key=` and `email=`, and
+those URLs reappear in exception messages. `setup_logging` therefore keeps the `httpx`
+and `httpcore` loggers at WARNING (no routine request-URL lines), and every handler uses
+`src/redact.py:RedactingFormatter`, which replaces the values of `api_key`, `email`,
+`token`, `access_token` and `authorization` (and any `sk-ant-` key) with `REDACTED` in
+the whole formatted line, tracebacks included. `scripts/redact_logs.py FILE…` applies the
+same redaction to existing logs in place.
+
 ---
 
 ## 7. Configuration surface

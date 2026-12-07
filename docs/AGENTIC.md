@@ -45,9 +45,21 @@ fallbacks. This is client-side on purpose: the 5.5 family's server-side
 fallback does not retry `bio` declines, the category a biomedical pipeline is
 likely to hit, and the Batch API rejects the server-side parameter. Batch
 requests carry the same effort as live ones (it is part of the hash); a
-batch-refused request falls back in the final live pass. Run cost is summed
-per call at the serving model's rates; calls on a model missing from the table
-are counted as unpriced rather than priced wrongly.
+batch-refused request falls back in the final live pass.
+
+**Calculated API cost.** Every response the API returns is reported once, at
+the shared call boundary (`src/llm.py:usage_sink`), whether `call_tool` then
+returns it or raises (refusal, truncation, bad output — all billed). The run
+summary (`RunStats.add_call`) prices each at the serving model's rates, provider
+cache reads and writes at their own, and breaks the total down by call site
+(extraction, merge, decisions, helper derivations, `broaden_literature`).
+Local LLM-cache replays count as $0 and are reported separately; transport
+failures return no response and are not billed. A call on a model missing from
+the price table is counted as *unpriced*, and a response without usage data as
+*missing* — never as $0 — and either marks the total incomplete. Not included:
+the Batch API (`batch_pipeline.py` prices nothing yet), the
+`AUTO_UPDATE_SYNONYMS` subprocess, and `agent_cli.py`, which use their own
+clients.
 
 **Per-model confidence gate.** Models rate their own confidence on different
 scales: on 2026-12-06 Sonnet 5.5 rated the same UniProt/OpenTargets text
@@ -173,6 +185,19 @@ assembled. Actions: `broaden_literature`, `chembl_include_homology`,
 per-call timeout, run budget reserved at dispatch, pre-check. Outcomes:
 `completed`, `decision_invalid`, `budget_exhausted`, `no_new_evidence`.
 Actions see a deep copy of the record — no scored field can change.
+
+An action is offered only when the gene is eligible for it
+(`ACTION_ELIGIBILITY`, keyed on `evidence_status`): `chembl_include_homology`
+needs ChEMBL to have resolved a target (`ok` or `observed_zero`), not
+`unavailable`, `failed`, `skipped` or missing (policy version 3).
+
+`RunBudget` holds two different counters. The **decision-step budget**
+(`ADAPTIVE_RUN_BUDGET_CALLS`, `remaining`/`reserved`) is reserved per decision
+step, 1 + retries units, whether the model answers or the cache replays it —
+so a warm rerun stops at the same step and takes the same actions. It limits
+loop steps, not spending. **`paid_model_calls`** counts billed model calls the
+loop made (decisions and action extractions, refused attempts included); cache
+replays never raise it. Both are logged at the end of a run.
 
 ## CLI and discovery (Steps 7–8)
 
