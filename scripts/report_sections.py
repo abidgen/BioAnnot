@@ -185,6 +185,9 @@ _SURFACE_FIELDS = (
 
 def _ctx(c: dict) -> str:
     parts = [c.get("tissue"), c.get("cell_type_or_line"), c.get("disease")]
+    desc = c.get("sample_description")
+    if desc and desc != c.get("disease"):
+        parts.append(f"source description: {desc}")
     kind = c.get("sample_type")
     return esc(" · ".join(p for p in parts if p)) + (f" <b>[{esc(kind)}]</b>" if kind else "")
 

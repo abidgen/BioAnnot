@@ -18,7 +18,8 @@ from src.cache.layers import CachePolicy
 from src.fetchers import surface as sf
 from src.gene_identity import related_antigens
 from src.orchestrator import SCORED_FIELDS
-from src.surface import build_surface_evidence, topology_class
+from scripts.report_sections import render_surface_section
+from src.surface import SAMPLE_TYPE_WORDS, build_surface_evidence, topology_class
 from tests.pipeline_fakes import config as make_config, import_pipeline
 
 pipeline = import_pipeline()
@@ -241,6 +242,50 @@ def test_cspa_context_table_covers_every_human_sample():
     assert len(ctx) == 47
     assert {ctx[t]["sample_type"] for t in ctx} == {"line", "primary"}
     assert ctx["RD"]["sample_type"] == "line"
+
+
+def test_cspa_disease_is_never_a_sample_type():
+    """S1 lists SDM4/5/34/104 as "line" with the description "primary"; neither is a
+    disease. The curated disease column names only what the source names."""
+    ctx = sf.load_cspa_context()
+    for tag, row in ctx.items():
+        assert row["disease"].strip().lower() not in SAMPLE_TYPE_WORDS, tag
+        assert (row["disease_basis"] in {"description", "origin", "sample name"}) == bool(
+            row["disease"]), tag
+    assert ctx["SDM4"]["disease"] == ctx["SDM34"]["disease"] == (
+        "biphasic malignant pleural mesothelioma")
+    assert ctx["SDM5"]["disease"] == "epithelial malignant pleural mesothelioma"
+    assert ctx["SDM104"]["disease"] == ""  # origin is a tissue ("pleural mesothelium")
+    assert ctx["IMR-32"]["disease"] == "neuroblastoma"
+    assert ctx["Adipocytes"]["disease"] == ctx["NK cells"]["disease"] == ""
+
+
+def test_cd276_cspa_context_keeps_type_description_and_disease_apart():
+    obs = _build("CD276")["verified_surface_expression"]["data"]["observations"]
+    by_cell = {o["context"]["cell_type_or_line"]: o["context"] for o in obs}
+    assert all(c["disease"].lower() not in SAMPLE_TYPE_WORDS for c in by_cell.values())
+    sdm = [c for cell, c in by_cell.items() if cell.startswith("SDM")]
+    assert sdm, "CD276 is detected in the SDM mesothelioma samples"
+    for c in sdm:
+        assert c["sample_type"] == "cell line" and c["source_sample_type"] == "line"
+        assert c["sample_description"] == "primary"
+        assert c["disease"] in ("", "biphasic malignant pleural mesothelioma",
+                                "epithelial malignant pleural mesothelioma")
+        assert bool(c["disease"]) == (c["disease_basis"] == "origin")
+    report = render_surface_section({"surface_evidence": _build("CD276")})
+    assert "primary [" not in report and "source description: primary" in report
+
+
+def test_a_sample_type_in_the_disease_column_is_dropped():
+    ctx = {"X": {"sample_type": "line", "description": "primary", "origin": "",
+                 "disease": "primary", "disease_basis": "description"}}
+    cspa = {"accession": "P1", "dataset": "CSPA 2015", "category": "1 - high confidence",
+            "detections": [{"experiment_tag": "X", "protein_probability": 1.0,
+                            "unique_peptides": 2}]}
+    obs = build_surface_evidence("G", None, None, cspa, ctx, [])[
+        "verified_surface_expression"]["data"]["observations"]
+    assert obs[0]["context"]["disease"] == "" and obs[0]["context"]["disease_basis"] == ""
+    assert obs[0]["context"]["sample_description"] == "primary"
 
 
 # --- the pipeline stage --------------------------------------------------------

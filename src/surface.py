@@ -125,6 +125,10 @@ def _tissue(hpa: dict | None) -> dict:
                          for t in ihc["tissues"]]})
 
 
+# Sample-type words that S1 also uses as descriptions; never a disease.
+SAMPLE_TYPE_WORDS = frozenset({"primary", "line", "cell line", "primary cells/tissue"})
+
+
 def _verified(cspa: dict | None, context: dict[str, dict]) -> dict:
     if not cspa:
         return envelope("unavailable", None,
@@ -134,14 +138,22 @@ def _verified(cspa: dict | None, context: dict[str, dict]) -> dict:
         ctx = context.get(d["experiment_tag"], {})
         kind = {"line": "cell line", "primary": "primary cells/tissue"}.get(
             ctx.get("sample_type", ""), "not stated")
+        disease = ctx.get("disease", "")
+        if disease.strip().lower() in SAMPLE_TYPE_WORDS:
+            disease = ""  # a sample type is never a disease
         obs.append({"source": "CSPA", "source_version": cspa["dataset"],
                     "source_id": cspa["accession"],
                     "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
                     "reliability": cspa["category"],
                     "protein_probability": d["protein_probability"],
                     "unique_peptides": d["unique_peptides"],
-                    "context": _context(cell=d["experiment_tag"], sample_type=kind,
-                                        disease=ctx.get("description", ""))})
+                    "context": {**_context(cell=d["experiment_tag"], sample_type=kind,
+                                           disease=disease),
+                                # verbatim S1 Table columns, kept apart from the disease
+                                "source_sample_type": ctx.get("sample_type", ""),
+                                "sample_description": ctx.get("description", ""),
+                                "sample_origin": ctx.get("origin", ""),
+                                "disease_basis": ctx.get("disease_basis", "") if disease else ""}})
     return envelope("ok", {"category": cspa["category"], "observations": obs})
 
 
