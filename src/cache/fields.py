@@ -24,6 +24,7 @@ Layers:
 from __future__ import annotations
 
 import dataclasses
+import re
 
 PUBMED, UNIPROT, OPENTARGETS = "source:pubmed", "source:uniprot", "source:opentargets"
 STRING, CELLXGENE = "source:string", "source:cellxgene"
@@ -130,6 +131,60 @@ NO_CACHE_EFFECT: frozenset[str] = frozenset({
     "chat_model", "enable_discovery", "discovery_channels",
     "discovery_limit_per_channel", "force_refetch_sources", "cache_max_age_days", "refusal_max_attempts",
 })
+
+
+# ── what a run artifact may record (V2 Phase 3A security remediation) ─────────
+#
+# ``run_config.json`` used to dump every config field, credentials included.
+# It now records an explicit allowlist: every field declared for a cache layer
+# (the scientific settings) plus the run-control fields below. Every
+# NO_CACHE_EFFECT field must be classified as recorded or credential
+# (``tests/test_run_config_security.py``), so a new field cannot be recorded
+# until someone decides which it is.
+
+# Never written to a run artifact, never served or returned by a tool.
+CREDENTIAL_FIELDS: frozenset[str] = frozenset({"ncbi_email", "ncbi_api_key"})
+
+# Run-control fields recorded although they change no cached content.
+RECORDED_RUN_FIELDS: frozenset[str] = frozenset({
+    "gene_list", "semaphore_limit", "log_level", "census_cache_dir", "depmap_dir",
+    "layout_seed", "layout_k", "run_dir", "enable_cache", "cache_dir", "prune_cache",
+    "force_rerun", "force_remerge", "chat_model", "enable_discovery", "discovery_channels",
+    "discovery_limit_per_channel", "force_refetch_sources", "cache_max_age_days",
+    "refusal_max_attempts",
+})
+
+# A name that looks like a credential. Recorded fields may match it only if
+# listed in REVIEWED_NON_SECRET_FIELDS (token *counts*, not tokens).
+SECRET_NAME_RE = re.compile(r"key|secret|token|password|email|credential|auth", re.I)
+REVIEWED_NON_SECRET_FIELDS: frozenset[str] = frozenset({"max_tokens", "thinking_headroom_tokens"})
+
+
+def recorded_config_fields() -> frozenset[str]:
+    """Config fields a run artifact may record: the allowlist."""
+    return frozenset(CONFIG_FIELD_LAYERS) | RECORDED_RUN_FIELDS
+
+
+def recordable_config(values: dict) -> dict:
+    """The allowlisted subset of a config dict, for ``run_config.json``."""
+    allowed = recorded_config_fields()
+    return {k: v for k, v in values.items() if k in allowed}
+
+
+def is_credential_name(name: str) -> bool:
+    """A credential field, or a name that looks like one and is not reviewed."""
+    return name in CREDENTIAL_FIELDS or (
+        bool(SECRET_NAME_RE.search(name)) and name not in REVIEWED_NON_SECRET_FIELDS)
+
+
+def strip_credentials(values: dict) -> tuple[dict, list[str]]:
+    """``values`` without credential-like names, and the names removed.
+
+    For historical ``run_config.json`` files and for serving them: unlike
+    :func:`recordable_config` it keeps fields that no longer exist in
+    ``PipelineConfig``, so an old run's recorded settings survive."""
+    removed = sorted(k for k in values if is_credential_name(k))
+    return {k: v for k, v in values.items() if k not in removed}, removed
 
 
 def fields_for(layer: str) -> tuple[str, ...]:

@@ -16,6 +16,7 @@ import dataclasses
 import os
 from dataclasses import dataclass
 
+from src.cache.fields import CREDENTIAL_FIELDS
 from src.config import PipelineConfig
 
 # Model IDs offered in the model pickers. Rendered as a <datalist> rather than a
@@ -191,9 +192,11 @@ FIELDS: tuple[FormField, ...] = (
 
     # ---- NCBI ------------------------------------------------------------
     _f("ncbi_email", "NCBI_EMAIL", "NCBI", "Contact email", "text",
-       "Required by NCBI's usage policy for automated PubMed queries."),
+       "Required by NCBI's usage policy for automated PubMed queries. Leave blank to use "
+       "the value in .env, which is never shown here or recorded in a run."),
     _f("ncbi_api_key", "NCBI_API_KEY", "NCBI", "API key (optional)", "text",
-       "Raises the PubMed rate limit from 3 to 10 requests/second. Free from NCBI."),
+       "Raises the PubMed rate limit from 3 to 10 requests/second. Free from NCBI. Leave "
+       "blank to use the value in .env, which is never shown here or recorded in a run."),
 
     # ---- STRING ----------------------------------------------------------
     _f("string_min_score", "STRING_MIN_SCORE", "STRING",
@@ -530,6 +533,11 @@ def effective_defaults() -> dict[str, str]:
             out[field.name] = "(assigned per run)"
             continue
         if field.blank_when_unset and os.getenv(field.env) is None:
+            out[field.name] = ""
+            continue
+        if field.name in CREDENTIAL_FIELDS:
+            # Never sent to the browser. Blank means "use .env": the form only
+            # sends a field the user changed.
             out[field.name] = ""
             continue
         out[field.name] = to_env_value(field, getattr(cfg, field.name))

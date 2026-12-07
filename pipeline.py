@@ -84,7 +84,7 @@ from src.orchestrator import RunBudget, investigate, make_action_runner
 from src import discovery, scoring
 from src.discovery import discover_targets_for_disease
 from src.cache import assembly
-from src.cache.fields import config_slice
+from src.cache.fields import config_slice, recordable_config
 from src.cache.hashing import file_fingerprint
 from src.cache.layers import CachePolicy
 from src.cache.llm_cache import LLMCacheScope, RefusalNeedsReview, llm_cache_scope
@@ -177,9 +177,12 @@ def _write_run_config(run_dir: Path, genes: list[str]) -> None:
     Written after the auto-derivation steps so it records *resolved* values (e.g.
     the census tissue set that ensure_census_tissue() chose), making a finished run
     self-describing instead of something you reconstruct from log lines and git
-    history. Best-effort: a serialization problem must not fail the run.
+    history. Only the allowlist in ``src/cache/fields.py`` is recorded, never the
+    NCBI key or email. Best-effort: a serialization problem must not fail the run.
     """
     try:
+        values = asdict(config)
+        recorded = recordable_config(values)
         payload = {
             "run_id": run_dir.name,
             "started_at": datetime.datetime.now().astimezone().isoformat(),
@@ -188,8 +191,10 @@ def _write_run_config(run_dir: Path, genes: list[str]) -> None:
             "config": {
                 # sets (disease_terms) aren't JSON-serializable; sort for stable diffs
                 k: sorted(v) if isinstance(v, set) else v
-                for k, v in asdict(config).items()
+                for k, v in recorded.items()
             },
+            # Names only: credentials and any unclassified field are never recorded.
+            "omitted_fields": sorted(set(values) - set(recorded)),
         }
         (run_dir / "run_config.json").write_text(
             json.dumps(payload, indent=2), encoding="utf-8"

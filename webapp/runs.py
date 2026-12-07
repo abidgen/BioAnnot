@@ -13,6 +13,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from src.cache.fields import is_credential_name, strip_credentials
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUNS_ROOT = REPO_ROOT / "outputs" / "runs"
 
@@ -78,6 +80,30 @@ def run_dir_for(run_id: str) -> Path | None:
     if not _within(candidate, RUNS_ROOT):
         return None  # escaped the runs root — refuse it
     return candidate if candidate.is_dir() else None
+
+
+# Served from a credential-free copy, never from disk as-is: a run_config.json
+# written before the allowlist, or restored from a backup, can hold the NCBI
+# key and email.
+SANITIZED_ON_SERVE = frozenset({"run_config.json"})
+
+
+def served_bytes(path: Path) -> bytes | None:
+    """What a download of ``path`` serves: the file itself, or for
+    ``run_config.json`` a copy with credential-like config fields removed.
+    None when that copy cannot be made (the file is not valid JSON)."""
+    if path.name not in SANITIZED_ON_SERVE:
+        return path.read_bytes()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    payload = {k: v for k, v in payload.items() if not is_credential_name(k)}
+    if isinstance(payload.get("config"), dict):
+        payload["config"], _ = strip_credentials(payload["config"])
+    return (json.dumps(payload, indent=2) + "\n").encode("utf-8")
 
 
 def safe_artifact_path(run_id: str, name: str) -> Path | None:

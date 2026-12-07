@@ -28,7 +28,7 @@ from typing import Any, Callable
 
 import pandas as pd
 
-from src.cache.fields import CONFIG_FIELD_LAYERS
+from src.cache.fields import CONFIG_FIELD_LAYERS, is_credential_name
 from src.cache.hashing import content_hash
 from src.orchestrator import SCORED_FIELDS
 from webapp import runs as runs_mod
@@ -47,7 +47,6 @@ MAX_FILE_BYTES = 64 * 1024 * 1024
 LIMITS = {"limit": (10, 1, 50), "top_n": (10, 1, 100)}
 MAX_SEARCH_HITS = 200
 # Never returned from run configuration, even if a future field is declared.
-_SECRET_NAME = re.compile(r"key|secret|token|password|email|credential|auth", re.I)
 
 
 @dataclass(frozen=True)
@@ -139,10 +138,11 @@ def _ranking(run_dir: Path) -> pd.DataFrame:
 
 
 def safe_config(config: dict) -> dict:
-    """Only declared, cache-relevant config fields, never anything credential-like.
-    ``run_config.json`` also holds e.g. the NCBI key and email; they never leave."""
+    """Only declared, cache-relevant config fields, never anything credential-like
+    (``src/cache/fields.py:is_credential_name``). A ``run_config.json`` written
+    before the allowlist may hold the NCBI key and email; they never leave."""
     return {k: v for k, v in sorted((config or {}).items())
-            if k in CONFIG_FIELD_LAYERS and not _SECRET_NAME.search(k)}
+            if k in CONFIG_FIELD_LAYERS and not is_credential_name(k)}
 
 
 # ── handlers ─────────────────────────────────────────────────────────────────

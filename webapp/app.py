@@ -29,6 +29,7 @@ from fastapi.responses import (  # noqa: E402
     FileResponse,
     HTMLResponse,
     JSONResponse,
+    Response,
     StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles  # noqa: E402
@@ -201,10 +202,14 @@ async def download_file(run_id: str, name: str) -> FileResponse:
     path = runs_mod.safe_artifact_path(run_id, name)
     if path is None:
         raise HTTPException(status_code=404, detail="No such file in that run.")
-    return FileResponse(
-        path, filename=f"{run_id}_{Path(name).name}",
-        media_type="application/octet-stream",
-    )
+    filename = f"{run_id}_{Path(name).name}"
+    if path.name in runs_mod.SANITIZED_ON_SERVE:
+        content = runs_mod.served_bytes(path)
+        if content is None:
+            raise HTTPException(status_code=404, detail="That file could not be read.")
+        return Response(content, media_type="application/octet-stream",
+                        headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    return FileResponse(path, filename=filename, media_type="application/octet-stream")
 
 
 @app.get("/api/runs/{run_id}/download")
@@ -219,8 +224,15 @@ async def download_zip(run_id: str) -> StreamingResponse:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for entry in runs_mod.list_artifacts(run_id):
             path = runs_mod.safe_artifact_path(run_id, entry["name"])
-            if path is not None:
-                archive.write(path, arcname=f"{run_id}/{entry['name']}")
+            if path is None:
+                continue
+            arcname = f"{run_id}/{entry['name']}"
+            if path.name in runs_mod.SANITIZED_ON_SERVE:
+                content = runs_mod.served_bytes(path)
+                if content is not None:
+                    archive.writestr(arcname, content)
+            else:
+                archive.write(path, arcname=arcname)
     buffer.seek(0)
     return StreamingResponse(
         buffer,
