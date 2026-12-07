@@ -38,6 +38,7 @@ from rapidfuzz import fuzz, process
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.config import config
+from src.untrusted import with_untrusted_clause, wrap_source
 from src.utils import resolve_run_dir
 from src.pathways import (
     NON_CANONICAL_PREFIX,
@@ -113,28 +114,31 @@ def _parse_json_object(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
+SYNONYM_SYSTEM_PROMPT = with_untrusted_clause(
+    "You are a pathway nomenclature expert. For each informal pathway name you "
+    "are given a list of candidate canonical Reactome pathway names. Choose the "
+    "single candidate that is the true canonical equivalent, or null if none of "
+    "the candidates is a genuine match. Choose only from the provided "
+    "candidates. Output strictly valid JSON and nothing else."
+)
+
+
 def query_llm(candidates_by_name: dict[str, list[str]]) -> dict:
     """Ask the model to pick the best canonical name from each name's candidates."""
     import anthropic
 
     client = anthropic.Anthropic()
-    system = (
-        "You are a pathway nomenclature expert. For each informal pathway name you "
-        "are given a list of candidate canonical Reactome pathway names. Choose the "
-        "single candidate that is the true canonical equivalent, or null if none of "
-        "the candidates is a genuine match. Choose only from the provided "
-        "candidates. Output strictly valid JSON and nothing else."
-    )
+    # Informal names come from model extractions of retrieved abstracts.
     user = (
         "Map each informal pathway name to the best canonical Reactome name from "
         "its candidate list (or null if none is a true match):\n\n"
-        f"{json.dumps(candidates_by_name, indent=2)}\n\n"
-        "Return JSON only: {informal_name: chosen_candidate_or_null}"
+        + wrap_source("pathway_candidates", json.dumps(candidates_by_name, indent=2))
+        + "\n\nReturn JSON only: {informal_name: chosen_candidate_or_null}"
     )
     response = client.messages.create(
         model=SYNONYM_MODEL,
         max_tokens=4096,
-        system=system,
+        system=SYNONYM_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user}],
     )
     usage = response.usage

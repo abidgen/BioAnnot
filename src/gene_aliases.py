@@ -36,6 +36,7 @@ import httpx
 
 from src.config import config
 from src.llm import call_tool
+from src.untrusted import with_untrusted_clause, wrap_source
 from src.utils import retry
 
 log = logging.getLogger("bio_annot.gene_aliases")
@@ -84,6 +85,7 @@ _EXPANSION_SYSTEM_PROMPT = (
     "'GD2 synthase' for B4GALNT1, 'N-myc' for MYCN.\n"
     "Return an empty list rather than guessing."
 )
+_EXPANSION_SYSTEM_PROMPT = with_untrusted_clause(_EXPANSION_SYSTEM_PROMPT)
 
 
 def _gene_slug(gene: str) -> str:
@@ -203,11 +205,10 @@ async def _llm_expand_aliases(
 
     Returns ``[]`` on any failure so the caller falls back to the NCBI-only set.
     """
-    user = (
-        f"Gene symbol: {gene}\n"
+    user = f"Gene symbol: {gene}\n\n" + wrap_source(
+        f"ncbi_gene:{gene}",
         f"Official description: {description or '(unknown)'}\n"
-        f"NCBI aliases: {', '.join(ncbi_aliases) or '(none)'}"
-    )
+        f"NCBI aliases: {', '.join(ncbi_aliases) or '(none)'}")
     try:
         result, _usage = await call_tool(
             model=config.synonym_model,

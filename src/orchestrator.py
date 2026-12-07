@@ -40,10 +40,12 @@ from src.cache.layers import CachePolicy
 from src.cache.llm_cache import LLMCacheScope, llm_cache_scope
 from src.cache.sources import fetch_snapshot
 from src.llm import LLMCallError, call_tool
+from src.untrusted import with_untrusted_clause, wrap_source
 
 log = logging.getLogger("bio_annot.orchestrator")
 
-POLICY_VERSION = 1
+# 2: untrusted-text clause + <retrieved_source> wrapping of the record state.
+POLICY_VERSION = 2
 
 # Every field compute_priority_scores (or build_target_network) reads.
 SCORED_FIELDS = ("pathways", "pathway_details", "disease_associations", "interactors",
@@ -75,6 +77,7 @@ DECISION_SYSTEM = (
     "(action, param) pairs. If nothing would add value, return sufficient=true "
     "with an empty invoke list. Never return sufficient=true together with actions."
 )
+DECISION_SYSTEM = with_untrusted_clause(DECISION_SYSTEM)
 
 
 class BudgetExhausted(RuntimeError):
@@ -148,8 +151,12 @@ def render_state(inv: GeneInvestigation, remaining: list[Action]) -> str:
                for t in inv.trace if "action" in t]
     offered = [{"action": a.name, "param": a.param, "description": a.description}
                for a in remaining]
-    return json.dumps({"record": summary, "history": history, "offered": offered},
-                      sort_keys=True, indent=1)
+    # The menu is ours; the record state derives from retrieved evidence, so it
+    # is wrapped as untrusted data (src/untrusted.py).
+    state = json.dumps({"record": summary, "history": history}, sort_keys=True, indent=1)
+    return ("Offered (action, param) pairs — choose only from these:\n"
+            + json.dumps(offered, sort_keys=True, indent=1) + "\n\n"
+            + "Current record state:\n" + wrap_source(f"record:{inv.gene}", state))
 
 
 def validate_decision(decision: dict, remaining: list[Action]) -> list[Action] | str:

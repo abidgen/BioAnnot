@@ -36,6 +36,7 @@ import httpx
 
 from src.config import config
 from src.llm import call_tool
+from src.untrusted import with_untrusted_clause
 from src.utils import (
     build_disease_payload,
     disease_terms_cache_path,
@@ -87,6 +88,7 @@ _EXPANSION_SYSTEM_PROMPT = (
     "include unrelated diseases, gene names, or generic words like 'disease' or "
     "'cancer' unless the label itself is that generic."
 )
+_EXPANSION_SYSTEM_PROMPT = with_untrusted_clause(_EXPANSION_SYSTEM_PROMPT)
 
 
 # How many MeSH descriptor candidates to pull before choosing the best match.

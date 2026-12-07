@@ -20,6 +20,7 @@ load_dotenv()
 from src.agent_tools import build_tools, execute  # noqa: E402
 from src.config import config  # noqa: E402
 from src.llm import get_client  # noqa: E402
+from src.untrusted import with_untrusted_clause, wrap_source  # noqa: E402
 
 SYSTEM = (
     "You help a cancer-biology lab explore results of a target-prioritization "
@@ -27,6 +28,7 @@ SYSTEM = (
     "run costs money: call run_pipeline_for_genes only when the user asks for a "
     "new run."
 )
+SYSTEM = with_untrusted_clause(SYSTEM)
 MAX_TOOL_ROUNDS = 8
 
 log = logging.getLogger("bio_annot.agent_cli")
@@ -55,8 +57,10 @@ def respond(client, messages: list[dict], tools, model: str) -> str:
             if block.type != "tool_use":
                 continue
             text, is_error = execute(tools, block.name, dict(block.input))
+            # Tool results carry stored run data (retrieved evidence): untrusted.
             results.append({"type": "tool_result", "tool_use_id": block.id,
-                            "content": text, "is_error": is_error})
+                            "content": wrap_source(f"tool:{block.name}", text),
+                            "is_error": is_error})
         messages.append({"role": "user", "content": results})
     return "(Stopped after too many tool rounds.)"
 

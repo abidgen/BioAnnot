@@ -32,6 +32,7 @@ from pathlib import Path
 
 from src.config import config
 from src.llm import call_tool
+from src.untrusted import with_untrusted_clause, wrap_source
 
 log = logging.getLogger("bio_annot.census_tissue")
 
@@ -118,6 +119,7 @@ _MAPPING_SYSTEM_PROMPT = (
     "exactly (verbatim) in the provided allowed vocabulary; never invent or "
     "paraphrase a tissue name."
 )
+_MAPPING_SYSTEM_PROMPT = with_untrusted_clause(_MAPPING_SYSTEM_PROMPT)
 
 
 def _slug(context: str) -> str:
@@ -235,7 +237,7 @@ async def _llm_map_tissues(context: str, allowed: list[str]) -> dict:
     user = (
         f"Disease context: {context}\n\n"
         "Allowed tissue_general vocabulary (choose ONLY from these, verbatim):\n"
-        + "\n".join(allowed_sorted)
+        + wrap_source("cellxgene_census:tissue_general", "\n".join(allowed_sorted))
     )
     try:
         result, _usage = await call_tool(
