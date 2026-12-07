@@ -1377,6 +1377,14 @@ async def _run(stats: RunStats) -> None:
     except Exception:  # noqa: BLE001 — report is a convenience artifact, not core
         log.exception("Failed to generate HTML report (run outputs are intact)")
 
+    if config.enable_adaptive_loop and context.budget is not None:
+        # Two different counters (src/orchestrator.py:RunBudget): decision steps
+        # reserved, replays included, versus model calls actually billed.
+        log.info("Adaptive loop: %d decision-step units reserved, %d left; "
+                 "%d paid model calls (cache replays excluded)",
+                 context.budget.reserved, context.budget.remaining,
+                 context.budget.paid_model_calls)
+
     # Age-based eviction across every cache layer. Safe at any time: each run
     # directory already holds the evidence it consumed (raw/{gene}_raw.json).
     stats.cache_pruned = prune_cache(config)
