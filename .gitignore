@@ -38,6 +38,9 @@ refs/census_cache/
 refs/gene_aliases/
 refs/disease_terms/
 scripts/build_presentation/
+# Everything a run writes (logs may hold request URLs; see src/redact.py).
+# The narrower outputs/* rules below predate this and are kept for clarity.
+outputs/
 outputs/_backup_prerun/
 outputs/*.jsonl
 outputs/*.json

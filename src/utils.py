@@ -18,10 +18,17 @@ from tenacity import (
     wait_exponential,
 )
 
+from src.redact import RedactingFormatter
+
 LOG_DIR = Path("outputs")
 LOG_FILE = LOG_DIR / "pipeline.log"
 
 _LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+
+# HTTP client loggers that log every request URL at INFO. NCBI URLs carry
+# api_key= and email=, so routine request logging is off (warnings and errors
+# still show); src/redact.py scrubs whatever credentials reach a log anyway.
+_QUIET_LOGGERS = ("httpx", "httpcore")
 
 PMID_RE = re.compile(r"^\d{7,8}$")
 
@@ -55,7 +62,9 @@ def setup_logging(level: str = "INFO", log_dir: str | Path | None = None) -> log
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "pipeline.log"
 
-    formatter = logging.Formatter(_LOG_FORMAT)
+    # Redacts credentials from the whole formatted line, exception tracebacks
+    # included (src/redact.py).
+    formatter = RedactingFormatter(_LOG_FORMAT)
 
     stream_handler = logging.StreamHandler(sys.stdout)
     stream_handler.setFormatter(formatter)
@@ -70,6 +79,8 @@ def setup_logging(level: str = "INFO", log_dir: str | Path | None = None) -> log
     root.handlers.clear()
     root.addHandler(stream_handler)
     root.addHandler(file_handler)
+    for name in _QUIET_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
 
     return logging.getLogger("bio_annot")
 
