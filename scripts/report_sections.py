@@ -224,9 +224,37 @@ def render_surface_section(gene: dict) -> str:
         for r in ev.get("related_antigens") or [])
     questions = "".join(f"<li>{esc(q)}</li>" for q in ev.get("open_questions") or [])
     return (f"<div class='section'><h3>Surface evidence</h3>"
-            f"<p class='ev-note'>Report only — not used in the priority score. "
-            f"&ldquo;no record&rdquo; never means &ldquo;not on the surface&rdquo;.</p>"
+            f"<p class='ev-note'>Report only — not used in the priority score. A status "
+            f"badge says whether the source returned evidence, not whether the protein is "
+            f"on the cell surface. &ldquo;no record&rdquo; never means &ldquo;not on the "
+            f"surface&rdquo;.</p>{_interpretation(ev.get('interpretation') or {})}"
             f"{fields}{related}<div class='ev-sub'>Open questions</div><ul>{questions}</ul></div>")
+
+
+def _annotated(value) -> str:
+    """Wording for an annotation flag: False is an absent annotation, not a finding."""
+    if value is None:
+        return "not established (source returned no usable record)"
+    return ("yes" if value else
+            "not named in the retrieved record — an absent annotation, not evidence of "
+            "absence")
+
+
+def _detected(value) -> str:
+    return "yes" if value else "not established (not detected in the CSPA samples, or no data)"
+
+
+def _interpretation(i: dict) -> str:
+    if not i:
+        return ""
+    rows = [["Plasma membrane named in the record", _annotated(i.get("plasma_membrane_annotated"))],
+            ["Membrane named, compartment unspecified",
+             _annotated(i.get("unspecified_membrane_annotated"))],
+            ["Extracellular domain annotated", _annotated(i.get("extracellular_domain_annotated"))],
+            ["Topology", esc(i.get("topology_class") or "not established")],
+            ["Detected on the surface by mass spectrometry (CSPA)",
+             _detected(i.get("surface_detected_by_mass_spec"))]]
+    return "<div class='ev-sub'>What the evidence says</div>" + table(["", ""], rows)
 
 
 def render_evidence_sections(gene: dict) -> str:

@@ -33,6 +33,8 @@ import asyncio
 import csv
 import hashlib
 import logging
+import os
+import tempfile
 import xml.etree.ElementTree as ET
 from functools import lru_cache
 from pathlib import Path
@@ -57,6 +59,9 @@ CSPA_URL = "https://wollscheidlab.org/CSPA/data/S1_File.xlsx"
 CSPA_SHA256 = "7502646155bf3f17e8c9b2a1edfbe9f27a169f83534baebe8d4c2e9a7206bf5a"
 CSPA_FILE = Path("refs/cspa/S1_File.xlsx")
 CSPA_CONTEXT_FILE = Path("refs/cspa_human_cell_types.tsv")
+CSPA_TABLE_A_COLUMNS = frozenset({"organism", "Experiment tag", "ID_link",
+                                  "protein probability", "num unique peps"})
+CSPA_TABLE_B_COLUMNS = ("Organisme", "ID_link", "CSPA category")
 CSPA_VERSION = "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File"
 
 USER_AGENT = {"User-Agent": "bioannot-surface/1"}
@@ -193,28 +198,59 @@ async def fetch_hpa(ensembl_id: str | None, release: str,
 
 # ── Cell Surface Protein Atlas ───────────────────────────────────────────────
 
+class CSPAChecksumError(RuntimeError):
+    """The CSPA table does not match its pinned SHA-256."""
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+async def _download_cspa(url: str) -> bytes:
+    async with httpx.AsyncClient(timeout=120.0, headers=USER_AGENT,
+                                 follow_redirects=True) as client:
+        resp = await client.get(url)
+        resp.raise_for_status()
+        return resp.content
+
+
 async def ensure_cspa_file(path: Path = CSPA_FILE, url: str = CSPA_URL,
                            sha256: str = CSPA_SHA256) -> Path:
-    """Download the CSPA table once (checked against its SHA-256), atomically."""
+    """The pinned CSPA table at ``path``, downloading it if absent or corrupt.
+
+    Only bytes whose SHA-256 matches the pin ever reach ``path``: the download is
+    checked in memory, written to a uniquely named temporary file in the same
+    directory, flushed to disk, then atomically renamed. An interrupted or
+    corrupt download leaves ``path`` absent (or as it was), never partial. An
+    existing file is re-verified on every call, so a damaged cache copy is
+    replaced rather than parsed.
+    """
     async with _cspa_lock():
         if path.exists():
-            return path
+            if await asyncio.to_thread(sha256_file, path) == sha256:
+                return path
+            log.warning("CSPA file %s fails its SHA-256 check; downloading again", path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".part")
+        content = await _download_cspa(url)
+        digest = hashlib.sha256(content).hexdigest()
+        if digest != sha256:
+            raise CSPAChecksumError(f"CSPA download SHA-256 {digest} != pinned {sha256}")
+        fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".part", dir=path.parent)
         try:
-            async with httpx.AsyncClient(timeout=120.0, headers=USER_AGENT,
-                                         follow_redirects=True) as client:
-                resp = await client.get(url)
-                resp.raise_for_status()
-                content = resp.content
-            digest = hashlib.sha256(content).hexdigest()
-            if digest != sha256:
-                raise ValueError(f"CSPA download checksum {digest[:12]}… != expected "
-                                 f"{sha256[:12]}…")
-            tmp.write_bytes(content)
-            tmp.replace(path)
-        finally:
-            tmp.unlink(missing_ok=True)
+            with os.fdopen(fd, "wb") as f:
+                f.write(content)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+        load_cspa_index.cache_clear()
+        log.info("CSPA table downloaded and verified (sha256 %s…)", sha256[:12])
         return path
 
 
@@ -223,7 +259,10 @@ def load_cspa_index(path: str) -> dict[str, dict]:
     """Human CSPA detections by UniProt accession: category + per-sample rows."""
     index: dict[str, dict] = {}
     rows = read_sheet(path, "Table_A")
-    header = next(rows)
+    header = [h.strip() for h in next(rows, [])]
+    missing = CSPA_TABLE_A_COLUMNS - set(header)
+    if missing:
+        raise ValueError(f"CSPA Table_A lacks columns {sorted(missing)}: not the pinned layout")
     for r in rows:
         d = dict(zip(header, r))
         if d.get("organism", "").strip() != "Human" or not d.get("ID_link"):
@@ -235,7 +274,8 @@ def load_cspa_index(path: str) -> dict[str, dict]:
                 "unique_peptides": d.get("num unique peps", ""),
             })
     rows = read_sheet(path, "Table_B")
-    next(rows)
+    if [h.strip() for h in next(rows, [])][:3] != list(CSPA_TABLE_B_COLUMNS):
+        raise ValueError("CSPA Table_B header is not the pinned layout")
     for r in rows:
         if len(r) > 2 and r[0].strip() == "Human" and r[1].strip() in index:
             index[r[1].strip()]["category"] = r[2].strip()
@@ -250,11 +290,12 @@ def load_cspa_context(path: str = str(CSPA_CONTEXT_FILE)) -> dict[str, dict]:
     return {r["experiment_tag"]: r for r in csv.DictReader(lines, delimiter="\t")}
 
 
-async def fetch_cspa(accession: str | None, path: Path = CSPA_FILE) -> dict:
+async def fetch_cspa(accession: str | None, path: Path = CSPA_FILE,
+                     sha256: str = CSPA_SHA256) -> dict:
     """CSPA human detections for the accession; ``{}`` when it was not detected."""
     if not accession:
         return {}
-    await ensure_cspa_file(path)
+    await ensure_cspa_file(path, sha256=sha256)
     entry = (await asyncio.to_thread(load_cspa_index, str(path))).get(accession)
     if not entry or not entry["detections"]:
         return {}

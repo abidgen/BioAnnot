@@ -177,6 +177,13 @@ def precheck_sufficient(record: dict, cfg) -> bool:
             and record.get("source_count", 0) >= 2)
 
 
+def manifest_key(gene: str, record: dict) -> str:
+    """The decision-manifest cache key: gene, policy version and the scored
+    fields only. Report-only fields (e.g. ``surface_evidence``) never enter it."""
+    return stable_hash({"gene": gene, "policy": POLICY_VERSION,
+                        "record": content_hash({k: record.get(k) for k in SCORED_FIELDS})})
+
+
 def render_state(inv: GeneInvestigation, remaining: list[Action]) -> str:
     """Everything the decision depends on — also what keys its LLM cache entry."""
     r = inv.record
@@ -325,8 +332,7 @@ async def investigate(
                   "results": inv.results,
                   "note": "Report-only investigation; never used in the priority score."}
     if policy.enabled:
-        key = stable_hash({"gene": gene, "policy": POLICY_VERSION,
-                           "record": content_hash({k: record.get(k) for k in SCORED_FIELDS})})
+        key = manifest_key(gene, record)
         policy.layer("manifests").write(gene, key, {"gene": gene, **supplement})
     return supplement
 

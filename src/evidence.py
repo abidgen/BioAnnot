@@ -72,10 +72,23 @@ def record_status(record: dict, source: str, status: str) -> None:
     record.setdefault(STATUS_FIELD, {})[source] = status
 
 
+# Report-only namespaces that keep their own per-source statuses at
+# ``record[namespace]["source_status"]`` instead of in ``evidence_status``.
+# ``evidence_status`` is a scored field (src/orchestrator.py:SCORED_FIELDS) and
+# part of the orchestrator's decision-cache key, so a report-only source that
+# wrote there would change that key when the source is switched on or off.
+# The only shared contract such a namespace needs is the failure check below.
+REPORT_STATUS_NAMESPACES = ("surface_evidence",)
+
+
 def has_failure(record: dict) -> bool:
     """True if any source on the record ended ``failed`` — such a record must
-    not be written to the shared cache, or the failure becomes permanent."""
-    return any(s == "failed" for s in (record.get(STATUS_FIELD) or {}).values())
+    not be written to the shared cache, or the failure becomes permanent.
+    Reads ``evidence_status`` and each report-only namespace's ``source_status``."""
+    statuses = list((record.get(STATUS_FIELD) or {}).values())
+    for ns in REPORT_STATUS_NAMESPACES:
+        statuses += ((record.get(ns) or {}).get("source_status") or {}).values()
+    return any(s == "failed" for s in statuses)
 
 
 # ── Per-source classifiers ────────────────────────────────────────────────────

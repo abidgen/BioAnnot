@@ -187,7 +187,15 @@ def test_uniprot_topology_release_and_404():
     assert asyncio.run(sf.fetch_uniprot_topology.__wrapped__("Q00000", _client(404))) == {}
 
 
-def _tiny_xlsx(path):
+@pytest.fixture(autouse=True)
+def _no_network(monkeypatch):
+    """No test here may reach a real server: the CSPA download is stubbed to fail."""
+    async def refuse(url):
+        raise AssertionError(f"unexpected network download of {url}")
+    monkeypatch.setattr(sf, "_download_cspa", refuse)
+
+
+def _tiny_xlsx(path, table_a=None):
     m = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 
@@ -207,12 +215,12 @@ def _tiny_xlsx(path):
                    "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/"
                    "relationships'><Relationship Id='rId1' Target='worksheets/a.xml'/>"
                    "<Relationship Id='rId2' Target='worksheets/b.xml'/></Relationships>")
-        z.writestr("xl/worksheets/a.xml", sheet([
+        z.writestr("xl/worksheets/a.xml", table_a or sheet([
             ["organism", "Experiment tag", "ID_link", "protein probability", "num unique peps"],
             ["Human", "RD", "P22455", "1", "4"], ["Human", "Rh28", "P22455", "", "2"],
             ["Mouse", "X", "P22455", "1", "1"]]))
         z.writestr("xl/worksheets/b.xml", sheet([
-            ["organism", "ID_link", "CSPA category"],
+            ["Organisme\n", "ID_link\n", "CSPA category"],
             ["Human", "P22455", "1 - high confidence"]]))
 
 
@@ -220,11 +228,12 @@ def test_cspa_reader_and_absence(tmp_path):
     path = tmp_path / "S1_File.xlsx"
     _tiny_xlsx(path)
     sf.load_cspa_index.cache_clear()
-    got = asyncio.run(sf.fetch_cspa("P22455", path))
+    sha = sf.sha256_file(path)
+    got = asyncio.run(sf.fetch_cspa("P22455", path, sha))
     assert got["category"] == "1 - high confidence"
     assert [d["experiment_tag"] for d in got["detections"]] == ["RD", "Rh28"]
     assert got["detections"][1]["protein_probability"] == ""
-    assert asyncio.run(sf.fetch_cspa("Q8N158", path)) == {}  # not detected → unavailable
+    assert asyncio.run(sf.fetch_cspa("Q8N158", path, sha)) == {}  # not detected → unavailable
 
 
 def test_cspa_context_table_covers_every_human_sample():
@@ -277,8 +286,10 @@ def test_stage_off_by_default_and_on_attaches_four_fields(monkeypatch, tmp_path)
     record, used = _run("GPC2", make_config(tmp_path, enable_surface_evidence=True))
     assert _status(record["surface_evidence"]) == EXPECTED["GPC2"][0]
     assert set(used) == {"surface_uniprot", "surface_hpa", "surface_cspa"}
-    assert record["evidence_status"] == {"surface_uniprot": "ok",
-                                         "surface_hpa": "ok", "surface_cspa": "unavailable"}
+    assert record["surface_evidence"]["source_status"] == {
+        "surface_uniprot": "ok", "surface_hpa": "ok", "surface_cspa": "unavailable"}
+    # The protected, scored evidence_status is never written by this stage.
+    assert "evidence_status" not in record
 
 
 def test_warm_rerun_replays_snapshots_without_fetching(monkeypatch, tmp_path):
@@ -307,7 +318,8 @@ def test_source_failure_is_failed_not_unavailable_and_not_cached(monkeypatch, tm
     cfg = make_config(tmp_path, enable_surface_evidence=True)
     record, used = _run("FGFR4", cfg)
     ev = record["surface_evidence"]
-    assert record["evidence_status"]["surface_hpa"] == "failed"
+    assert ev["source_status"]["surface_hpa"] == "failed"
+    assert "evidence_status" not in record and pipeline.has_failure(record)
     assert ev["tissue_protein_expression"]["status"] == "failed"
     assert ev["membrane_localization"]["status"] == "failed"
     assert ev["extracellular_accessibility"]["status"] == "ok"
@@ -315,7 +327,8 @@ def test_source_failure_is_failed_not_unavailable_and_not_cached(monkeypatch, tm
     assert "surface_hpa" not in used
     _install(monkeypatch, counts)  # recovers next run: the failure was never cached
     record, _ = _run("FGFR4", cfg)
-    assert counts["hpa"] == 2 and record["evidence_status"]["surface_hpa"] == "ok"
+    assert counts["hpa"] == 2 and record["surface_evidence"]["source_status"]["surface_hpa"] == "ok"
+    assert not pipeline.has_failure(record)
 
 
 # --- invariants ----------------------------------------------------------------
@@ -332,9 +345,9 @@ def test_surface_evidence_never_reaches_the_score():
     from src.network import build_target_network, compute_priority_scores
 
     base = {"A": {"confidence": 0.9}}
-    rich = {"A": {"confidence": 0.9, "surface_evidence": _build("CD276"),
-                  "evidence_status": {"surface_uniprot": "ok", "surface_hpa": "failed",
-                                      "surface_cspa": "ok"}}}
+    rich = {"A": {"confidence": 0.9, "surface_evidence": {
+        **_build("CD276"), "source_status": {"surface_uniprot": "ok", "surface_hpa": "failed",
+                                             "surface_cspa": "ok"}}}}
     s1 = compute_priority_scores(build_target_network(base))[0]
     s2 = compute_priority_scores(build_target_network(rich))[0]
     assert s1["composite"] == pytest.approx(s2["composite"])
@@ -350,3 +363,200 @@ def test_report_section_renders_fields_context_and_related_antigen():
     assert "Related antigen: <b>GD2</b>" in html and "Antigen density" in html
     html = render_evidence_sections({"surface_evidence": _build("FGFR4")})
     assert "[cell line]" in html and "Rh28" in html
+
+
+# --- Phase 2 final: protected status, status semantics, download safety ------
+
+def test_surface_stage_leaves_existing_evidence_status_untouched(monkeypatch, tmp_path):
+    _install(monkeypatch, {})
+    record = {"modality": {"modality_class": "antibody_accessible"},
+              "evidence_status": {"pubmed": "ok", "gtex": "unavailable"}}
+    before = json.dumps(record["evidence_status"], sort_keys=True)
+    cfg = make_config(tmp_path, enable_surface_evidence=True)
+    asyncio.run(pipeline.run_report_stage("MYCN", record, cfg, CachePolicy.from_config(cfg),
+                                          _identity("MYCN"), pipeline.RunContext()))
+    assert json.dumps(record["evidence_status"], sort_keys=True) == before
+    assert "surface_evidence" in record
+
+
+def test_has_failure_reads_only_the_declared_report_namespace():
+    from src.evidence import REPORT_STATUS_NAMESPACES, has_failure
+
+    assert REPORT_STATUS_NAMESPACES == ("surface_evidence",)
+    assert has_failure({"surface_evidence": {"source_status": {"surface_cspa": "failed"}}})
+    assert not has_failure({"surface_evidence": {"source_status": {"surface_cspa": "ok"}}})
+    # A namespace not declared there is not consulted.
+    assert not has_failure({"other": {"source_status": {"x": "failed"}}})
+
+
+@pytest.mark.parametrize("gene", ("MYCN", "B4GALNT1"))
+def test_status_ok_is_acquisition_not_surface_positivity(gene):
+    ev = _build(gene)
+    assert ev["membrane_localization"]["status"] == "ok"
+    i = ev["interpretation"]
+    assert i["plasma_membrane_annotated"] is False
+    assert i["extracellular_domain_annotated"] in (None, False)
+    assert i["surface_detected_by_mass_spec"] is None
+    assert "acquisition" in i["status_meaning"]
+
+
+def test_interpretation_flags_are_none_when_field_not_ok():
+    ev = _build("CD276")
+    ev["membrane_localization"] = {"status": "failed", "data": ev["membrane_localization"]["data"]}
+    from src.surface import interpret_surface_evidence
+    assert interpret_surface_evidence(ev)["plasma_membrane_annotated"] is None
+
+
+def test_cd276_bare_membrane_is_unspecified_not_plasma_membrane():
+    i = _build("CD276")["interpretation"]
+    assert i["plasma_membrane_annotated"] is False
+    assert i["unspecified_membrane_annotated"] is True
+    assert i["surface_detected_by_mass_spec"] is True
+    assert _build("GPC2")["interpretation"]["plasma_membrane_annotated"] is True
+
+
+GOOD = b"pinned bytes"
+GOOD_SHA = __import__("hashlib").sha256(GOOD).hexdigest()
+
+
+def _patch_download(monkeypatch, payload, counter):
+    async def dl(url):
+        counter.append(url)
+        if isinstance(payload, Exception):
+            raise payload
+        return payload
+    monkeypatch.setattr(sf, "_download_cspa", dl)
+
+
+def _leftovers(d):
+    return sorted(p.name for p in d.iterdir() if p.name.endswith(".part"))
+
+
+def test_cspa_download_verified_then_atomically_placed(monkeypatch, tmp_path):
+    calls = []
+    _patch_download(monkeypatch, GOOD, calls)
+    path = tmp_path / "cspa" / "S1_File.xlsx"
+    asyncio.run(sf.ensure_cspa_file(path, "u", GOOD_SHA))
+    assert path.read_bytes() == GOOD and _leftovers(path.parent) == []
+    asyncio.run(sf.ensure_cspa_file(path, "u", GOOD_SHA))  # verified copy: no download
+    assert len(calls) == 1
+
+
+def test_corrupt_download_never_becomes_the_cache_file(monkeypatch, tmp_path):
+    _patch_download(monkeypatch, b"truncated", [])
+    path = tmp_path / "S1_File.xlsx"
+    with pytest.raises(sf.CSPAChecksumError):
+        asyncio.run(sf.ensure_cspa_file(path, "u", GOOD_SHA))
+    assert not path.exists() and _leftovers(tmp_path) == []
+
+
+def test_interrupted_download_leaves_nothing(monkeypatch, tmp_path):
+    _patch_download(monkeypatch, httpx.ReadError("connection reset"), [])
+    path = tmp_path / "S1_File.xlsx"
+    with pytest.raises(httpx.ReadError):
+        asyncio.run(sf.ensure_cspa_file(path, "u", GOOD_SHA))
+    assert not path.exists() and _leftovers(tmp_path) == []
+
+
+def test_interrupted_write_leaves_no_partial_file(monkeypatch, tmp_path):
+    _patch_download(monkeypatch, GOOD, [])
+
+    def boom(src, dst):
+        raise OSError("disk full")
+    monkeypatch.setattr(sf.os, "replace", boom)
+    path = tmp_path / "S1_File.xlsx"
+    with pytest.raises(OSError):
+        asyncio.run(sf.ensure_cspa_file(path, "u", GOOD_SHA))
+    assert not path.exists() and _leftovers(tmp_path) == []
+
+
+def test_corrupt_cached_file_is_replaced_not_parsed(monkeypatch, tmp_path):
+    calls = []
+    _patch_download(monkeypatch, GOOD, calls)
+    path = tmp_path / "S1_File.xlsx"
+    path.write_bytes(b"damaged")
+    asyncio.run(sf.ensure_cspa_file(path, "u", GOOD_SHA))
+    assert path.read_bytes() == GOOD and len(calls) == 1
+
+
+def test_cspa_failure_is_failed_and_assembly_not_cached(monkeypatch, tmp_path):
+    counts = {}
+    _install(monkeypatch, counts, fail=("cspa",))
+    record, used = _run("CD276", make_config(tmp_path, enable_surface_evidence=True))
+    ev = record["surface_evidence"]
+    assert ev["verified_surface_expression"]["status"] == "failed"
+    assert ev["interpretation"]["surface_detected_by_mass_spec"] is None
+    assert "surface_cspa" not in used and pipeline.has_failure(record)
+
+
+def test_xlsx_reader_fails_explicitly(tmp_path):
+    from src.xlsx import XLSXFormatError, read_sheet
+
+    path = tmp_path / "t.xlsx"
+    _tiny_xlsx(path)
+    with pytest.raises(XLSXFormatError):
+        list(read_sheet(path, "Missing"))
+    m = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    for i, cell in enumerate(("<c t='b'><v>1</v></c>", "<c r='A1' t='s'><v>7</v></c>",
+                              "<c r='A1' t='e'><v>#N/A</v></c>")):
+        bad = tmp_path / f"bad{i}.xlsx"
+        _tiny_xlsx(bad, f"<worksheet xmlns='{m}'><sheetData><row r='1'>{cell}</row>"
+                        "</sheetData></worksheet>")
+        with pytest.raises(XLSXFormatError):
+            list(read_sheet(bad, "Table_A"))
+
+
+def test_cspa_layout_change_is_rejected(tmp_path):
+    path = tmp_path / "S1_File.xlsx"
+    m = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    _tiny_xlsx(path, f"<worksheet xmlns='{m}'><sheetData><row r='1'>"
+                     "<c r='A1' t='inlineStr'><is><t>organism</t></is></c></row>"
+                     "</sheetData></worksheet>")
+    sf.load_cspa_index.cache_clear()
+    with pytest.raises(ValueError, match="pinned layout"):
+        sf.load_cspa_index(str(path))
+
+
+def test_hpa_release_is_pinned_not_auto_updated():
+    from src.config import PipelineConfig
+
+    assert PipelineConfig().hpa_release == "26"
+    src = Path(sf.__file__).read_text()
+    assert "hpa_release =" not in src and "HPA_RELEASE" in src  # only read, never set
+
+
+# --- Phase 2 close-out: absent annotation wording; decision-cache keys --------
+
+def test_report_says_absent_annotation_not_evidence_of_absence_for_cd276():
+    from scripts.report_sections import render_evidence_sections
+
+    html = render_evidence_sections({"surface_evidence": _build("CD276")})
+    assert "Plasma membrane named in the record" in html
+    assert "an absent annotation, not evidence of absence" in html
+    assert "Detected on the surface by mass spectrometry (CSPA)</td><td>yes" in html
+    note = _build("CD276")["interpretation"]["note"]
+    assert "never evidence that the protein is absent" in note
+
+
+def test_surface_evidence_leaves_decision_cache_keys_unchanged(monkeypatch, tmp_path):
+    from src.orchestrator import (GeneInvestigation, available_actions, manifest_key,
+                                  render_state)
+
+    _install(monkeypatch, {})
+    base = json.loads((Path(__file__).parent / "fixtures" / "baseline_v1" / "nb"
+                       / "final_annotations.json").read_text())
+    for gene in ("CD276", "GPC2", "MYCN", "B4GALNT1"):
+        keys = {}
+        for enabled in (False, True):
+            cfg = make_config(tmp_path, enable_surface_evidence=enabled, enable_adaptive_loop=True)
+            record = {**json.loads(json.dumps(base[gene])),
+                      "modality": {"modality_class": "antibody_accessible"}}
+            asyncio.run(pipeline.run_report_stage(
+                gene, record, cfg, CachePolicy.from_config(cfg), _identity(gene),
+                pipeline.RunContext()))
+            assert ("surface_evidence" in record) is enabled
+            offered = available_actions(cfg, record)
+            keys[enabled] = (manifest_key(gene, record),
+                             [(a.name, a.param) for a in offered],
+                             render_state(GeneInvestigation(gene, record, {}), offered))
+        assert keys[False] == keys[True], gene

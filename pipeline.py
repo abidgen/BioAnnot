@@ -78,7 +78,7 @@ from src.fetchers.clinicaltrials import fetch_trials
 from src.fetchers.surface import (
     CSPA_SHA256, fetch_cspa, fetch_hpa, fetch_uniprot_topology, load_cspa_context,
 )
-from src.surface import build_surface_evidence
+from src.surface import build_surface_evidence, interpret_surface_evidence
 from src.modality import ESSENTIALITY_RELEVANCE, SPARSE_CHEMBL_NOTE, classify_modality
 from src.orchestrator import RunBudget, investigate, make_action_runner
 from src import discovery, scoring
@@ -849,16 +849,17 @@ async def run_surface_stage(
                          lambda: fetch_cspa(accession)),
     }
     snaps: dict[str, dict | None] = {}
+    statuses: dict[str, str] = {}
     errors: dict[str, str] = {}
     for source, (query, fetch) in specs.items():
         try:
             snaps[source] = await fetch_snapshot(policy, source, gene, query, fetch,
                                                  classify_record)
-            record_status(record, source, snaps[source]["status"])
+            statuses[source] = snaps[source]["status"]
         except Exception as exc:  # noqa: BLE001 — report-only source
             log.warning("%s for %s failed: %s", source, gene, exc)
             snaps[source], errors[source] = None, str(exc)[:300]
-            record_status(record, source, "failed")
+            statuses[source] = "failed"
     data = {s: (snap or {}).get("data") or None for s, snap in snaps.items()}
     evidence = build_surface_evidence(
         gene, data["surface_uniprot"], data["surface_hpa"], data["surface_cspa"],
@@ -868,6 +869,10 @@ async def run_surface_stage(
         if failed:
             evidence[name] = envelope("failed", evidence[name].get("data"), "; ".join(
                 f"{s} fetch failed: {errors[s]}" for s in failed))
+    # Statuses stay in this namespace — never in the scored evidence_status
+    # (see src/evidence.py:REPORT_STATUS_NAMESPACES); has_failure reads them.
+    evidence["source_status"] = statuses
+    evidence["interpretation"] = interpret_surface_evidence(evidence)
     record["surface_evidence"] = evidence
     return {s: snap for s, snap in snaps.items() if snap is not None}
 

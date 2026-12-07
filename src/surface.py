@@ -12,6 +12,12 @@ separate fields. No field here is read by the scorer (see
 
 Every observation carries source, source version, source ID, assay, reliability
 and biological context. A missing annotation is ``unavailable``, never negative.
+
+**A field's ``status`` describes acquisition, not biology.** ``ok`` means the
+source returned evidence for this gene — MYCN's nuclear and B4GALNT1's Golgi
+localization are both ``ok``. What the evidence *says* is in
+:func:`interpret_surface_evidence` (``record["surface_evidence"]["interpretation"]``),
+whose flags are ``None`` whenever the underlying field is not ``ok``.
 """
 
 from __future__ import annotations
@@ -66,9 +72,13 @@ def _membrane(up: dict | None, hpa: dict | None, gene: str) -> dict:
                         "reliability": if_block["reliability"],
                         "value": f"{loc['location']} ({loc['status']})",
                         "context": _context(cell=lines, sample_type="cell line")})
-    at_surface = any(any(w in o["value"].lower() for w in _SURFACE_WORDS) for o in obs)
+    values = [o["value"].lower() for o in obs]
+    at_surface = any(w in v for v in values for w in _SURFACE_WORDS)
+    # UniProt's bare "Membrane" (SL-0162) does not say which membrane.
+    unspecified = any(v.split(" (")[0] == "membrane" for v in values)
     return envelope("ok" if obs else "unavailable",
-                    {"observations": obs, "plasma_membrane_annotated": at_surface} if obs else None)
+                    {"observations": obs, "plasma_membrane_annotated": at_surface,
+                     "unspecified_membrane_annotated": unspecified} if obs else None)
 
 
 def _extracellular(up: dict | None) -> dict:
@@ -135,11 +145,39 @@ def _verified(cspa: dict | None, context: dict[str, dict]) -> dict:
     return envelope("ok", {"category": cspa["category"], "observations": obs})
 
 
+STATUS_MEANING = ("A field's status says whether the source returned evidence "
+                  "(acquisition), not whether the protein is on the cell surface.")
+
+
+def interpret_surface_evidence(ev: dict) -> dict:
+    """What the evidence says, separate from whether it was acquired. Each flag is
+    None when its field is not ``ok`` (unavailable, failed): no data is not "no"."""
+    def flag(name, key):
+        env = ev.get(name) or {}
+        return (env.get("data") or {}).get(key) if env.get("status") == "ok" else None
+
+    cspa = ev.get("verified_surface_expression") or {}
+    return {
+        "status_meaning": STATUS_MEANING,
+        "plasma_membrane_annotated": flag("membrane_localization", "plasma_membrane_annotated"),
+        "unspecified_membrane_annotated": flag("membrane_localization",
+                                               "unspecified_membrane_annotated"),
+        "extracellular_domain_annotated": flag("extracellular_accessibility",
+                                               "extracellular_domain"),
+        "topology_class": flag("extracellular_accessibility", "topology_class"),
+        "surface_detected_by_mass_spec": True if cspa.get("status") == "ok" else None,
+        "note": ("None = not established by these sources. False = the retrieved record "
+                 "contains no such annotation; it is never evidence that the protein is "
+                 "absent from the plasma membrane (or has no extracellular domain) "
+                 "experimentally. Neither is a negative call."),
+    }
+
+
 def build_surface_evidence(gene: str, up: dict | None, hpa: dict | None,
                            cspa: dict | None, cspa_context: dict[str, dict],
                            related_antigens: list[dict] | None = None) -> dict:
     """The four report-only fields, open questions and related antigens."""
-    return {
+    ev = {
         "membrane_localization": _membrane(up, hpa, gene),
         "extracellular_accessibility": _extracellular(up),
         "tissue_protein_expression": _tissue(hpa),
@@ -150,3 +188,5 @@ def build_surface_evidence(gene: str, up: dict | None, hpa: dict | None,
         "related_antigens": [{**r, "note": "related antigen — not surface evidence for "
                               f"the {gene} protein"} for r in related_antigens or []],
     }
+    ev["interpretation"] = interpret_surface_evidence(ev)
+    return ev
