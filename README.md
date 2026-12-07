@@ -529,8 +529,9 @@ directory (i.e. `<run>/` means `outputs/runs/{timestamp}/`, reachable as `output
   the per-gene annotations, priority ranking, an interactive network graph, the plots, and a
   pathway matrix into one file.
 
-- **`<run>/run_config.json`** — the run's *resolved* configuration: every `PipelineConfig`
-  field after auto-derivation has settled (so it records the census tissue actually chosen,
+- **`<run>/run_config.json`** — the run's *resolved* configuration: every allowlisted
+  `PipelineConfig` field (never the NCBI key or email; see `docs/PIPELINE.md`) after
+  auto-derivation has settled (so it records the census tissue actually chosen,
   not the pre-resolution default), plus the gene list, prompt version, and start time.
   Written once per run, right after the gene list is loaded. This is what makes a finished
   run self-describing — comparing two runs no longer means reconstructing settings from log

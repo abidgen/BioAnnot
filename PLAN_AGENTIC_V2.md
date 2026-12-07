@@ -10,6 +10,11 @@ deterministic scoring, a frozen `baseline_v1`, cache replay and cost control. Th
 Work proceeds one phase at a time. Each phase ends at a checkpoint report and nothing in the
 next phase starts without an explicit **"GO PHASE N"**.
 
+**Order (revised 2026-12-07):** 1 → 2 → 3A (done) → **4 → 5 → 6 → 7 → 3B → 8 → 9**.
+- Phase 3B is deferred until after Phase 7.
+- Monetary budgeting and trusted user authorization stay mandatory before any
+  execution-capable MCP tool or any autonomous spending.
+
 ---
 
 ## 0. Verified starting state (Phase 0 findings)
@@ -332,7 +337,7 @@ Open:
 - Antigen density and patient-tumour surface expression stay open questions; no source here
   measures them.
 
-### Phase 3 — MCP server (split into 3A and 3B; neither started)
+### Phase 3 — MCP server (3A done; 3B deferred until after Phase 7)
 
 Phase 3A must be in place before 3B. Each needs your explicit GO.
 
@@ -356,14 +361,22 @@ Phase 3A must be in place before 3B. Each needs your explicit GO.
 - **Pass:** a client answers "why is FGFR4 penalized in the last RMS run" from these tools
   alone; the tests pass.
 
-**Status (2026-12-07): implemented; uncommitted.** Reference: `docs/MCP.md`; demo:
-`docs/experiments/2026-12-phase3a/`.
+**Status (2026-12-07): approved and committed** (`9d72e9f`, `1201cd3`); close-out corrections
+uncommitted. Reference: `docs/MCP.md`; demo: `docs/experiments/2026-12-phase3a/`.
 
 - **Built:**
   - `mcp_server.py`, on mcp 2.3.0 (`MCPServer`, stdio; pinned `mcp==2.3.0`, installed with
     your approval).
-  - 8 read-only tools from `src/agent_tools.py:build_read_only_tools()`: the five existing
-    ones plus `get_decision_trace`, `get_run_provenance` and `compare_runs`.
+  - 8 read-only tools from `src/agent_tools.py:build_read_only_tools()`, each registered once
+    (tested), with argument descriptions in the MCP schema:
+    1. `list_runs`
+    2. `get_gene_annotation`
+    3. `get_priority_ranking`
+    4. `explain_safety_flag`
+    5. `search_cached_genes`
+    6. `get_decision_trace`
+    7. `get_run_provenance`
+    8. `compare_runs`
   - Surface evidence is served by `get_gene_annotation`; there is no dedicated tool.
 - **Not built:** `get_profile_comparison`. The script writes into the run directory, and no
   run has its output.
@@ -372,16 +385,30 @@ Phase 3A must be in place before 3B. Each needs your explicit GO.
   - Ordering: "latest" now uses the recorded `started_at`, not the name.
   - Symlinked run directories that escape `outputs/runs/` are refused, and skipped when
     listing. Shared with the launcher's history list.
-- **Found:** `run_config.json` stores the NCBI key and email in plain text, and the launcher
-  offers that file for download. The MCP tools never return them; the files themselves are
-  untouched.
+- **Security remediation (close-out):** `run_config.json` recorded the NCBI key and email,
+  and the launcher offered it for download.
+  - It now records an allowlist (`src/cache/fields.py`).
+  - The 11 historical files were sanitized by `scripts/sanitize_run_configs.py`, which kept
+    the original Phase 1 config hashes in each file.
+  - The launcher serves a credential-free copy and never sends the values to the form.
+  - The credentials were never in a cache key. Tests: `tests/test_run_config_security.py`.
+- **Data on disk:** no production run contains surface evidence; none enabled it. Ranking
+  invariance with surface evidence was shown by the separate Phase 2 experiment (S3), not by
+  any production run.
+- **CSPA metadata:** the source sample type, sample description and disease are now separate
+  fields. "primary" is never a disease (SDM4/5/34/104).
 - **Demo:** a scripted SDK client over stdio, with the server in a network namespace.
   - 68 tool calls; 0 external requests possible; 0 model calls.
   - `outputs/` unchanged (781 files fingerprinted).
   - The 2 errors are the deliberate traversal probes.
-- **Suite:** 609 tests: 559 at the Phase 2 checkpoint, plus 38 MCP-server, 10 webapp run-id/symlink and 2 Phase 2 close-out tests.
+- **Suite:** 609 tests at the Phase 3A checkpoint (559 + 38 MCP-server, 10 webapp run-id/symlink and 2 Phase 2 close-out). After the close-out corrections: **627** (+14 run-config security, +1 MCP argument descriptions, +3 CSPA sample metadata).
 
 #### Phase 3B — execution authorization and monetary budgeting
+
+**Deferred (2026-12-07):** it runs after Phase 7 and before Phase 8. Until it is built and
+approved:
+- no execution-capable MCP tool
+- no autonomous spending
 
 - **Prerequisite (§3a):** the Batch API, `AUTO_UPDATE_SYNONYMS` and `agent_cli.py` report into
   the cost ledger, and transport failures of unknown cost are flagged. Until then, no dollar
@@ -397,6 +424,16 @@ Phase 3A must be in place before 3B. Each needs your explicit GO.
   never starts.
 
 ### Phase 4 — Claim-level provenance (design note first)
+
+**Design note written (2026-12-07):** [`docs/PHASE4_CLAIM_PROVENANCE.md`](docs/PHASE4_CLAIM_PROVENANCE.md).
+- **Recommendation:** option B, in two steps:
+  - B-det, $0
+  - B-model, about $0.40–0.70
+- **Phase 4-INJ:** about $0.60–0.85, as a separate step.
+- **Correction to the brief:** the extract cache records hold neither their source nor
+  PMIDs. The source is recoverable deterministically: 27/27 extractions mapped by
+  re-rendering their request hash.
+- **Waiting for your choice of option.**
 
 - **First deliverable:** a design note comparing:
   - **(a)** replacing the primary schema: re-extract everything, every cache invalidated, baseline risk
@@ -527,14 +564,16 @@ Phase 3A must be in place before 3B. Each needs your explicit GO.
 ## 5. Dependencies
 
 ```
-Phase 1 ──► Phase 2 ──► Phase 3A ──► Phase 3B
-   │                       │
-   └────────► Phase 4 ──► Phase 5 (5a ► 5b ► labels ► 5c) ──► Phase 6
-                                    │
-                                    └──► Phase 7 ──► Phase 8 ──► Phase 9
+Phase 1 ──► Phase 2 ──► Phase 3A ──► Phase 4 ──► Phase 5 (5a ► 5b ► labels ► 5c)
+                                                    │
+                                                    ├──► Phase 6
+                                                    └──► Phase 7 ──► Phase 3B ──► Phase 8 ──► Phase 9
 ```
 
-Phases 2 and 3 (3A, 3B) are independent of 4–7 and could swap order.
+Execution order (revised 2026-12-07): 4, 5, 6, 7, 3B, 8, 9.
+- Phase 3B (execution authorization and the dollar cap) must be in place before Phase 8,
+  whose supervisor starts annotation runs.
+- No phase before it may add an execution-capable MCP tool or spend autonomously.
 
 ## 6. Out of scope for V2
 
@@ -552,7 +591,7 @@ Phases 2 and 3 (3A, 3B) are independent of 4–7 and could swap order.
 ## 7. Data you need to provide along the way
 
 - **Phase 1:** budget approval.
-- **Phase 4:** the option choice.
+- **Phase 4:** the option choice (`docs/PHASE4_CLAIM_PROVENANCE.md` §8).
 - **Phase 5b:** labels for 50 claims (and later about 100 more for a held-out evaluation).
 - **Phase 8:** modality specs.
 - **Phase 9:** a curated `controls.json` if ranking quality is to be more than exploratory.

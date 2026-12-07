@@ -314,6 +314,18 @@ Each run also writes its **resolved** configuration to `<run>/run_config.json` â
 after `ensure_disease_terms()` and `ensure_census_tissue()` have settled, so it records what
 the run actually used rather than the pre-derivation defaults.
 
+`run_config.json` records an **allowlist** (`src/cache/fields.py:recordable_config`): every
+field declared for a cache layer plus the run-control fields in `RECORDED_RUN_FIELDS`.
+- **Never recorded:** the credentials in `CREDENTIAL_FIELDS` (`ncbi_email`, `ncbi_api_key`).
+  `omitted_fields` lists the names left out.
+- **Earlier runs:** until 2026-12-07 every field was recorded, credentials included.
+  `scripts/sanitize_run_configs.py` removed them from the existing files. Each sanitized file
+  carries a `sanitization` block: the removed names, the original file's SHA-256 and its
+  original config hash. So the Phase 1 hashes stay verifiable.
+- **Launcher:** serves `run_config.json` (single download and ZIP) from a credential-free
+  copy, and never sends the NCBI values to the form.
+- **No cache key involved:** the credentials were never in one; they are in `NO_CACHE_EFFECT`.
+
 ---
 
 ## 8. Caveats

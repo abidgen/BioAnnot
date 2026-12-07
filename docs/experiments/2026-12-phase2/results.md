@@ -155,4 +155,14 @@ Each flag is `None` ("not established") when its field is not `ok`. Live values:
   - **CD276:** the bare "Membrane" is a curator inference (ECO:0000305).
   - **CSPA SDM4, SDM5, SDM34 and SDM104:** S1 Table classifies them as `line` but describes
     them as "primary", and gives the mesothelioma diagnosis under "origin". Our context
-    therefore shows "primary" as their disease label. These four are CD276 detections only.
+    therefore showed "primary" as their disease label. These four are CD276 detections only.
+    - **Fixed 2026-12-07.** The disease now comes from curated `disease` and
+      `disease_basis` columns in `refs/cspa_human_cell_types.tsv`. They hold the source's
+      own wording, from its description, origin or sample-name column.
+    - Each observation also keeps the verbatim `source_sample_type`, `sample_description`
+      and `sample_origin`. A sample-type word is never accepted as a disease.
+    - SDM4 and SDM34 now read biphasic malignant pleural mesothelioma, and SDM5 epithelial
+      malignant pleural mesothelioma.
+    - SDM104 reads "not stated": its origin is a tissue, "pleural mesothelium".
+    - `live/s1_surface_evidence.json` predates the fix and still shows the old labels. The
+      detections themselves are unchanged.
