@@ -320,8 +320,10 @@ These shape how outputs should be interpreted. Several were confirmed by live en
    betweenness/degree to carry signal; the network terms of the composite are noisy at small N.
 9. **`EXTRACT_PROMPT_VERSION` is a manual lever.** It is *not* derived from the prompt text — if
    you change the extractor prompt, schema or output protocol without bumping the constant,
-   stale raw extractions are reused. Currently `"13"` (v13 = the move to structured outputs with
-   no `temperature`; see the changelog comment above `EXTRACT_PROMPT_VERSION` in `pipeline.py`).
+   stale raw extractions are reused. Currently `"14"` (v14 = PubMed abstracts selected by
+   relevance within the word budget, then rendered sorted by PMID so PubMed's unstable
+   relevance order can't change the prompt; v13 = structured outputs with no `temperature`;
+   see the changelog comment above `EXTRACT_PROMPT_VERSION` in `pipeline.py`).
 10. **GTEx flags are a prompt for review, not a verdict.** High normal-tissue expression can be
     on-target biology (e.g. a tissue-specific TF like FOXF1 in lung). If the GTEx table can't
     be downloaded, the filter degrades to "no concern" (no flags) rather than failing.

@@ -276,7 +276,7 @@ def make_action_runner(cfg, policy: CachePolicy, fetchers: dict) -> ActionRunner
     """Bind the actions to concrete fetchers. ``fetchers`` provides
     ``pubmed(gene, max_results, limit)``, ``extract(gene, text, pmids, max_words)``,
     ``chembl(accession, min_pchembl, min_conf)``, ``trials(terms, cond, n)``,
-    ``aliases(gene)``, ``validated(identity, axis)`` and ``pubmed_text(abstracts)``.
+    ``aliases(gene)``, ``validated(identity, axis)`` and ``pubmed_text(abstracts, max_words)``.
     Parameters are passed explicitly — the shared config is never mutated."""
 
     async def run(action: Action, inv: GeneInvestigation) -> tuple[dict, bool]:
@@ -288,7 +288,7 @@ def make_action_runner(cfg, policy: CachePolicy, fetchers: dict) -> ActionRunner
                                                max(cfg.pubmed_max_results, limit)},
                 lambda: fetchers["pubmed"](gene, max(cfg.pubmed_max_results, limit), limit),
                 lambda d: "ok" if d.get("abstracts") else "unavailable")
-            text = fetchers["pubmed_text"](snap["data"].get("abstracts") or [])
+            text = fetchers["pubmed_text"](snap["data"].get("abstracts") or [], words)
             scope = LLMCacheScope(policy, "extract", gene, cfg.refusal_max_attempts)
             with llm_cache_scope(scope):
                 ann, _ = await fetchers["extract"](gene, text, snap["data"].get("pmids") or [],

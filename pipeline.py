@@ -435,7 +435,10 @@ class RunStats:
 #   v13: output protocol migrated from forced tool_choice + temperature=0 to
 #        structured outputs (output_config.format) with no temperature
 #        (src/llm.py) — decoding changed, so v12 extractions must regenerate.
-EXTRACT_PROMPT_VERSION = "13"
+#   v14: PubMed abstracts are selected in relevance order within the word budget
+#        and then rendered sorted by PMID (pubmed_text), so a re-fetch that
+#        returns the same papers in a different order gives an identical prompt.
+EXTRACT_PROMPT_VERSION = "14"
 
 
 def _fetch_pubmed(gene: str, cfg: PipelineConfig, identity: dict):
@@ -506,10 +509,26 @@ async def run_fetch_stage(
     return {"identity": identity, **dict(zip(names, records))}
 
 
-def pubmed_text(abstracts: list[dict]) -> str:
-    """Render abstracts in fetched (relevance) order — the order decides what
-    survives EXTRACTION_MAX_WORDS truncation, so it must never be re-sorted."""
-    return "\n\n".join(f"PMID:{a['pmid']}\n{a['abstract']}" for a in abstracts)
+def pubmed_text(abstracts: list[dict], max_words: int) -> str:
+    """Render the abstracts that fit ``max_words`` as one stable prompt block.
+
+    Selection runs in fetched (relevance) order and keeps whole abstracts while
+    they fit the budget, so when space is short the most relevant papers win.
+    The kept abstracts are then rendered **sorted by PMID**: PubMed's relevance
+    order is not stable between requests (same papers, different order), and
+    an order-only change would otherwise alter the prompt and miss the LLM
+    cache. The first abstract is always kept even if it alone exceeds the
+    budget; the extractor's word truncation then cuts it.
+    """
+    kept, used = [], 0
+    for a in abstracts:
+        words = 1 + len(str(a.get("abstract") or "").split())  # "PMID:x" + body
+        if kept and used + words > max_words:
+            break
+        kept.append(a)
+        used += words
+    kept.sort(key=lambda a: int(a["pmid"]))
+    return "\n\n".join(f"PMID:{a['pmid']}\n{a['abstract']}" for a in kept)
 
 
 def pathway_candidates(up_data: dict, ot_data: dict) -> list[str]:
@@ -753,7 +772,8 @@ async def run_extract_stage(
     usages: list[dict] = []
     with llm_cache_scope(scope):
         pubmed_ann, usage = await _attempt("pubmed", extract_from_text(
-            gene, pubmed_text(pubmed.get("abstracts") or []), pubmed.get("pmids") or [],
+            gene, pubmed_text(pubmed.get("abstracts") or [], cfg.extraction_max_words),
+            pubmed.get("pmids") or [],
             pathway_candidates=pathway_candidates(up_data, ot_data),
         ), statuses)
         usages.append(usage)
@@ -994,7 +1014,7 @@ ORCHESTRATOR_FETCHERS = {
     "trials": lambda terms, cond, n: fetch_trials(terms, cond, n),
     "aliases": lambda gene: load_cached_gene_aliases(gene),
     "validated": lambda identity, axis: validated(identity, axis),
-    "pubmed_text": lambda abstracts: pubmed_text(abstracts),
+    "pubmed_text": lambda abstracts, words: pubmed_text(abstracts, words),
 }
 
 
