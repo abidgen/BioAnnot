@@ -32,6 +32,9 @@ import logging
 
 import httpx
 
+from src.ncbi import ESUMMARY_URL, ncbi_get
+from src.utils import retry
+
 log = logging.getLogger("bio_annot.gene_identity")
 
 HGNC_FETCH = "https://rest.genenames.org/fetch/symbol/{symbol}"
@@ -39,7 +42,6 @@ HGNC_PREV = "https://rest.genenames.org/fetch/prev_symbol/{symbol}"
 HGNC_ALIAS = "https://rest.genenames.org/fetch/alias_symbol/{symbol}"
 UNIPROT_ENTRY = "https://rest.uniprot.org/uniprotkb/{accession}"
 OPENTARGETS_GRAPHQL = "https://api.platform.opentargets.org/api/v4/graphql"
-NCBI_ESUMMARY = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
 
 AXES = ("entrez_id", "uniprot_accession", "ensembl_id")
 
@@ -113,10 +115,12 @@ async def check_ensembl(client: httpx.AsyncClient, ensembl_id: str, symbol: str)
     return "ok" if (target.get("approvedSymbol") or "").upper() == symbol else "mismatch"
 
 
+@retry
 async def check_entrez(client: httpx.AsyncClient, entrez_id: str, symbol: str) -> str:
-    resp = await client.get(NCBI_ESUMMARY, params={"db": "gene", "id": entrez_id,
-                                                   "retmode": "json"})
-    resp.raise_for_status()
+    # Shared NCBI limiter + API key: unthrottled, several genes at once got 429s
+    # and their Entrez IDs fell to "unchecked" (cBioPortal/DepMap then skip them).
+    resp = await ncbi_get(client, ESUMMARY_URL, {"db": "gene", "id": entrez_id,
+                                                 "retmode": "json"})
     doc = ((resp.json().get("result") or {}).get(str(entrez_id))) or {}
     return "ok" if (doc.get("name") or "").upper() == symbol else "mismatch"
 

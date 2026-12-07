@@ -40,8 +40,6 @@ from src.utils import retry
 
 log = logging.getLogger("bio_annot.gene_aliases")
 
-ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
-ESUMMARY_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
 
 CACHE_SCHEMA_VERSION = 1
 
@@ -164,16 +162,6 @@ def alias_resolution_summary(genes: list[str]) -> dict:
     return summary
 
 
-def _entrez_params() -> dict:
-    """Common Entrez params: email (NCBI policy) and optional API key."""
-    params: dict[str, str] = {}
-    if config.ncbi_email:
-        params["email"] = config.ncbi_email
-    if config.ncbi_api_key:
-        params["api_key"] = config.ncbi_api_key
-    return params
-
-
 @retry
 async def _fetch_ncbi_aliases(gene: str) -> tuple[list[str], str]:
     """Return ``(otheraliases, description)`` from NCBI Gene for ``gene``.
@@ -183,26 +171,22 @@ async def _fetch_ncbi_aliases(gene: str) -> tuple[list[str], str]:
     symbol does not resolve, so the caller can fall back to LLM-only expansion.
     """
     async with httpx.AsyncClient(timeout=30.0) as client:
-        search = await client.get(ESEARCH_URL, params={
+        search = await ncbi_get(client, ESEARCH_URL, {
             "db": "gene",
             "term": f"{gene}[sym] AND human[orgn]",
             "retmode": "json",
             "retmax": "1",
-            **_entrez_params(),
         })
-        search.raise_for_status()
         idlist = search.json().get("esearchresult", {}).get("idlist", [])
         if not idlist:
             log.info("No NCBI Gene record for %s", gene)
             return [], ""
 
-        summary = await client.get(ESUMMARY_URL, params={
+        summary = await ncbi_get(client, ESUMMARY_URL, {
             "db": "gene",
             "id": idlist[0],
             "retmode": "json",
-            **_entrez_params(),
         })
-        summary.raise_for_status()
         record = summary.json().get("result", {}).get(idlist[0], {})
 
     aliases = [a.strip() for a in str(record.get("otheraliases", "")).split(",")
@@ -252,14 +236,12 @@ async def _cooccurrence_count(client: httpx.AsyncClient, gene: str, alias: str) 
     otherwise sink real synonyms into tier 3 and float disease acronyms into
     tier 1.
     """
-    resp = await client.get(ESEARCH_URL, params={
+    resp = await ncbi_get(client, ESEARCH_URL, {
         "db": "pubmed",
         "term": f'"{alias}"[tiab] AND {gene}[tiab]',
         "retmax": "0",
         "retmode": "json",
-        **_entrez_params(),
     })
-    resp.raise_for_status()
     return int(resp.json()["esearchresult"]["count"])
 
 

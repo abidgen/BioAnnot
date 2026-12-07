@@ -8,9 +8,9 @@ from typing import Any
 import httpx
 import xmltodict
 
-from src.aio import RateLimiter
 from src.config import config
 from src.gene_aliases import load_cached_gene_aliases
+from src.ncbi import EFETCH_URL, ESEARCH_URL, ncbi_get
 from src.utils import (
     retry,
     validate_pmids,
@@ -19,23 +19,6 @@ from src.utils import (
 )
 
 log = logging.getLogger("bio_annot.pubmed")
-
-ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
-EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
-
-# NCBI E-utilities policy: 3 requests/s, 10 with an API key. One limiter for
-# every PubMed request in the process, independent of gene concurrency.
-NCBI_LIMITER = RateLimiter(10.0 if config.ncbi_api_key else 3.0)
-
-
-def _entrez_params() -> dict:
-    """Common Entrez params: email (NCBI policy) and optional API key."""
-    params: dict[str, str] = {}
-    if config.ncbi_email:
-        params["email"] = config.ncbi_email
-    if config.ncbi_api_key:
-        params["api_key"] = config.ncbi_api_key
-    return params
 
 
 def _as_list(value) -> list:
@@ -58,13 +41,9 @@ async def _esearch(term: str, retmax: int) -> list[str]:
         # Rank by relevance so the abstracts that survive the extractor's
         # word-budget truncation are the most on-target, not merely the newest.
         "sort": "relevance",
-        **_entrez_params(),
     }
-    await NCBI_LIMITER.wait()
     async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.get(ESEARCH_URL, params=params)
-        resp.raise_for_status()
-        data = resp.json()
+        data = (await ncbi_get(client, ESEARCH_URL, params)).json()
     return data.get("esearchresult", {}).get("idlist", [])
 
 
@@ -148,14 +127,10 @@ async def fetch_abstracts(pmids: list[str]) -> list[dict[str, Any]]:
         "db": "pubmed",
         "retmode": "xml",
         "id": ",".join(pmids),
-        **_entrez_params(),
     }
 
-    await NCBI_LIMITER.wait()
     async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.get(EFETCH_URL, params=params)
-        resp.raise_for_status()
-        parsed = xmltodict.parse(resp.text)
+        parsed = xmltodict.parse((await ncbi_get(client, EFETCH_URL, params)).text)
 
     articles = _as_list(
         parsed.get("PubmedArticleSet", {}).get("PubmedArticle")

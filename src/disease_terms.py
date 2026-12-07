@@ -44,8 +44,6 @@ from src.utils import (
 
 log = logging.getLogger("bio_annot.disease_terms")
 
-ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
-ESUMMARY_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
 
 CACHE_SCHEMA_VERSION = 1
 
@@ -91,16 +89,6 @@ _EXPANSION_SYSTEM_PROMPT = (
 )
 
 
-def _entrez_params() -> dict:
-    """Common Entrez params: email (NCBI policy) and optional API key."""
-    params: dict[str, str] = {}
-    if config.ncbi_email:
-        params["email"] = config.ncbi_email
-    if config.ncbi_api_key:
-        params["api_key"] = config.ncbi_api_key
-    return params
-
-
 # How many MeSH descriptor candidates to pull before choosing the best match.
 # ESearch relevance ranking can float a near-miss descriptor to the top (e.g.
 # "neuroblastoma" → "Esthesioneuroblastoma, Olfactory"), so we fetch a few and
@@ -120,26 +108,22 @@ async def _fetch_mesh_terms(context: str) -> list[str]:
     resolution failure returns ``[]`` so the caller can fall back to LLM-only.
     """
     async with httpx.AsyncClient(timeout=30.0) as client:
-        search = await client.get(ESEARCH_URL, params={
+        search = await ncbi_get(client, ESEARCH_URL, {
             "db": "mesh",
             "term": context,
             "retmode": "json",
             "retmax": str(_MESH_CANDIDATES),
-            **_entrez_params(),
         })
-        search.raise_for_status()
         idlist = search.json().get("esearchresult", {}).get("idlist", [])
         if not idlist:
             log.info("No MeSH descriptor for %r", context)
             return []
 
-        summary = await client.get(ESUMMARY_URL, params={
+        summary = await ncbi_get(client, ESUMMARY_URL, {
             "db": "mesh",
             "id": ",".join(idlist),
             "retmode": "json",
-            **_entrez_params(),
         })
-        summary.raise_for_status()
         result = summary.json().get("result", {})
 
     # Prefer the candidate whose entry terms contain the label verbatim; else the
