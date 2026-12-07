@@ -30,14 +30,19 @@ def test_add_usage_accumulates():
     assert s.cache_created_tokens == 200
 
 
-def test_add_usage_missing_keys_default_zero():
+def test_add_usage_without_usage_data_is_missing_not_zero():
     s = RunStats()
-    s.add_usage({})  # usage dict with no token keys
-    assert s.llm_calls == 1
-    assert s.input_tokens == 0
-    assert s.output_tokens == 0
-    assert s.cache_read_tokens == 0
-    assert s.cache_created_tokens == 0
+    s.add_usage({})  # a billed call whose response carried no usage data
+    assert s.llm_calls == 1 and s.usage_missing_calls == 1
+    assert s.cost_incomplete_calls == 1 and s.calculated_api_cost_usd == 0.0
+    assert s.input_tokens == s.output_tokens == 0
+
+
+def test_add_usage_partial_keys_default_zero():
+    s = RunStats()
+    s.add_usage({"input_tokens": 10, "output_tokens": 5})
+    assert s.usage_missing_calls == 0
+    assert s.cache_read_tokens == 0 and s.cache_created_tokens == 0
 
 
 # --- cache_hit_rate ---
@@ -55,10 +60,10 @@ def test_cache_hit_rate_computation():
     assert s.cache_hit_rate == 0.9
 
 
-# --- estimated_cost_usd (Sonnet pricing: $3/$15 in/out, $0.30/$3.75 cache r/w) ---
+# --- calculated_api_cost_usd (Sonnet pricing: $3/$15 in/out, $0.30/$3.75 cache r/w) ---
 
 def test_estimated_cost_zero_when_empty():
-    assert RunStats().estimated_cost_usd == 0.0
+    assert RunStats().calculated_api_cost_usd == 0.0
 
 
 MTOK = {"input_tokens": 1_000_000, "output_tokens": 1_000_000,
@@ -69,19 +74,19 @@ def test_estimated_cost_pricing():
     s = RunStats()
     s.add_usage(dict(MTOK), "claude-sonnet-4-6")
     # 3.0 + 15.0 + 0.30 + 3.75 — unchanged from the old hard-coded Sonnet 4.6 rates
-    assert abs(s.estimated_cost_usd - 22.05) < 1e-9
+    assert abs(s.calculated_api_cost_usd - 22.05) < 1e-9
 
 
 def test_cost_uses_the_serving_model_not_the_requested_one():
     s = RunStats()
     s.add_usage({**MTOK, "model": "claude-sonnet-5-5"}, "claude-sonnet-4-6")
-    assert abs(s.estimated_cost_usd - (2.0 + 10.0 + 0.10 + 2.50)) < 1e-9
+    assert abs(s.calculated_api_cost_usd - (2.0 + 10.0 + 0.10 + 2.50)) < 1e-9
 
 
 def test_unknown_model_is_counted_not_mispriced():
     s = RunStats()
     s.add_usage({**MTOK, "model": "claude-imaginary-9"})
-    assert s.estimated_cost_usd == 0.0 and s.unpriced_calls == 1
+    assert s.calculated_api_cost_usd == 0.0 and s.unpriced_calls == 1
 
 
 def test_fallback_calls_are_counted():

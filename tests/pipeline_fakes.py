@@ -187,7 +187,9 @@ class World:
 
     def run(self, **overrides):
         stats = _pipeline().RunStats()
-        result = asyncio.run(_pipeline().run_gene("TP53", self.config(**overrides), stats))
+        # As pipeline.main(): LLM usage reaches stats at the call boundary.
+        with llm.usage_sink(stats.add_call):
+            result = asyncio.run(_pipeline().run_gene("TP53", self.config(**overrides), stats))
         return result, stats
 
     def reset_counts(self):

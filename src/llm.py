@@ -25,6 +25,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Callable
 
 import anthropic
 
@@ -49,6 +52,52 @@ log = logging.getLogger(__name__)
 # creation so tests can lower it.
 MAX_CONCURRENT_CALLS = 8
 _call_semaphore = loop_local(lambda: asyncio.Semaphore(MAX_CONCURRENT_CALLS))
+
+
+# ── Usage accounting at the call boundary (V2 Phase 1C, F1) ──────────────────
+#
+# Every response the API returns is billed, whether call_tool then returns it
+# or raises (refusal, truncation, missing or invalid output). Each one is
+# reported here exactly once, as it arrives, to every sink active in the
+# current context — so decisions, the broaden_literature extraction, helper
+# derivations, refused attempts and fallbacks are all counted by whoever
+# subscribes (pipeline.RunStats), with no call site passing usage along.
+# Transport failures (429, 5xx, connection errors) return no response and are
+# not billed, so they report nothing. A local LLM-cache hit reports a
+# ``replay`` entry, which costs $0.
+#
+# An entry is a dict: ``label``, ``model`` (requested), ``usage`` (the
+# response's token counts plus the serving ``model`` and any
+# ``fallback_from``; None when the response carried no usage data),
+# ``outcome`` ("ok" or the LLMCallError class name) and ``replay``.
+#
+# Sinks live in a ContextVar so concurrent genes and nested scopes (e.g. a
+# per-decision counter inside a run-level total) each see their own calls.
+UsageSink = Callable[[dict], None]
+_usage_sinks: ContextVar[tuple[UsageSink, ...]] = ContextVar("usage_sinks", default=())
+
+
+@contextmanager
+def usage_sink(callback: UsageSink):
+    """Report every billed or replayed call made inside this block to ``callback``."""
+    token = _usage_sinks.set(_usage_sinks.get() + (callback,))
+    try:
+        yield
+    finally:
+        _usage_sinks.reset(token)
+
+
+def _report_usage(label: str, model: str, usage: dict | None, outcome: str = "ok",
+                  replay: bool = False) -> None:
+    entry = {"label": label, "model": model, "usage": usage, "outcome": outcome,
+             "replay": replay}
+    for sink in _usage_sinks.get():
+        sink(entry)
+
+
+def call_kind(label: str) -> str:
+    """The call site of a label: ``decide(GPC2, round 1)`` → ``decide``."""
+    return label.split("(", 1)[0].strip() or "unlabelled"
 
 
 class LLMCallError(RuntimeError):
@@ -225,6 +274,7 @@ async def call_tool(
         usage = {**CACHED_USAGE, "model": stored.get("model") or model}
         if stored.get("fallback_from"):
             usage["fallback_from"] = stored["fallback_from"]
+        _report_usage(label, model, usage, replay=True)
         return cached["result"], usage
 
     recorder = current_recorder()
@@ -257,9 +307,9 @@ async def _call_with_fallback(
     in ``usage["fallback_from"]``. ``on_refusal`` records the first decline
     before the fallback runs; a refusal by the fallback too propagates."""
     try:
-        return await _call_api(model, system_prompt, messages, schema,
-                               settings["max_tokens"], label, effort=settings["effort"],
-                               **transport)
+        return await _billed_call(model, system_prompt, messages, schema,
+                                  settings["max_tokens"], label, settings["effort"],
+                                  transport)
     except RefusalError as exc:
         fallback = config.refusal_fallback_model
         if not fallback or fallback == model:
@@ -270,11 +320,40 @@ async def _call_with_fallback(
                     label, model, exc.category, fallback)
         fb = request_settings(fallback, settings["base_max_tokens"], config.llm_effort,
                               config.thinking_headroom_tokens)
-        data, usage = await _call_api(fallback, system_prompt, messages, schema,
-                                      fb["max_tokens"], f"{label}[fallback]",
-                                      effort=fb["effort"], **transport)
-        usage["fallback_from"] = model
-        return data, usage
+        return await _billed_call(fallback, system_prompt, messages, schema,
+                                  fb["max_tokens"], f"{label}[fallback]", fb["effort"],
+                                  transport, fallback_from=model)
+
+
+async def _billed_call(
+    model: str, system_prompt: str, messages: list[dict], schema: dict, max_tokens: int,
+    label: str, effort: str, transport: dict, fallback_from: str = "",
+) -> tuple[dict, dict]:
+    """``_call_api``, reporting the response's usage whether it succeeds or
+    raises one of the LLMCallError outcomes (all of which were billed)."""
+    try:
+        data, usage = await _call_api(model, system_prompt, messages, schema, max_tokens,
+                                      label, effort=effort, **transport)
+    except LLMCallError as exc:
+        usage = getattr(exc, "usage", None)
+        if usage is not None and fallback_from:
+            usage = {**usage, "fallback_from": fallback_from}
+        _report_usage(label, model, usage, outcome=type(exc).__name__)
+        raise
+    if fallback_from:
+        usage["fallback_from"] = fallback_from
+    _report_usage(label, model, usage if _has_usage(usage) else None)
+    return data, usage
+
+
+def _has_usage(usage: dict | None) -> bool:
+    return bool(usage) and ("input_tokens" in usage or "output_tokens" in usage)
+
+
+def _billed(exc: LLMCallError, usage: dict | None) -> LLMCallError:
+    """Attach the (billed) response usage to an outcome exception."""
+    exc.usage = usage
+    return exc
 
 
 async def _call_api(
@@ -312,16 +391,24 @@ async def _call_api(
                 messages=messages,
             )
 
-    usage = response.usage
-    log.info(
-        "%s tokens: input=%s output=%s cache_read=%s cache_created=%s stop_reason=%s",
-        label,
-        usage.input_tokens,
-        usage.output_tokens,
-        getattr(usage, "cache_read_input_tokens", 0),
-        getattr(usage, "cache_creation_input_tokens", 0),
-        response.stop_reason,
-    )
+    usage = getattr(response, "usage", None)
+    served_by = getattr(response, "model", None) or model
+    if usage is None:
+        # Billed, but the cost can't be calculated: reported as missing, not $0.
+        out = None
+        log.warning("%s: response carried no usage data stop_reason=%s", label,
+                    response.stop_reason)
+    else:
+        out = {**dict(usage.__dict__), "model": served_by}
+        log.info(
+            "%s tokens: input=%s output=%s cache_read=%s cache_created=%s stop_reason=%s",
+            label,
+            usage.input_tokens,
+            usage.output_tokens,
+            getattr(usage, "cache_read_input_tokens", 0),
+            getattr(usage, "cache_creation_input_tokens", 0),
+            response.stop_reason,
+        )
 
     if response.stop_reason == "refusal":
         details = getattr(response, "stop_details", None)
@@ -330,28 +417,26 @@ async def _call_api(
         log.warning(
             "%s: refused (category=%s): %s", label, category, explanation
         )
-        raise RefusalError(label, category, explanation)
+        raise _billed(RefusalError(label, category, explanation), out)
 
     if response.stop_reason == "max_tokens":
         log.warning("%s: truncated at max_tokens=%d", label, max_tokens)
-        raise TruncatedOutputError(
+        raise _billed(TruncatedOutputError(
             f"{label}: truncated at max_tokens={max_tokens}"
-        )
+        ), out)
 
     text_block = next(
         (b for b in response.content if b.type == "text"), None
     )
     if text_block is None:
-        raise MissingOutputError(
+        raise _billed(MissingOutputError(
             f"No text block in response for {label}. "
             f"Content types: {[b.type for b in response.content]}"
-        )
+        ), out)
 
     try:
         data = json.loads(text_block.text)
     except json.JSONDecodeError as exc:
-        raise SchemaValidationError(label, str(exc)) from exc
+        raise _billed(SchemaValidationError(label, str(exc)), out) from exc
 
-    out = dict(usage.__dict__)
-    out["model"] = getattr(response, "model", None) or model
-    return data, out
+    return data, out if out is not None else {"model": served_by}

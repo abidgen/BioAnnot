@@ -1,0 +1,150 @@
+{
+ "source": "docs/experiments/2026-12-phase1/logs/*.log (per-call token lines; Phase 1B, 2026-12-07)",
+ "model": "claude-sonnet-4-6",
+ "tally_cost_per_run_usd": {
+  "run_A": 0.2602,
+  "run_B": 0.0048,
+  "planted_check": 0.005,
+  "run_C": 0.0,
+  "run_D": 0.0,
+  "run_Cprime": 0.0
+ },
+ "tally_cost_total_usd": 0.27,
+ "calls": [
+  {
+   "run": "run_A",
+   "label": "extract_from_text(MYCN)",
+   "input_tokens": 5542,
+   "output_tokens": 783,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 1596,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(GPC2)",
+   "input_tokens": 8029,
+   "output_tokens": 925,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 1596,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(MYCN)",
+   "input_tokens": 325,
+   "output_tokens": 169,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 1566,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(GPC2)",
+   "input_tokens": 260,
+   "output_tokens": 149,
+   "cache_read_input_tokens": 1566,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(CD276)",
+   "input_tokens": 8124,
+   "output_tokens": 1025,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 1596,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(MYCN)",
+   "input_tokens": 393,
+   "output_tokens": 442,
+   "cache_read_input_tokens": 1566,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(GPC2)",
+   "input_tokens": 673,
+   "output_tokens": 339,
+   "cache_read_input_tokens": 1566,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "merge_annotations(MYCN, 2 sources)",
+   "input_tokens": 1459,
+   "output_tokens": 515,
+   "cache_read_input_tokens": 1580,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "merge_annotations(CD276, 2 sources)",
+   "input_tokens": 1923,
+   "output_tokens": 1013,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 1580,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(B4GALNT1)",
+   "input_tokens": 9170,
+   "output_tokens": 817,
+   "cache_read_input_tokens": 1596,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(B4GALNT1)",
+   "input_tokens": 326,
+   "output_tokens": 214,
+   "cache_read_input_tokens": 1566,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "extract_from_text(B4GALNT1)",
+   "input_tokens": 395,
+   "output_tokens": 324,
+   "cache_read_input_tokens": 1566,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_A",
+   "label": "merge_annotations(B4GALNT1, 2 sources)",
+   "input_tokens": 1533,
+   "output_tokens": 769,
+   "cache_read_input_tokens": 1580,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "run_B",
+   "label": "decide(GPC2, pass 0)",
+   "input_tokens": 844,
+   "output_tokens": 150,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  },
+  {
+   "run": "planted_check",
+   "label": "decide(PLANTTEST1, pass 0)",
+   "input_tokens": 913,
+   "output_tokens": 150,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 0,
+   "stop_reason": "end_turn"
+  }
+ ]
+}

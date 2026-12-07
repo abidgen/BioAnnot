@@ -63,7 +63,7 @@ from src.merger import (
 from src.tractability import attach_tractability
 from src.pathways import SYNONYMS_PATH
 from src.filters.gtex_safety import assess_safety
-from src.llm import RefusalError
+from src.llm import RefusalError, call_kind, usage_sink
 from src.evidence import (
     envelope,
     classify_pubmed, classify_record, classify_string, classify_cellxgene,
@@ -218,17 +218,45 @@ class RunStats:
     extraction_model: str = ""
     merge_model: str = ""
     prompt_version: str = ""
-    # Per-call pricing by the model that actually served the call
-    # (src/models.py); calls on a model missing from that table are counted
-    # here instead of being priced at a wrong rate.
+    # Calculated API cost: every billed call priced at the rates of the model
+    # that served it (src/models.py), provider cache reads and writes at their
+    # own rates. Fed by src.llm.usage_sink (add_call), so decisions,
+    # broaden_literature, helper derivations, refused attempts and fallbacks
+    # are all included. A call whose cost can't be calculated is counted, never
+    # priced at $0: ``unpriced_calls`` (model missing from the price table) and
+    # ``usage_missing_calls`` (response carried no usage data).
     cost_usd: float = 0.0
     unpriced_calls: int = 0
+    usage_missing_calls: int = 0
     fallback_calls: int = 0
+    # Billed responses that still raised (refusal, truncation, bad output).
+    failed_billed_calls: int = 0
+    # Requests answered from the local LLM cache: $0, not in llm_calls.
+    replayed_calls: int = 0
+    # Per call site (src.llm.call_kind): {"decide": {"calls": n, "cost_usd": x}}.
+    by_kind: dict = field(default_factory=dict)
+
+    def add_call(self, entry: dict) -> None:
+        """``src.llm.usage_sink`` callback: one billed or replayed call."""
+        if entry.get("replay"):
+            self.replayed_calls += 1
+            return
+        if entry.get("outcome", "ok") != "ok":
+            self.failed_billed_calls += 1
+        before = self.cost_usd
+        self.add_usage(entry.get("usage") or {}, entry.get("model", ""))
+        kind = self.by_kind.setdefault(call_kind(entry.get("label", "")),
+                                       {"calls": 0, "cost_usd": 0.0})
+        kind["calls"] += 1
+        kind["cost_usd"] += self.cost_usd - before
 
     def add_usage(self, usage: dict, model: str = "") -> None:
-        """``model`` is the requested model, used when the usage dict doesn't
-        name the serving model (older cached usage)."""
+        """One billed call. ``model`` is the requested model, used when the
+        usage dict doesn't name the serving model (older cached usage)."""
         self.llm_calls += 1
+        if not ("input_tokens" in usage or "output_tokens" in usage):
+            self.usage_missing_calls += 1
+            return
         cost = call_cost(usage.get("model") or model, usage)
         if cost is None:
             self.unpriced_calls += 1
@@ -255,9 +283,14 @@ class RunStats:
             self.cache_read_tokens + self.cache_created_tokens, 1)
 
     @property
-    def estimated_cost_usd(self) -> float:
-        """Sum of per-call costs at each serving model's rates (src/models.py)."""
+    def calculated_api_cost_usd(self) -> float:
+        """Sum of per-call costs at each serving model's rates (src/models.py).
+        Incomplete when ``cost_incomplete_calls`` is non-zero."""
         return self.cost_usd
+
+    @property
+    def cost_incomplete_calls(self) -> int:
+        return self.unpriced_calls + self.usage_missing_calls
 
     def _alias_rows(self) -> list[str]:
         """Report rows for PubMed alias resolution, or [] when not derived.
@@ -363,8 +396,16 @@ class RunStats:
             _row(f"   Output:     {self.output_tokens:<8} tokens"),
             _row(f"   Cache read: {self.cache_read_tokens:<8} tokens"),
             _row(f"   Cache hit:  {self.cache_hit_rate*100:.1f}%"),
-            _row(f"   Est. cost:  ${self.estimated_cost_usd:.4f}"
-                 + (f" (+{self.unpriced_calls} unpriced)" if self.unpriced_calls else "")),
+            _row(f"   Calculated API cost: ${self.calculated_api_cost_usd:.4f}"),
+            *([_row(f"   Cost incomplete: {self.unpriced_calls} unpriced, "
+                    f"{self.usage_missing_calls} without usage")]
+              if self.cost_incomplete_calls else []),
+            *[_row(f"     {kind[:22]:<22} {v['calls']:>3} calls  ${v['cost_usd']:.4f}")
+              for kind, v in sorted(self.by_kind.items())],
+            *([_row(f"   Replayed:   {self.replayed_calls} from local cache ($0)")]
+              if self.replayed_calls else []),
+            *([_row(f"   Billed failures: {self.failed_billed_calls} (refused/truncated)")]
+              if self.failed_billed_calls else []),
             *([_row(f"   Fallbacks:  {self.fallback_calls} declined → fallback model")]
               if self.fallback_calls else []),
             _divider(),
@@ -986,19 +1027,15 @@ async def run_gene(
         return record
 
     snapshots = await run_fetch_stage(gene, config, policy)
+    # LLM usage reaches stats through src.llm.usage_sink (installed in main()).
     extracted = await run_extract_stage(gene, snapshots, config, policy)
-    for usage in extracted.usages:
-        if not usage.get("served_from_cache"):
-            stats.add_usage(usage, config.extraction_model)
 
     sources = gate_sources(gene, extracted, config)
-    merged, merge_usage, merge_records = await run_merge_stage(gene, sources, config, policy)
+    merged, _merge_usage, merge_records = await run_merge_stage(gene, sources, config, policy)
     if merged is None:
         write_run_evidence(gene, {"from_cache": False, "outcome": "insufficient_evidence",
                                   "sources": snapshots, "llm": extracted.llm_records})
         return None
-    if merge_usage and not merge_usage.get("served_from_cache"):
-        stats.add_usage(merge_usage, config.merge_model)
 
     merged = assemble(gene, merged, snapshots, extracted)
     enriched, enrich_snapshots = await run_enrich_stage(gene, merged, config, policy)
@@ -1144,6 +1181,14 @@ async def run_gene_with_retry(
 
 
 async def main() -> None:
+    # Every LLM call of the run — helper derivations, extraction, merge,
+    # decisions, actions — reports its usage to stats at the call boundary.
+    stats = RunStats()
+    with usage_sink(stats.add_call):
+        await _run(stats)
+
+
+async def _run(stats: RunStats) -> None:
     (RUN_DIR / "raw").mkdir(parents=True, exist_ok=True)
     setup_logging(config.log_level, log_dir=RUN_DIR)
     # Point outputs/latest at this run so downstream tools (visualize_network.py,
@@ -1207,7 +1252,6 @@ async def main() -> None:
         {g: load_cached_gene_aliases(g) or [] for g in genes},
     )
 
-    stats = RunStats()
     stats.genes_total = len(genes)
     stats.alias_summary = alias_resolution_summary(genes)
     stats.extraction_model = config.extraction_model
