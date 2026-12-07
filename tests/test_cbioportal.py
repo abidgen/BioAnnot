@@ -92,14 +92,22 @@ def test_panel_coverage_sets_the_denominator():
 
 # --- statuses ---------------------------------------------------------------
 
-def _synthetic(profiled, altered, genes=None):
+MUT, CNA = "MUTATION_EXTENDED", "COPY_NUMBER_ALTERATION"
+
+
+def _synthetic(profiled, altered, genes=None, cna=None):
+    """Mutation-only snapshot; ``cna=(profiled, altered)`` adds a CNA type."""
     genes = genes or {g: i + 1 for i, g in enumerate(profiled)}
-    samples = sorted({s for v in profiled.values() for s in v})
+    by_type = {MUT: (profiled, altered), **({CNA: cna} if cna else {})}
+    samples = sorted({s for p, _ in by_type.values() for v in p.values() for s in v})
+
+    def ids(m):
+        return {str(genes[g]): sorted(v) for g, v in m.items()}
     return {"study": "s", "profiles": [], "samples": [{"sampleId": s, "patientId": s}
                                                       for s in samples],
-            "genes": genes,
-            "profiled": {str(genes[g]): sorted(v) for g, v in profiled.items()},
-            "altered": {str(genes[g]): sorted(v) for g, v in altered.items()},
+            "genes": genes, "alteration_types": sorted(by_type),
+            "profiled": {t: ids(p) for t, (p, _) in by_type.items()},
+            "altered": {t: ids(a) for t, (_, a) in by_type.items()},
             "tmb": {}}
 
 
@@ -193,3 +201,46 @@ def test_attach_is_an_envelope():
                                        "profiled": 10, "frequency": 0.0}, "s")
     assert merged["cbioportal"]["status"] == "observed_zero"
     assert merged["cbioportal"]["data"]["profiled"] == 10
+
+
+# --- per-alteration-type denominators (live check 2026-12-06) -----------------
+
+def test_unprofiled_cna_is_not_counted_as_unaltered():
+    # Mutations sequenced in s1..s4; copy number only in s1, s2. s1 amplified.
+    snap = _synthetic({"MYCN": ["s1", "s2", "s3", "s4"]}, {"MYCN": []},
+                      cna=({"MYCN": ["s1", "s2"]}, {"MYCN": ["s1"]}))
+    freq = cb.per_gene_frequency(snap, "MYCN")
+    assert (freq["altered"], freq["profiled"]) == (1, 2)   # not 1 of 4
+    by = freq["by_alteration_type"]
+    assert (by[MUT]["status"], by[MUT]["profiled"]) == ("observed_zero", 4)
+    assert (by[CNA]["altered"], by[CNA]["profiled"]) == (1, 2)
+
+
+def test_any_alteration_unions_types_over_fully_profiled_samples():
+    snap = _synthetic({"A": ["s1", "s2", "s3"]}, {"A": ["s2", "s3"]},
+                      cna=({"A": ["s1", "s2"]}, {"A": ["s1"]}))
+    freq = cb.per_gene_frequency(snap, "A")
+    # s1 (CNA) and s2 (mutation) altered; s3 lacks CNA profiling → excluded.
+    assert (freq["altered"], freq["profiled"]) == (2, 2)
+
+
+def test_per_type_analyses_are_separate_families():
+    genes, snap = _random_snapshot()
+    snap["alteration_types"] = [MUT, CNA]
+    snap["profiled"][CNA] = snap["profiled"][MUT]
+    snap["altered"][CNA] = {k: [] for k in snap["altered"][MUT]}
+    result = cb.run_panel_analysis(snap, genes, CFG)
+    assert set(result["by_alteration_type"]) == {MUT, CNA}
+    assert result["by_alteration_type"][MUT]["pairs"] == result["pairs"]
+    assert "every alteration type" in result["cohort"]["cohort_policy"]
+
+
+def test_single_type_has_no_per_type_block():
+    genes, snap = _random_snapshot()
+    assert "by_alteration_type" not in cb.run_panel_analysis(snap, genes, CFG)
+
+
+def test_fetcher_keeps_profiles_per_type():
+    snap = _snapshot({"A": 1})
+    assert snap["alteration_types"] == [MUT]
+    assert snap["profiled"][MUT]["1"] == ["P1-A", "P2-A", "P3-Y"]

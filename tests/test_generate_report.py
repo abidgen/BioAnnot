@@ -380,3 +380,16 @@ def test_coalteration_tab_when_analysis_present(tmp_path, annotations):
     assert "data-sec='coalteration'" in html and "id='sec-coalteration'" in html
     assert "Haldane" in html and "Sensitivity analysis" in html
     assert "<tr class=flag>" in html
+
+
+def test_cbioportal_per_type_denominators_render(tmp_path, annotations):
+    annotations["MYCN"]["cbioportal"] = {"status": "ok", "data": {
+        "altered": 1, "profiled": 59, "frequency": 1 / 59, "study": "nbl",
+        "by_alteration_type": {
+            "MUTATION_EXTENDED": {"status": "ok", "altered": 3, "profiled": 1076,
+                                  "frequency": 3 / 1076},
+            "COPY_NUMBER_ALTERATION": {"status": "ok", "altered": 11, "profiled": 59,
+                                       "frequency": 11 / 59}}}}
+    html = _render(tmp_path, annotations)
+    assert "profiled for every alteration type" in html
+    assert "Copy number (HOMDEL/AMP)" in html and "1076" in html

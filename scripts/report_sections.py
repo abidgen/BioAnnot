@@ -81,12 +81,28 @@ def envelope_section(title: str, env: dict | None, body: Callable[[dict], str]) 
 
 # ── per-source bodies ────────────────────────────────────────────────────────
 
+_TYPE_LABELS = {"MUTATION_EXTENDED": "Mutation",
+                "COPY_NUMBER_ALTERATION": "Copy number (HOMDEL/AMP)"}
+
+
+def _pct(freq) -> str:
+    return "—" if freq is None else f"{freq * 100:.1f}%"
+
+
 def _cbioportal(d: dict) -> str:
-    freq = d.get("frequency")
-    pct = "—" if freq is None else f"{freq * 100:.1f}%"
-    return (f"<p>Altered in <b>{d.get('altered', 0)}</b> of <b>{d.get('profiled', 0)}</b> "
-            f"profiled patients ({pct}) — study <code>{esc(d.get('study'))}</code>. "
-            "Patients not profiled for this gene are excluded from the denominator.</p>")
+    by_type = d.get("by_alteration_type") or {}
+    scope = ("profiled for every alteration type" if len(by_type) > 1
+             else "profiled")
+    out = (f"<p>Any alteration in <b>{d.get('altered', 0)}</b> of "
+           f"<b>{d.get('profiled', 0)}</b> patients {scope} ({_pct(d.get('frequency'))}) "
+           f"— study <code>{esc(d.get('study'))}</code>. "
+           "Patients not profiled are excluded from the denominator.</p>")
+    if len(by_type) > 1:
+        rows = [[esc(_TYPE_LABELS.get(t, t)), str(v.get("altered", 0)),
+                 str(v.get("profiled", 0)), _pct(v.get("frequency"))]
+                for t, v in by_type.items()]
+        out += table(["Alteration type", "Altered", "Profiled", "Frequency"], rows)
+    return out
 
 
 def _lineage_row(label: str, s: dict) -> list:
@@ -203,6 +219,8 @@ def render_coalteration_section(run_dir: Path) -> str | None:
     headers = ["Pair", "Jointly profiled", "Both / A only / B only / neither",
                "Fisher p (two-sided)", "BH q", "Odds ratio [95% CI]*", "Tendency"]
     rows, flags = _pair_rows(data["pairs"])
+    primary = ("<div class='ev-sub'>Any alteration — patients profiled for every "
+               "alteration type</div>" if data.get("by_alteration_type") else "")
     out = [
         f"<p>Study <code>{esc(cohort['study'])}</code> · {cohort['patients']} patients "
         f"({cohort['duplicate_samples_dropped']} duplicate samples dropped) · "
@@ -212,11 +230,24 @@ def render_coalteration_section(run_dir: Path) -> str | None:
         "*Odds ratio uses a +0.5 (Haldane–Anscombe) correction with a Woolf CI — a separate "
         "estimator from the Fisher p-value, which uses the raw counts. Report only — not "
         "used in the priority score.</p>",
-        table(headers, rows, flags),
+        primary + table(headers, rows, flags),
     ]
+    out += _by_type_tables(data, headers)
     sens = data.get("sensitivity_analysis")
     if sens:
         s_rows, s_flags = _pair_rows(sens["pairs"])
         out.append(f"<div class='ev-sub'>{esc(sens['label'])}</div>"
                    + table(headers, s_rows, s_flags))
+        out += _by_type_tables(sens, headers)
     return "".join(out)
+
+
+def _by_type_tables(block: dict, headers: list[str]) -> list[str]:
+    """One table per alteration type, each on its own denominator."""
+    out = []
+    for t, sub in (block.get("by_alteration_type") or {}).items():
+        rows, flags = _pair_rows(sub["pairs"])
+        out.append(f"<div class='ev-sub'>{esc(_TYPE_LABELS.get(t, t))} only — patients "
+                   "profiled for this type; separate FDR family</div>"
+                   + table(headers, rows, flags))
+    return out

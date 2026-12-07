@@ -39,7 +39,13 @@ SOURCE_TTL_DAYS: dict[str, float | None] = {
 
 # Bump a source's adapter version when its fetcher's output shape/semantics
 # change, so old snapshots stop matching.
-SOURCE_ADAPTER_VERSION: dict[str, int] = {name: 1 for name in SOURCE_TTL_DAYS}
+SOURCE_ADAPTER_VERSION: dict[str, int] = {
+    **{name: 1 for name in SOURCE_TTL_DAYS},
+    # 2: profiled/altered kept per alteration type; "any alteration" requires
+    # profiling for every type (was: profiled by any profile).
+    "cbioportal": 2,
+    "cbioportal_gene": 2,
+}
 
 
 def layer_ttl(layer_name: str) -> float | None:

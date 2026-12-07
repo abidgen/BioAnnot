@@ -11,9 +11,12 @@ Cohort rules (prespecified, panel-independent):
     lexicographically smallest sample ID. Computed over the whole study before
     any gene is considered, so adding a gene to the panel can never change
     which sample is kept for another gene.
-  * A gene counts as profiled in a sample if any configured profile covered it
-    there; altered if any configured profile reports an alteration (mutation,
-    or HOMDEL/AMP copy-number). This matches cBioPortal's OncoPrint convention.
+  * Profiled and altered samples are kept **per alteration type** (mutation,
+    copy number). A sample sequenced for mutations but without copy-number data
+    has *unknown* CNA status, not "no amplification" — so the "any alteration"
+    analysis (``src/cbioportal.py``) counts only samples profiled for **every**
+    configured type, and each type is also analysed on its own denominator.
+    Within one type, several profiles are unioned.
   * Nothing is excluded for hypermutation here — that is an opt-in, labeled
     sensitivity analysis downstream, never a silent default.
 
@@ -138,8 +141,9 @@ async def fetch_panel_snapshot(
         samples, dropped = dedupe_samples(await _get(client, f"/studies/{study}/samples"))
         kept = {s["sampleId"] for s in samples}
 
-        profiled = {e: set() for e in entrez_ids}
-        altered = {e: set() for e in entrez_ids}
+        types = sorted({p["molecularAlterationType"] for p in profiles})
+        profiled = {t: {e: set() for e in entrez_ids} for t in types}
+        altered = {t: {e: set() for e in entrez_ids} for t in types}
         panel_cache: dict = {}
         for profile in profiles:
             pid, ptype = profile["molecularProfileId"], profile["molecularAlterationType"]
@@ -148,8 +152,8 @@ async def fetch_panel_snapshot(
                 _altered_samples(client, pid, ptype, sample_list, entrez_ids),
             )
             for e in entrez_ids:
-                profiled[e] |= prof[e] & kept
-                altered[e] |= alt[e] & kept & prof[e]
+                profiled[ptype][e] |= prof[e] & kept
+                altered[ptype][e] |= alt[e] & kept & prof[e]
 
         tmb_rows = await _get(client, f"/studies/{study}/clinical-data",
                               clinicalDataType="SAMPLE", attributeId=TMB_ATTRIBUTE)
@@ -171,8 +175,12 @@ async def fetch_panel_snapshot(
             "duplicate_samples_dropped": dropped,
             "genes": {g: e for g, e in sorted(resolved.items())},
             "unresolved": sorted(g for g, e in entrez_by_gene.items() if not e),
-            "profiled": {str(e): sorted(profiled[e]) for e in entrez_ids},
-            "altered": {str(e): sorted(altered[e]) for e in entrez_ids},
+            "alteration_types": types,
+            # {alteration type: {entrez: [sampleId]}}
+            "profiled": {t: {str(e): sorted(profiled[t][e]) for e in entrez_ids}
+                         for t in types},
+            "altered": {t: {str(e): sorted(altered[t][e]) for e in entrez_ids}
+                        for t in types},
             "tmb": dict(sorted(tmb.items())),
         }
     finally:

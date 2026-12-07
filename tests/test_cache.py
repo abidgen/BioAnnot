@@ -223,8 +223,11 @@ def _panel(genes):
     data = {"study": "s", "profiles": [{"id": "s_mut", "type": "MUTATION_EXTENDED"}],
             "samples": [{"sampleId": f"x{i}", "patientId": f"x{i}"} for i in range(4)],
             "genes": {g: entrez[g] for g in genes},
-            "profiled": {str(entrez[g]): ["x0", "x1", "x2", "x3"] for g in genes},
-            "altered": {str(entrez[g]): ["x0"] for g in genes}, "tmb": {}}
+            "alteration_types": ["MUTATION_EXTENDED"],
+            "profiled": {"MUTATION_EXTENDED": {str(entrez[g]): ["x0", "x1", "x2", "x3"]
+                                               for g in genes}},
+            "altered": {"MUTATION_EXTENDED": {str(entrez[g]): ["x0"] for g in genes}},
+            "tmb": {}}
     return {"data": data, "status": "ok"}
 
 
