@@ -1,0 +1,443 @@
+{
+ "server_command": [
+  "unshare",
+  "-rn",
+  "python",
+  "mcp_server.py"
+ ],
+ "network_namespace_isolated": true,
+ "tools": [
+  {
+   "name": "compare_runs",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "run_a": {
+      "title": "Run A",
+      "type": "string"
+     },
+     "run_b": {
+      "title": "Run B",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_a",
+     "run_b"
+    ],
+    "title": "compare_runsArguments"
+   }
+  },
+  {
+   "name": "explain_safety_flag",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "gene": {
+      "title": "Gene",
+      "type": "string"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Run Id"
+     }
+    },
+    "required": [
+     "gene"
+    ],
+    "title": "explain_safety_flagArguments"
+   }
+  },
+  {
+   "name": "get_decision_trace",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "gene": {
+      "title": "Gene",
+      "type": "string"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Run Id"
+     }
+    },
+    "required": [
+     "gene"
+    ],
+    "title": "get_decision_traceArguments"
+   }
+  },
+  {
+   "name": "get_gene_annotation",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "gene": {
+      "title": "Gene",
+      "type": "string"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Run Id"
+     }
+    },
+    "required": [
+     "gene"
+    ],
+    "title": "get_gene_annotationArguments"
+   }
+  },
+  {
+   "name": "get_priority_ranking",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Run Id"
+     },
+     "top_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Top N"
+     }
+    },
+    "title": "get_priority_rankingArguments"
+   }
+  },
+  {
+   "name": "get_run_provenance",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Run Id"
+     },
+     "gene": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Gene"
+     }
+    },
+    "title": "get_run_provenanceArguments"
+   }
+  },
+  {
+   "name": "list_runs",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Limit"
+     }
+    },
+    "title": "list_runsArguments"
+   }
+  },
+  {
+   "name": "search_cached_genes",
+   "read_only_hint": true,
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "search_cached_genesArguments"
+   }
+  }
+ ],
+ "answers": {
+  "Q1": {
+   "run": "20261206_live_s55_gate045",
+   "safety": {
+    "run_id": "20261206_live_s55_gate045",
+    "gene": "FGFR4",
+    "gtex_status": "ok",
+    "explanation": "Tier 1: expression above the vital-organ threshold in ['Adrenal Gland', 'Brain - Cerebellum', 'Kidney - Cortex', 'Liver', 'Lung'] \u2192 \u00d70.6.",
+    "note": "Vital-organ expression over 5.0 TPM in ['Adrenal Gland', 'Brain - Cerebellum', 'Kidney - Cortex', 'Liver', 'Lung'] \u2014 hard safety flag. For tissue-specific transcription factors (e.g. FOXF1 in lung), high normal tissue expression may reflect on-target biology rather than a true safety liability. Manual review recommended for safety_flag=True genes.",
+    "max_vital_tpm": 106.981,
+    "max_tpm": 106.981
+   },
+   "fgfr4_row": {
+    "gene": "FGFR4",
+    "composite": 0.268054854,
+    "disease_score": 1.5,
+    "druggability_score": 1.0,
+    "cellxgene_score": 1.0,
+    "confidence": 0.65,
+    "safety_penalty": 0.6,
+    "safety_flag": true
+   }
+  },
+  "Q2": {
+   "runs_holding_CD276": [
+    "20261207_phase1_C",
+    "20261207_phase1_B",
+    "20261207_phase1_A",
+    "20261206_live_s55_gate045",
+    "20261206_batch_s46",
+    "20261206_live_s55",
+    "20261206_193422",
+    "20261206_192211",
+    "20260817_233042",
+    "20260817_232913",
+    "20260817_230650",
+    "20260724_173349",
+    "20260724_172605",
+    "20260724_162046",
+    "20260724_110836",
+    "20260723_210218",
+    "20260723_210040",
+    "20260723_205505",
+    "20260723_195933",
+    "20260723_194404",
+    "20260717_125113",
+    "20260717_124334",
+    "20260717_123237",
+    "20260706_122549",
+    "20260706_121312",
+    "20260706_120753",
+    "20260706_120604",
+    "20260706_113348",
+    "20260706_111840"
+   ],
+   "runs_with_surface_evidence": []
+  },
+  "Q3": {
+   "run": "20261207_phase1_C",
+   "genes": {
+    "CD276": {
+     "rank_row": {
+      "gene": "CD276",
+      "composite": 0.3887515596,
+      "disease_score": 3.0,
+      "druggability_score": 0.9,
+      "cellxgene_score": 1.0,
+      "confidence": 0.88,
+      "safety_penalty": 0.6,
+      "safety_flag": true
+     },
+     "modality": "antibody_accessible",
+     "tractability": {
+      "score": 0.9,
+      "top_bucket": "Advanced Clinical"
+     },
+     "known_drugs": [
+      "ENOBLITUZUMAB",
+      "8H9 131I"
+     ],
+     "safety": "Tier 1: expression above the vital-organ threshold in ['Adrenal Gland', 'Brain - Cerebellum', 'Brain - Cortex', 'Heart - Left Ventricle', 'Kidney - Cortex', 'Liver', 'Lung'] \u2192 \u00d70.6."
+    },
+    "GPC2": {
+     "rank_row": {
+      "gene": "GPC2",
+      "composite": 0.6284774812,
+      "disease_score": 1.0,
+      "druggability_score": 0.4,
+      "cellxgene_score": 1.0,
+      "confidence": 0.97,
+      "safety_penalty": 1.0,
+      "safety_flag": false
+     },
+     "modality": "antibody_accessible",
+     "tractability": {
+      "score": 0.4,
+      "top_bucket": "GO CC high conf"
+     },
+     "known_drugs": [],
+     "safety": "Not flagged: no tissue crossed its tier threshold (no penalty)."
+    }
+   }
+  },
+  "Q4": {
+   "20261207_phase1_C": {
+    "run_id": "20261207_phase1_C",
+    "gene": "GPC2",
+    "investigated": true,
+    "outcome": "no_new_evidence",
+    "policy": "llm",
+    "policy_version": 2,
+    "loop_trace": [
+     {
+      "pass": 1,
+      "decision": {
+       "sufficient": false,
+       "invoke": [
+        {
+         "action": "chembl_include_homology",
+         "param": "min_confidence=8"
+        }
+       ],
+       "rationale": "ChEMBL status is 'unavailable' for GPC2, which is a gap in the chemical biology evidence. Re-querying with homology-assigned assays (confidence 8) may surface relevant compound activity data from closely related targets, adding useful detail for the antibody-accessible modality annotation. The other two actions (broader PubMed fetch and expanded trials retrieval) would add limited value given that pubmed and clinicaltrials evidence is already marked 'ok' and confidence is already 0.97."
+      }
+     },
+     {
+      "pass": 1,
+      "action": "chembl_include_homology",
+      "param": "min_confidence=8",
+      "result_hash": "6005c0283e17ea6d",
+      "new_evidence": false
+     }
+    ],
+    "results": {
+     "chembl_include_homology": {
+      "summary": null
+     }
+    },
+    "note": "Report-only investigation; never used in the priority score."
+   },
+   "20261207_phase1_B": {
+    "run_id": "20261207_phase1_B",
+    "gene": "GPC2",
+    "investigated": true,
+    "outcome": "no_new_evidence",
+    "policy": "llm",
+    "policy_version": 2,
+    "loop_trace": [
+     {
+      "pass": 1,
+      "decision": {
+       "sufficient": false,
+       "invoke": [
+        {
+         "action": "chembl_include_homology",
+         "param": "min_confidence=8"
+        }
+       ],
+       "rationale": "ChEMBL status is 'unavailable' for GPC2, which is a gap in the chemical biology evidence. Re-querying with homology-assigned assays (confidence 8) may surface relevant compound activity data from closely related targets, adding useful detail for the antibody-accessible modality annotation. The other two actions (broader PubMed fetch and expanded trials retrieval) would add limited value given that pubmed and clinicaltrials evidence is already marked 'ok' and confidence is already 0.97."
+      }
+     },
+     {
+      "pass": 1,
+      "action": "chembl_include_homology",
+      "param": "min_confidence=8",
+      "result_hash": "6005c0283e17ea6d",
+      "new_evidence": false
+     }
+    ],
+    "results": {
+     "chembl_include_homology": {
+      "summary": null
+     }
+    },
+    "note": "Report-only investigation; never used in the priority score."
+   }
+  },
+  "Q5": {
+   "enable_surface_evidence_by_run": {
+    "20261207_phase1_C": null,
+    "20261207_phase1_B": null,
+    "20261207_phase1_A": null,
+    "20261206_live_s55_gate045": null,
+    "20261206_batch_s46": null,
+    "20261206_live_s55": null,
+    "20261206_193422": null,
+    "20261206_192211": null,
+    "20260817_233042": null,
+    "20260817_232913": null,
+    "20260817_230650": null,
+    "20260724_173349": "no run_config",
+    "20260724_172605": "no run_config",
+    "20260724_172228": "no run_config",
+    "20260724_171706": "no run_config",
+    "20260724_162046": "no run_config",
+    "20260724_110836": "no run_config",
+    "20260723_210218": "no run_config",
+    "20260723_210040": "no run_config",
+    "20260723_205505": "no run_config"
+   },
+   "compare_latest_two_nb_runs": {
+    "run_a": "20261207_phase1_B",
+    "run_b": "20261207_phase1_C",
+    "same_ranking_order": true,
+    "config_differences": {}
+   }
+  }
+ },
+ "boundary_probes": [
+  "Error executing tool get_gene_annotation: Not a valid run id (YYYYMMDD_HHMMSS or YYYYMMDD_name)",
+  "Error executing tool get_run_provenance: Not a valid run id (YYYYMMDD_HHMMSS or YYYYMMDD_name)"
+ ],
+ "tool_calls": 68,
+ "tool_errors": 2,
+ "outputs_unchanged": true,
+ "outputs_files_checked": 781
+}

@@ -115,16 +115,16 @@ set may only shrink.
   - spend is checked between runs, and the next run starts only if its stated worst case fits
     in what remains
   - the operator can stop a run mid-way, since every call logs its tokens
-- **Phase 3 needs a real cap.** `run_pipeline_for_genes` must enforce a dollar limit in code:
+- **Phase 3B needs a real cap.** `run_pipeline_for_genes` must enforce a dollar limit in code:
   stop issuing calls once the priced spend reaches the limit, then end in `BUDGET_EXHAUSTED`.
 - **A model-supplied argument is not user approval.** The cap comes from the user: either an
   MCP elicitation prompt answered by the user, or a server-side ceiling the user sets at
   launch (e.g. `BIOANNOT_MCP_MAX_USD`). The model may request at most that ceiling, never raise it.
 - **Since Phase 1C:** every billed response through `call_tool` is priced at the call
   boundary ("calculated API cost", decisions and `broaden_literature` included), which is
-  what a Phase 3 cap can enforce against. `RunBudget` also counts `paid_model_calls`,
+  what a Phase 3B cap can enforce against. `RunBudget` also counts `paid_model_calls`,
   separately from the decision-step budget. Still no dollar cap in code.
-- **Phase 3 prerequisite (cost coverage):** the Batch API (`batch_pipeline.py`), the
+- **Phase 3B prerequisite (cost coverage):** the Batch API (`batch_pipeline.py`), the
   `AUTO_UPDATE_SYNONYMS` subprocess (`scripts/build_synonyms.py`) and `agent_cli.py` call
   the API through their own clients and report nothing to the cost ledger
   (`src/llm.py:usage_sink`). They must report into it before any dollar cap claims to
@@ -225,7 +225,7 @@ total, not per gene.
 *after* the request was sent may or may not have been billed (the SDK's own retries
 included). The current code reports nothing for them, so neither the calculated API cost
 nor `paid_model_calls` marks the run incomplete. Open item: report them as
-*cost-unknown* entries that flag the total incomplete — required before Phase 3. A failure
+*cost-unknown* entries that flag the total incomplete — required before Phase 3B. A failure
 before sending (connection refused, DNS) costs nothing.
 
 **Cache compatibility:** no extraction, merge or helper request changed. Decision request
@@ -239,7 +239,7 @@ record + Phase 1C) were scanned before push: no credential values and no log, `o
 or `.env` files (only parameter names in prose and fake test credentials).
 
 **Cost gaps remaining:** Batch API, `AUTO_UPDATE_SYNONYMS` and `agent_cli.py` — see the
-Phase 3 prerequisite in §3a.
+Phase 3B prerequisite in §3a.
 
 ### Phase 2 — Deterministic surface-protein evidence (free)
 
@@ -277,7 +277,66 @@ Phase 3 prerequisite in §3a.
 - **Cost:** $0 for LLM calls; free public API calls.
 - **Pass:** no scored field changes; CD276, GPC2 and FGFR4 records look right on your inspection.
 
-### Phase 3 — MCP server
+**Status (2026-12-07): implemented and validated live; uncommitted.** Results:
+`docs/experiments/2026-12-phase2/results.md`. The expectations written before the code are in
+`expectations.md` and are not edited.
+
+What was built, where it differs from the plan above:
+
+- **Three snapshots, not one `surface` snapshot:** `surface_uniprot`, `surface_hpa` and
+  `surface_cspa`.
+  - `HPA_RELEASE` (default `26`) is in the HPA key and is **fail-closed**: a different served
+    release is a failure, never an automatic update.
+  - CSPA is pinned by SHA-256. It is downloaded once to `refs/cspa/` (gitignored), verified
+    in memory, written to a unique temporary file, flushed to disk, then renamed. The cached
+    copy is re-verified on every use and replaced if it is corrupt.
+- **HPA uses the per-gene XML**, not JSON: the JSON lacks the per-tissue and cell-line
+  detail. CSPA is read with a narrow, fail-loud reader using only the standard library
+  (`src/xlsx.py`) and a layout check on the pinned file.
+- **Statuses live in `surface_evidence.source_status`, not in `evidence_status`.**
+  - Why: `evidence_status` is a scored field, and part of the orchestrator's decision-cache
+    key (`src/orchestrator.py`, the `content_hash` over `SCORED_FIELDS`). A report-only
+    source writing there would change that key when the source is switched on or off.
+  - The one shared contract — a failed source blocks caching of the assembled record — goes
+    through `src/evidence.py:REPORT_STATUS_NAMESPACES`. `has_failure` reads exactly that
+    namespace; tested.
+- **`status` means acquisition, not biology.** `surface_evidence.interpretation` carries the
+  biological reading, with `None` = not established:
+  - `plasma_membrane_annotated`
+  - `unspecified_membrane_annotated`
+  - `extracellular_domain_annotated`
+  - `topology_class`
+  - `surface_detected_by_mass_spec`
+
+  MYCN and B4GALNT1 read `plasma_membrane_annotated: false`.
+- **Topology classes:** single-pass I/II/III, multi-pass, GPI-anchored, none. A GPI anchor
+  counts as extracellular. A Golgi lumenal domain does not.
+
+Validation:
+
+- **Live, S1–S3** (`live_harness.py`, the real report stage, no pipeline run):
+  - **S1:** 7+7+7 source fetches plus 1 CSPA download (checksum matched).
+  - **S2:** 0 fetches; output identical.
+  - **S3:** disabled means no retrieval and no record change. `prioritized_targets.tsv` is
+    byte-identical to `baseline_v1` for both panels, with and without the surface evidence
+    attached.
+  - 0 LLM calls, $0.00.
+- **Fixture vs live:** the live output equals the fixture-built output for all seven genes.
+- **Unexpected observation:** CD276 has 5 CSPA detections in primary samples as well as 31 in
+  cell lines. Recorded as an observation, each labelled.
+- **Suite:** 559 tests: 516 before Phase 2, plus 43 in `tests/test_surface.py`.
+
+Open:
+
+- Your inspection of the CD276, GPC2 and FGFR4 records (the pass criterion).
+- Antigen density and patient-tumour surface expression stay open questions; no source here
+  measures them.
+
+### Phase 3 — MCP server (split into 3A and 3B; neither started)
+
+Phase 3A must be in place before 3B. Each needs your explicit GO.
+
+#### Phase 3A — read-only MCP server
 
 - **Files:** `mcp_server.py` (new), `requirements.txt` (adds the `mcp` package; installing it
   needs your OK), tests.
@@ -287,19 +346,55 @@ Phase 3 prerequisite in §3a.
   - `get_run_provenance` (`run_config.json`, evidence)
   - `compare_runs` (new: diff two runs' rankings and scored fields)
   - `get_profile_comparison` (wraps `scripts/compare_profiles.py` logic)
-  
+  - surface evidence as it is stored, including `interpretation`. A tool must not turn a
+    field's `ok` status into a surface call.
+
   `get_critic_report` and `get_evidence_gaps` arrive with Phases 5 and 7.
-- **Execution tools:** `run_pipeline_for_genes` only. Over MCP there is no stdin confirm, so:
+- **Rule:** read-only tools never trigger a paid call, a pipeline run or an external fetch.
+  Tested by patching the network and LLM layers to fail.
+- **Cost:** $0.
+- **Pass:** a client answers "why is FGFR4 penalized in the last RMS run" from these tools
+  alone; the tests pass.
+
+**Status (2026-12-07): implemented; uncommitted.** Reference: `docs/MCP.md`; demo:
+`docs/experiments/2026-12-phase3a/`.
+
+- **Built:**
+  - `mcp_server.py`, on mcp 2.3.0 (`MCPServer`, stdio; pinned `mcp==2.3.0`, installed with
+    your approval).
+  - 8 read-only tools from `src/agent_tools.py:build_read_only_tools()`: the five existing
+    ones plus `get_decision_trace`, `get_run_provenance` and `compare_runs`.
+  - Surface evidence is served by `get_gene_annotation`; there is no dedicated tool.
+- **Not built:** `get_profile_comparison`. The script writes into the run directory, and no
+  run has its output.
+- **Fixed on the way:**
+  - Run ids: named runs (`YYYYMMDD_<name>`, e.g. `20261207_phase1_B`) were invisible.
+  - Ordering: "latest" now uses the recorded `started_at`, not the name.
+  - Symlinked run directories that escape `outputs/runs/` are refused, and skipped when
+    listing. Shared with the launcher's history list.
+- **Found:** `run_config.json` stores the NCBI key and email in plain text, and the launcher
+  offers that file for download. The MCP tools never return them; the files themselves are
+  untouched.
+- **Demo:** a scripted SDK client over stdio, with the server in a network namespace.
+  - 68 tool calls; 0 external requests possible; 0 model calls.
+  - `outputs/` unchanged (781 files fingerprinted).
+  - The 2 errors are the deliberate traversal probes.
+- **Suite:** 609 tests: 559 at the Phase 2 checkpoint, plus 38 MCP-server, 10 webapp run-id/symlink and 2 Phase 2 close-out tests.
+
+#### Phase 3B — execution authorization and monetary budgeting
+
+- **Prerequisite (§3a):** the Batch API, `AUTO_UPDATE_SYNONYMS` and `agent_cli.py` report into
+  the cost ledger, and transport failures of unknown cost are flagged. Until then, no dollar
+  cap may claim to cover them.
+- **Execution tool:** `run_pipeline_for_genes` only. Over MCP there is no stdin confirm, so:
   - approval comes from the **user**, via MCP elicitation or a user-set server ceiling (§3a)
   - `approved_budget_usd` maps to a **code-enforced** dollar cap built in this phase
   - a model-supplied argument alone is never approval
 - **New:** the dollar-cap mechanism (`RunStats` spend checked before each call), with tests
-  that a run stops at the cap.
-- **Rule:** read-only tools never trigger a paid call or an external fetch (tested by
-  patching the network and LLM layers to fail).
-- **Cost:** $0.
-- **Pass:** a client answers "why is FGFR4 penalized in the last RMS run" from these tools
-  alone; the tests pass.
+  that a run stops at the cap and that unknown-cost calls count against it.
+- **Cost:** $0 to build. Any live run needs your approval of a stated budget, once per run.
+- **Pass:** a run started over MCP stops at the approved cap; a run without user approval
+  never starts.
 
 ### Phase 4 — Claim-level provenance (design note first)
 
@@ -387,7 +482,7 @@ Phase 3 prerequisite in §3a.
 |---|---|---|
 | `retrieve_full_text` | Europe PMC / PMC open-access full text | to verify |
 | `search_contradictory_evidence` | PubMed query built from the claim's opposing role | to verify |
-| `search_protein_validation` | HPA / surfaceome (Phase 2), plus PubMed for flow-cytometry papers | partly Phase 2 |
+| `search_protein_validation` | HPA / CSPA surface evidence (Phase 2, built), plus PubMed for flow-cytometry papers | surface part built (Phase 2) |
 | `search_disease_specific_evidence` | PubMed query restricted to `DISEASE_TERMS` | to verify |
 | `search_normal_tissue_liability` | GTEx (already) + HPA normal-tissue IHC | partly existing |
 
@@ -432,14 +527,14 @@ Phase 3 prerequisite in §3a.
 ## 5. Dependencies
 
 ```
-Phase 1 ──► Phase 2 ──► Phase 3
+Phase 1 ──► Phase 2 ──► Phase 3A ──► Phase 3B
    │                       │
    └────────► Phase 4 ──► Phase 5 (5a ► 5b ► labels ► 5c) ──► Phase 6
                                     │
                                     └──► Phase 7 ──► Phase 8 ──► Phase 9
 ```
 
-Phases 2 and 3 are independent of 4–7 and could swap order.
+Phases 2 and 3 (3A, 3B) are independent of 4–7 and could swap order.
 
 ## 6. Out of scope for V2
 

@@ -13,11 +13,12 @@ an external service defaults **off**.
 | Cache | `src/cache/` | `store` (generic layer), `hashing`, `fields` (config → layers), `layers` (FORCE semantics, dependencies), `sources` (cached fetch wrapper), `llm_cache` (LLM scope, attempt log, batch recorder), `assembly` (final layer) |
 | Identity | `src/gene_identity.py` | HGNC record + per-axis validation; related-antigen map |
 | Report-only sources | `src/fetchers/{cbioportal,depmap,chembl,clinicaltrials}.py`, `src/cbioportal.py` | fetch + statistics |
+| Surface evidence | `src/fetchers/surface.py`, `src/surface.py`, `src/xlsx.py` | UniProt topology, HPA, CSPA → four report-only fields (V2 Phase 2) |
 | Modality | `src/modality.py` | a target's own modality from its own tractability |
 | Scoring | `src/network.py` (`scoring_graph`), `src/scoring.py`, `src/evaluation.py` | projection, profiles, held-out evaluation |
 | Orchestration | `src/specialists.py`, `src/orchestrator.py` | dependencies; bounded report-only investigation |
 | Discovery | `src/discovery.py` | OpenTargets multi-channel candidates |
-| Interfaces | `agent_cli.py`, `src/agent_tools.py`, `batch_pipeline.py` | CLI assistant; Batch API mode |
+| Interfaces | `agent_cli.py`, `src/agent_tools.py`, `batch_pipeline.py`, `mcp_server.py` | CLI assistant; Batch API mode; read-only MCP server (Phase 3A, [`MCP.md`](MCP.md)) |
 | Async helpers | `src/aio.py` | `loop_local` primitives, `RateLimiter` |
 | NCBI access | `src/ncbi.py` | every E-utilities call goes through `ncbi_get` — one shared rate limiter (3/s, 10/s with a key) |
 | Model profiles | `src/models.py` | per-model prices, thinking/effort support, request settings |
@@ -56,7 +57,7 @@ cache reads and writes at their own, and breaks the total down by call site
 Local LLM-cache replays count as $0 and are reported separately. A transport
 failure after the request was sent (timeout, dropped connection, 5xx) has
 unknown cost; it is not reported yet, so the total is not marked incomplete for
-it (open item, required before Phase 3). A call on a model missing from
+it (open item, required before Phase 3B). A call on a model missing from
 the price table is counted as *unpriced*, and a response without usage data as
 *missing* — never as $0 — and either marks the total incomplete. Not included:
 the Batch API (`batch_pipeline.py` prices nothing yet), the
@@ -163,6 +164,48 @@ All four attach as envelopes and never reach the score.
 - **ClinicalTrials.gov** (`ENABLE_CLINICAL_TRIALS`): one search per term with its
   own `total_count` / partial label; NCT dedupe; antigen trials kept separate.
 
+### Surface evidence (V2 Phase 2)
+
+- **Switch:** `ENABLE_SURFACE_EVIDENCE` (default off). Deterministic, no LLM.
+  `run_surface_stage` in `pipeline.py` writes `record["surface_evidence"]`.
+- **Three snapshots:**
+  - `surface_uniprot`: topology features and location by accession. Release from the
+    `X-UniProt-Release` header. TTL 90 days.
+  - `surface_hpa`: the per-gene XML. `HPA_RELEASE` is in the key; a different served
+    release fails closed. Never expires by age.
+  - `surface_cspa`: CSPA 2015 `S1_File.xlsx` pinned by SHA-256, plus
+    `refs/cspa_human_cell_types.tsv`. Never expires by age.
+- **CSPA download:** the file goes to `refs/cspa/` once. It is verified in memory, written to
+  a unique temporary file, flushed to disk and atomically renamed. It is re-verified on every
+  use; a corrupt copy is downloaded again.
+- **Four fields, never collapsed:**
+  - `membrane_localization`
+  - `extracellular_accessibility`
+  - `tissue_protein_expression` (HPA IHC)
+  - `verified_surface_expression` (CSPA mass spectrometry only)
+
+  Every observation carries source, version, ID, assay, reliability and context. Cell-line
+  and primary samples are labelled as such.
+- **`status` is acquisition, not biology.** MYCN's nuclear location is `ok`. The biological
+  reading is `surface_evidence.interpretation`, with `None` = not established, never "no":
+  - `plasma_membrane_annotated`
+  - `unspecified_membrane_annotated`
+  - `extracellular_domain_annotated`
+  - `topology_class`
+  - `surface_detected_by_mass_spec`
+
+  Downstream code and agents must read the interpretation, not the status.
+- **Statuses are kept out of `evidence_status`:** they live in
+  `surface_evidence.source_status`.
+  - Why: `evidence_status` is a scored field and part of the orchestrator's decision-cache
+    key, which hashes `SCORED_FIELDS`.
+  - `src/evidence.py:REPORT_STATUS_NAMESPACES` is the one permitted namespace-level contract:
+    `has_failure` reads those `source_status` maps, so a failed surface source still keeps
+    the assembled record out of the cache.
+- **Related antigens** (B4GALNT1 → GD2) are listed with a note; they are never surface
+  evidence for the gene's own protein.
+- **Validated live** 2026-12-07: `docs/experiments/2026-12-phase2/results.md`.
+
 ## Scoring (Steps 4 and 6)
 
 - `scoring_graph` keeps allowed node types (incl. isolated targets) and allowed
@@ -204,6 +247,20 @@ loop made — all model calls, not only decision requests: decisions,
 fallback resends. Cache replays, the pre-check and transport failures never
 raise it. Both are logged at the end of a run.
 
+## Read-only MCP server (V2 Phase 3A)
+
+`mcp_server.py` registers only `build_read_only_tools()` from `src/agent_tools.py`, the same
+handlers the CLI assistant uses. Each tool is guarded:
+- input validation
+- containment within the run directory, with symlink escapes refused
+- a 64 MiB file cap and a 200k-character response cap
+- redaction of every response and error
+- credential-free run configuration (declared fields only)
+- an untrusted-data notice on every result
+
+No tool can run the pipeline, call a model, fetch, refresh a cache or write. Tests seal all
+five and include a negative control. Full reference: [`MCP.md`](MCP.md).
+
 ## CLI and discovery (Steps 7–8)
 
 - `python agent_cli.py` — ask about runs; starting a run asks for confirmation.
@@ -219,3 +276,7 @@ Everything above is tested against mocks only. Before relying on it: real
 responses from HGNC, cBioPortal, the DepMap file listing, ChEMBL,
 ClinicalTrials.gov v2 and the OpenTargets `orderByScore` datatype ordering; the
 Batch API accepting `output_config`; and the measured refusal rate.
+
+Exception: the Phase 2 surface sources (UniProt topology, HPA v26, CSPA) were
+exercised live through the real report stage on 2026-12-07 (S1–S3 in
+`docs/experiments/2026-12-phase2/results.md`).

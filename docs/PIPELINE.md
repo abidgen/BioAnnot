@@ -187,6 +187,26 @@ enrich stage, but likewise non-LLM), from the cached OpenTargets payload:
 - **Known drugs** (`drugAndClinicalCandidates`): actual therapies (name, modality,
   max clinical stage), attached as `known_drugs` — display-only, listed in the report.
 
+### 3.6b Report stage (`run_report_stage`) — report-only, never scored
+cBioPortal, DepMap, ChEMBL and ClinicalTrials.gov ([`AGENTIC.md`](AGENTIC.md#report-only-sources-steps-23)),
+and **surface evidence** (`ENABLE_SURFACE_EVIDENCE`, default off; V2 Phase 2).
+
+Surface evidence comes from three snapshots: UniProt topology, Human Protein Atlas v26 XML
+(fail-closed on release), and CSPA 2015 mass spectrometry (pinned by SHA-256). They yield
+four separate fields:
+- `membrane_localization`
+- `extracellular_accessibility`
+- `tissue_protein_expression`
+- `verified_surface_expression`
+
+Each observation carries its provenance and biological context. A field's `status` records
+acquisition only; the biological reading is `surface_evidence.interpretation`. The
+statuses live in `surface_evidence.source_status`, not in the scored `evidence_status`.
+No LLM call.
+
+Sources: UniProt (CC BY 4.0), HPA (CC BY 4.0) and CSPA (Bausch-Fluck et al., PLoS One
+2015, CC0). Validation: `docs/experiments/2026-12-phase2/results.md`.
+
 ### 3.7 Network & scoring (`src/network.py`)
 A `MultiDiGraph` (so typed edges coexist) with target nodes carrying the full annotation, plus
 STRING satellite interactor nodes. Edge types: `pathway_comembership` (≥1 shared
@@ -278,7 +298,9 @@ pipeline (`CONFIDENCE_THRESHOLD`, `PUBMED_MAX_RESULTS`, `PUBMED_EXTRACT_LIMIT`,
 thresholds; two-tier GTEx (`GTEX_VITAL_TPM_THRESHOLD`, `GTEX_TPM_THRESHOLD`,
 `GTEX_TIER2_MIN_TISSUES`, `GTEX_TIER1_PENALTY`, `GTEX_TIER2_PENALTY`); CellxGene
 (`ENABLE_CELLXGENE`, `CENSUS_*`); scoring weights; fuzzy/synonym (`FUZZY_THRESHOLD`,
-`SYNONYM_*`, `AUTO_UPDATE_SYNONYMS`); cache (`ENABLE_CACHE`, `CACHE_DIR`, `PRUNE_CACHE`,
+`SYNONYM_*`, `AUTO_UPDATE_SYNONYMS`); report-only sources (`ENABLE_CBIOPORTAL`,
+`ENABLE_DEPMAP`, `ENABLE_CHEMBL`, `ENABLE_CLINICAL_TRIALS`, `ENABLE_SURFACE_EVIDENCE`,
+`HPA_RELEASE`); cache (`ENABLE_CACHE`, `CACHE_DIR`, `PRUNE_CACHE`,
 `FORCE_RERUN`, `FORCE_REMERGE`); plot layout; and I/O paths (`GENE_LIST`, `RUN_DIR`). See the
 README env table for defaults.
 
@@ -355,6 +377,10 @@ These shape how outputs should be interpreted. Several were confirmed by live en
   penalty, and the `cellxgene_score` term.
 - **No cross-config GC.** Pruning is per-listed-gene; there is no global sweep for files of
   genes no longer in the list.
+- **Surface evidence limits.** CSPA covers 47 human samples from 2015 (mostly cell lines); not
+  being detected there is `unavailable`, never negative. HPA IHC is normal tissue. No source
+  measures antigen density or surface expression on the disease's own tumour cells; both are
+  listed as open questions on every gene.
 - **Cytoscape export is a script**, not a `network.py` function — `scripts/export_cytoscape.py`
   emits Cytoscape.js JSON + CX2 (full + targets-only).
 

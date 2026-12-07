@@ -1,0 +1,6530 @@
+{
+ "B4GALNT1": {
+  "evidence_status_written": false,
+  "identity_origin": "cached identity record B4GALNT1_a78931ce30392e89.json",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000135454",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "44136fa355b3678a",
+    "fetched_at": "2026-12-07T21:09:23.869871+00:00",
+    "status": "unavailable"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "e7acf368fa55507d",
+    "fetched_at": "2026-12-07T21:09:23.867936+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "f849c264edebaa1a",
+    "fetched_at": "2026-12-07T21:09:22.908878+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "basis": "annotated domains are Cytoplasmic, Lumenal; none extracellular",
+     "extracellular_domain": false,
+     "observations": [
+      {
+       "assay": "curated sequence features",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000255",
+       "source": "UniProt",
+       "source_id": "Q00973",
+       "source_version": "2026_04"
+      }
+     ],
+     "topology_class": "single_pass_ii",
+     "transmembrane_segments": 1
+    },
+    "status": "ok"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": false,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": false,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": null,
+    "topology_class": "single_pass_ii",
+    "unspecified_membrane_annotated": false
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000250",
+       "source": "UniProt",
+       "source_id": "Q00973",
+       "source_version": "2026_04",
+       "topology": "Single-pass type II membrane protein",
+       "value": "Golgi apparatus membrane"
+      }
+     ],
+     "plasma_membrane_annotated": false,
+     "unspecified_membrane_annotated": false
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [
+    {
+     "antigen": "GD2",
+     "antigen_chembl_id": "CHEMBL3390823",
+     "gene": "B4GALNT1",
+     "mapping_version": "1",
+     "note": "related antigen \u2014 not surface evidence for the B4GALNT1 protein",
+     "relationship": "biosynthesizes",
+     "supporting_source": "ChEMBL target CHEMBL3390823; dinutuximab beta (CHEMBL5315068) mechanism of action"
+    }
+   ],
+   "source_status": {
+    "surface_cspa": "unavailable",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": {
+     "note": "IHC staining is not surface verification",
+     "observations": [
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adipose tissue"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adrenal gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endocrine cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Enterocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Enterocytes - Microvilli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Germinal center cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Goblet cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Appendix"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Hematopoietic cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bone marrow"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Myoepithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Breast"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bronchus"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Caudate"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Bergmann glia - cytoplasm/membrane",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Bergmann glia - nucleus",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "GLUC cells - cytoplasm/membrane",
+         "level": "high"
+        },
+        {
+         "cell_type": "GLUC cells - nucleus",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Granular cells - cytoplasm/membrane",
+         "level": "high"
+        },
+        {
+         "cell_type": "Granular cells - nucleus",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Molecular layer - neuropil",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Molecular layer cells - cytoplasm/membrane",
+         "level": "high"
+        },
+        {
+         "cell_type": "Molecular layer cells - nucleus",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Processes in granular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Processes in molecular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Processes in white matter",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Purkinje cells - cytoplasm/membrane",
+         "level": "high"
+        },
+        {
+         "cell_type": "Purkinje cells - dendrites",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Purkinje cells - nucleus",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Synaptic glomeruli - capsule",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Synaptic glomeruli - core",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "White matter cells - cytoplasm/membrane",
+         "level": "high"
+        },
+        {
+         "cell_type": "White matter cells - nucleus",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebellum"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glial cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "high"
+        },
+        {
+         "cell_type": "Neuropil",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebral cortex"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cervix"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endocrine cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Enterocytes",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Enterocytes - Microvilli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Goblet cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Mucosal lymphoid cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Peripheral nerve/ganglion",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Colon"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endocrine cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Enterocytes",
+         "level": "low"
+        },
+        {
+         "cell_type": "Enterocytes - Microvilli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glands of Brunner",
+         "level": "low"
+        },
+        {
+         "cell_type": "Goblet cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Paneth cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Duodenum"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Epididymis"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Esophagus"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Fallopian tube"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Gallbladder"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cardiomyocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Heart muscle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Hippocampus"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in glomeruli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in tubules",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Kidney"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cholangiocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Hepatocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Liver"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Alveolar cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Macrophages",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lung"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lymph node"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Nasopharynx"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Oral mucosa"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Follicle cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Ovarian stroma cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Ovary"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Exocrine glandular cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Pancreatic endocrine cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Pancreas"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Parathyroid gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Trophoblastic cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Placenta"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Prostate"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endocrine cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Enterocytes",
+         "level": "low"
+        },
+        {
+         "cell_type": "Enterocytes - Microvilli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Goblet cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Mucosal lymphoid cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Peripheral nerve/ganglion",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Rectum"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Salivary gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Seminal vesicle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Myocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skeletal muscle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Keratinocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Langerhans",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Melanocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Epidermal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endocrine cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Enterocytes",
+         "level": "low"
+        },
+        {
+         "cell_type": "Enterocytes - Microvilli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Goblet cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Paneth cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Small intestine"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Smooth muscle cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Smooth muscle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Chondrocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Peripheral nerve",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Peripheral nerve",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in red pulp",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in white pulp",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Spleen"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in seminiferous ducts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Leydig cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Testis"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Thyroid gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Tonsil"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Urothelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Urinary bladder"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Vagina"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000135454",
+       "source_version": "26",
+       "value": "not detected"
+      }
+     ],
+     "summary": "Selective Golgi expression of cells in the CNS and peripheral nerves."
+    },
+    "status": "ok"
+   },
+   "verified_surface_expression": {
+    "data": null,
+    "reason": "not detected in the CSPA panel \u2014 not evidence of absence",
+    "status": "unavailable"
+   }
+  }
+ },
+ "CD276": {
+  "evidence_status_written": false,
+  "identity_origin": "cached identity record CD276_90693c20fd463977.json",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000103855",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "c7471e23defe490a",
+    "fetched_at": "2026-12-07T21:09:18.525209+00:00",
+    "status": "ok"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "4c4d4589e84d857d",
+    "fetched_at": "2026-12-07T21:09:16.834902+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "e47e1dea39109bab",
+    "fetched_at": "2026-12-07T21:09:15.675466+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "basis": "extracellular domain(s) 29-466",
+     "extracellular_domain": true,
+     "observations": [
+      {
+       "assay": "curated sequence features",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000255,ECO:0000269",
+       "source": "UniProt",
+       "source_id": "Q5ZPR3",
+       "source_version": "2026_04"
+      }
+     ],
+     "topology_class": "single_pass_i",
+     "transmembrane_segments": 1
+    },
+    "status": "ok"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": true,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": false,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": true,
+    "topology_class": "single_pass_i",
+    "unspecified_membrane_annotated": true
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000305",
+       "source": "UniProt",
+       "source_id": "Q5ZPR3",
+       "source_version": "2026_04",
+       "topology": "Single-pass type I membrane protein",
+       "value": "Membrane"
+      },
+      {
+       "assay": "ICC/IF",
+       "context": {
+        "cell_type_or_line": "A-431, U-251MG, U2OS",
+        "disease": "",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "vesicles (main)"
+      }
+     ],
+     "plasma_membrane_annotated": false,
+     "unspecified_membrane_annotated": true
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [],
+   "source_status": {
+    "surface_cspa": "ok",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": {
+     "note": "IHC staining is not surface verification",
+     "observations": [
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adipose tissue"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adrenal gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Lymphoid tissue",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Appendix"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Hematopoietic cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bone marrow"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Myoepithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Breast"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bronchus"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Caudate"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in granular layer",
+         "level": "low"
+        },
+        {
+         "cell_type": "Cells in molecular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Purkinje cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebellum"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glial cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuropil",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebral cortex"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cervix"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Peripheral nerve/ganglion",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Colon"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Duodenum"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "low"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Epididymis"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Esophagus"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Fallopian tube"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Gallbladder"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cardiomyocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Heart muscle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Hippocampus"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in glomeruli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in tubules",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Kidney"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cholangiocytes",
+         "level": "low"
+        },
+        {
+         "cell_type": "Hepatocytes",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Liver"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Alveolar cells type I",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Alveolar cells type II",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Macrophages",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lung"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lymph node"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Nasopharynx"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Oral mucosa"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Ovarian stroma cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Ovary"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Exocrine glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Pancreatic endocrine cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Pancreas"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Parathyroid gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Decidual cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Trophoblastic cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Placenta"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Prostate"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Rectum"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Salivary gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Seminal vesicle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Myocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skeletal muscle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in basal layer",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Cells in corneal layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in granular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in spinous layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Extracellular matrix",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Fibrohistiocytic cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Hair follicles",
+         "level": "low"
+        },
+        {
+         "cell_type": "Langerhans cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Lymphocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Melanocytes",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Vascular mural cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in basal layer",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Cells in corneal layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in granular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in spinous layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Endothelial cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Extracellular matrix",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Fibrohistiocytic cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Langerhans cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Lymphocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Melanocytes",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Sebaceous glands",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Vascular mural cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Small intestine"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Smooth muscle cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Smooth muscle"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Chondrocytes",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Fibroblasts",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Peripheral nerve",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "low"
+        },
+        {
+         "cell_type": "Peripheral nerve",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in red pulp",
+         "level": "low"
+        },
+        {
+         "cell_type": "Cells in white pulp",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Spleen"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 1"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 2"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in seminiferous ducts",
+         "level": "low"
+        },
+        {
+         "cell_type": "Leydig cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Testis"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Thyroid gland"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Tonsil"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Urothelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Urinary bladder"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Vagina"
+       },
+       "reliability": "enhanced",
+       "source": "HPA",
+       "source_id": "ENSG00000103855",
+       "source_version": "26",
+       "value": "medium"
+      }
+     ],
+     "summary": "Ubiquitous cytoplasmic and membranous expression."
+    },
+    "status": "ok"
+   },
+   "verified_surface_expression": {
+    "data": {
+     "category": "1 - high confidence",
+     "observations": [
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "U-251 MG",
+        "disease": "glioblastoma, astrocytoma, epithelial morphology",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "24"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "IMR-32",
+        "disease": "neuroblast / fibroblast",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "20"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Glioblastoma exvivo",
+        "disease": "primary, expanded exvivo",
+        "sample_type": "primary cells/tissue",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "19"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "LN-18",
+        "disease": "malignant glioma (grade IV)",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "18"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "U-2 OS",
+        "disease": "osteosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "15"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "HeLa",
+        "disease": "cervical cancer",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "14"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "A-431",
+        "disease": "epithelial carcinoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "13"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "PASMC",
+        "disease": "pulmonary artery smooth muscle cells",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "13"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "SDM104",
+        "disease": "primary",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "13"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "HEK",
+        "disease": "embryonic kidney",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "10"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "L-540",
+        "disease": "hodgkin lymphoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "10"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "LN-229",
+        "disease": "glioblastoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "10"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "SDM5",
+        "disease": "primary",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "9"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "U-87 MG",
+        "disease": "glioblastoma, astocytoma (grade IV)",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "9"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "HDLM-2",
+        "disease": "hodgkin lymphoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "7"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Melanoma Adh",
+        "disease": "differentiated melanoma culture",
+        "sample_type": "primary cells/tissue",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "7"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "P493-6",
+        "disease": "lymphoblastoid cell line EREB2-5 transfected with pmyc (EbbsteinBarr virus)",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "7"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "RD",
+        "disease": "embryonal rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "7"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Rh28",
+        "disease": "alveolar rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "7"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "T98G",
+        "disease": "multiforme glioblastoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "7"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "CaLu-3",
+        "disease": "adenocarcinoma, epithelial",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "6"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "HCC4012",
+        "disease": "pleural mesothelium",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "6"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "LNT-229",
+        "disease": "",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "6"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Melanoma NSph",
+        "disease": "spheroid melanoma culture",
+        "sample_type": "primary cells/tissue",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "6"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "SDM4",
+        "disease": "primary",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "6"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "ZL55 MPM",
+        "disease": "epithelial malignant pleural mesothelioma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "6"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Adipocytes",
+        "disease": "primary (liposucksion)",
+        "sample_type": "primary cells/tissue",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "5"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "HL-60",
+        "disease": "promyelocytic leukemia",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "5"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "NB4",
+        "disease": "acute promyelocytic leukemia",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "5"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Ruch-2",
+        "disease": "embryonal rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "5"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "hMSC",
+        "disease": "mesenchymal stromal cells",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "3"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "MedB-1",
+        "disease": "diffuse large B-cell lymphoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.97009999999999996",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "3"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "RH4",
+        "disease": "alveolar rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "3"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "786-O",
+        "disease": "renal cell adenocarcinoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "2"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Lymphoma",
+        "disease": "primary",
+        "sample_type": "primary cells/tissue",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99980000000000002",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "2"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "SDM34",
+        "disease": "primary",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99790000000000001",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q5ZPR3",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "1"
+      }
+     ]
+    },
+    "status": "ok"
+   }
+  }
+ },
+ "FGFR4": {
+  "evidence_status_written": false,
+  "identity_origin": "cached identity record FGFR4_6007c41fd6fb396c.json",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000160867",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "eb2a99c62725bde9",
+    "fetched_at": "2026-12-07T21:09:21.281163+00:00",
+    "status": "ok"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "baa605f6fa075c38",
+    "fetched_at": "2026-12-07T21:09:21.279181+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "eab9d791d81b2474",
+    "fetched_at": "2026-12-07T21:09:20.221596+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "basis": "extracellular domain(s) 22-369",
+     "extracellular_domain": true,
+     "observations": [
+      {
+       "assay": "curated sequence features",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000255,ECO:0000269",
+       "source": "UniProt",
+       "source_id": "P22455",
+       "source_version": "2026_04"
+      }
+     ],
+     "topology_class": "single_pass_i",
+     "transmembrane_segments": 1
+    },
+    "status": "ok"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": true,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": true,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": true,
+    "topology_class": "single_pass_i",
+    "unspecified_membrane_annotated": false
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "P22455",
+       "source_version": "2026_04",
+       "topology": "Single-pass type I membrane protein",
+       "value": "Cell membrane"
+      },
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "P22455",
+       "source_version": "2026_04",
+       "topology": "",
+       "value": "Endosome"
+      },
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "P22455",
+       "source_version": "2026_04",
+       "topology": "",
+       "value": "Endoplasmic reticulum"
+      },
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "P22455",
+       "source_version": "2026_04",
+       "topology": "",
+       "value": "Secreted"
+      }
+     ],
+     "plasma_membrane_annotated": true,
+     "unspecified_membrane_annotated": false
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [],
+   "source_status": {
+    "surface_cspa": "ok",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": {
+     "note": "IHC staining is not surface verification",
+     "observations": [
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adipose tissue"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adrenal gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Lymphoid tissue",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Appendix"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Hematopoietic cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bone marrow"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Myoepithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Breast"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bronchus"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Caudate"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in granular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in molecular layer",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Purkinje cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebellum"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuropil",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebral cortex"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cervix"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Peripheral nerve/ganglion",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Colon"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Duodenum"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Epididymis"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Esophagus"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Fallopian tube"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Gallbladder"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cardiomyocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Heart muscle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Hippocampus"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in glomeruli",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in tubules",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Kidney"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cholangiocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Hepatocytes",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Liver"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Alveolar cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Macrophages",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lung"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lymph node"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Nasopharynx"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Oral mucosa"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Follicle cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Ovarian stroma cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Ovary"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Exocrine glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Pancreatic endocrine cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Pancreas"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Parathyroid gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Decidual cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Trophoblastic cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Placenta"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Prostate"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Rectum"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Salivary gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Seminal vesicle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Myocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skeletal muscle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Keratinocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Langerhans",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Melanocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Epidermal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Small intestine"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Smooth muscle cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Smooth muscle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in red pulp",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Cells in white pulp",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Spleen"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in seminiferous ducts",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Leydig cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Testis"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Thyroid gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Tonsil"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Urothelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Urinary bladder"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Vagina"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000160867",
+       "source_version": "26",
+       "value": "not detected"
+      }
+     ],
+     "summary": "Cytoplasmic expression in several tissues."
+    },
+    "status": "ok"
+   },
+   "verified_surface_expression": {
+    "data": {
+     "category": "1 - high confidence",
+     "observations": [
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "Rh28",
+        "disease": "alveolar rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99980000000000002",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "P22455",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "2"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "RD",
+        "disease": "embryonal rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99719999999999998",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "P22455",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "1"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "RH4",
+        "disease": "alveolar rhabdomyosarcoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99619999999999997",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "P22455",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "1"
+      }
+     ]
+    },
+    "status": "ok"
+   }
+  }
+ },
+ "GPC2": {
+  "evidence_status_written": false,
+  "identity_origin": "cached identity record GPC2_818d158602339f24.json",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000213420",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "44136fa355b3678a",
+    "fetched_at": "2026-12-07T21:09:19.811592+00:00",
+    "status": "unavailable"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "1b80bea6d72a0930",
+    "fetched_at": "2026-12-07T21:09:19.809881+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "954d656506fc5b00",
+    "fetched_at": "2026-12-07T21:09:18.946819+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "basis": "GPI-anchored: the protein sits on the outer leaflet",
+     "extracellular_domain": true,
+     "observations": [
+      {
+       "assay": "curated sequence features",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000255",
+       "source": "UniProt",
+       "source_id": "Q8N158",
+       "source_version": "2026_04"
+      }
+     ],
+     "topology_class": "gpi_anchored",
+     "transmembrane_segments": 0
+    },
+    "status": "ok"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": true,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": true,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": null,
+    "topology_class": "gpi_anchored",
+    "unspecified_membrane_annotated": false
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000250",
+       "source": "UniProt",
+       "source_id": "Q8N158",
+       "source_version": "2026_04",
+       "topology": "Lipid-anchor, GPI-anchor",
+       "value": "Cell membrane"
+      },
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000250",
+       "source": "UniProt",
+       "source_id": "Q8N158",
+       "source_version": "2026_04",
+       "topology": "",
+       "value": "Secreted, extracellular space"
+      }
+     ],
+     "plasma_membrane_annotated": true,
+     "unspecified_membrane_annotated": false
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [],
+   "source_status": {
+    "surface_cspa": "unavailable",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": null,
+    "reason": "no HPA IHC normal-tissue data",
+    "status": "unavailable"
+   },
+   "verified_surface_expression": {
+    "data": null,
+    "reason": "not detected in the CSPA panel \u2014 not evidence of absence",
+    "status": "unavailable"
+   }
+  }
+ },
+ "GPRC5D": {
+  "evidence_status_written": false,
+  "identity_origin": "harness-constructed from Step 1 live lookups (no cached identity)",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000111291",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "44136fa355b3678a",
+    "fetched_at": "2026-12-07T21:09:26.407546+00:00",
+    "status": "unavailable"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "9ea15c8b3ecd7386",
+    "fetched_at": "2026-12-07T21:09:26.405645+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "f234fd8a07fb536d",
+    "fetched_at": "2026-12-07T21:09:25.513475+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "basis": "extracellular domain(s) 1-27, 85-93, 145-167, 226-239",
+     "extracellular_domain": true,
+     "observations": [
+      {
+       "assay": "curated sequence features",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000269,ECO:0007744",
+       "source": "UniProt",
+       "source_id": "Q9NZD1",
+       "source_version": "2026_04"
+      }
+     ],
+     "topology_class": "multi_pass",
+     "transmembrane_segments": 7
+    },
+    "status": "ok"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": true,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": true,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": null,
+    "topology_class": "multi_pass",
+    "unspecified_membrane_annotated": false
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000269",
+       "source": "UniProt",
+       "source_id": "Q9NZD1",
+       "source_version": "2026_04",
+       "topology": "Multi-pass membrane protein",
+       "value": "Cell membrane"
+      }
+     ],
+     "plasma_membrane_annotated": true,
+     "unspecified_membrane_annotated": false
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [],
+   "source_status": {
+    "surface_cspa": "unavailable",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": {
+     "note": "IHC staining is not surface verification",
+     "observations": [
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adipose tissue"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Adrenal gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Lymphoid tissue",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Appendix"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Hematopoietic cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bone marrow"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Adipocytes",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Myoepithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Breast"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Bronchus"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Caudate"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in granular layer",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Cells in molecular layer",
+         "level": "low"
+        },
+        {
+         "cell_type": "Purkinje cells",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebellum"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Neuropil",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cerebral cortex"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Cervix"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Endothelial cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Peripheral nerve/ganglion",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Colon"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Duodenum"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "low"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in endometrial stroma",
+         "level": "low"
+        },
+        {
+         "cell_type": "Glandular cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Endometrium 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Epididymis"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Esophagus"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Fallopian tube"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Gallbladder"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cardiomyocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Heart muscle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glial cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Neuronal cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Hippocampus"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in glomeruli",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Cells in tubules",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Kidney"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cholangiocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Hepatocytes",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Liver"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Alveolar cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Macrophages",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lung"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Lymph node"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Respiratory epithelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Nasopharynx"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Oral mucosa"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Follicle cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Ovarian stroma cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Ovary"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Exocrine glandular cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Pancreatic endocrine cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Pancreas"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Parathyroid gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Decidual cells",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Trophoblastic cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Placenta"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Prostate"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Rectum"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Salivary gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Seminal vesicle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Myocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skeletal muscle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "low"
+        },
+        {
+         "cell_type": "Keratinocytes",
+         "level": "not detected"
+        },
+        {
+         "cell_type": "Langerhans",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Melanocytes",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Epidermal cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Skin 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Small intestine"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Smooth muscle cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Smooth muscle"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Peripheral nerve",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Fibroblasts",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Peripheral nerve",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Soft tissue 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in red pulp",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Cells in white pulp",
+         "level": "high"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Spleen"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "high"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 1"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Stomach 2"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Cells in seminiferous ducts",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Leydig cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Testis"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Glandular cells",
+         "level": "low"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Thyroid gland"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "low"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Germinal center cells",
+         "level": "low"
+        },
+        {
+         "cell_type": "Non-germinal center cells",
+         "level": "medium"
+        },
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Tonsil"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Urothelial cells",
+         "level": "medium"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Urinary bladder"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "medium"
+      },
+      {
+       "assay": "IHC",
+       "cell_types": [
+        {
+         "cell_type": "Squamous epithelial cells",
+         "level": "not detected"
+        }
+       ],
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "normal tissue",
+        "species": "Homo sapiens",
+        "tissue": "Vagina"
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000111291",
+       "source_version": "26",
+       "value": "not detected"
+      }
+     ],
+     "summary": "Ubiquitous cytoplasmic and membranous expression."
+    },
+    "status": "ok"
+   },
+   "verified_surface_expression": {
+    "data": null,
+    "reason": "not detected in the CSPA panel \u2014 not evidence of absence",
+    "status": "unavailable"
+   }
+  }
+ },
+ "MYCN": {
+  "evidence_status_written": false,
+  "identity_origin": "cached identity record MYCN_6ffa4c5cb09054ae.json",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000134323",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "44136fa355b3678a",
+    "fetched_at": "2026-12-07T21:09:22.529612+00:00",
+    "status": "unavailable"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "550d3e04c488c776",
+    "fetched_at": "2026-12-07T21:09:22.527919+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "2e3169d6f2e21ff2",
+    "fetched_at": "2026-12-07T21:09:21.650345+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "topology_class": "no_membrane_topology"
+    },
+    "reason": "no membrane topology annotated \u2014 not evidence of absence",
+    "status": "unavailable"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": null,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": false,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": null,
+    "topology_class": null,
+    "unspecified_membrane_annotated": false
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "P04198",
+       "source_version": "2026_04",
+       "topology": "",
+       "value": "Nucleus"
+      },
+      {
+       "assay": "ICC/IF",
+       "context": {
+        "cell_type_or_line": "CACO-2, Rh30, U2OS",
+        "disease": "",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000134323",
+       "source_version": "26",
+       "value": "nucleoli (main)"
+      },
+      {
+       "assay": "ICC/IF",
+       "context": {
+        "cell_type_or_line": "CACO-2, Rh30, U2OS",
+        "disease": "",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000134323",
+       "source_version": "26",
+       "value": "nucleoplasm (additional)"
+      }
+     ],
+     "plasma_membrane_annotated": false,
+     "unspecified_membrane_annotated": false
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [],
+   "source_status": {
+    "surface_cspa": "unavailable",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": null,
+    "reason": "no HPA IHC normal-tissue data",
+    "status": "unavailable"
+   },
+   "verified_surface_expression": {
+    "data": null,
+    "reason": "not detected in the CSPA panel \u2014 not evidence of absence",
+    "status": "unavailable"
+   }
+  }
+ },
+ "TNFRSF17": {
+  "evidence_status_written": false,
+  "identity_origin": "harness-constructed from Step 1 live lookups (no cached identity)",
+  "live_checks": {
+   "hpa_ensembl_matches": true,
+   "hpa_url": "https://v26.proteinatlas.org/ENSG00000048462",
+   "hpa_version": "26",
+   "uniprot_accession_matches": true,
+   "uniprot_release": "2026_04"
+  },
+  "snapshots": {
+   "surface_cspa": {
+    "cache_hit": false,
+    "content_hash": "8b6c37643cfb3f4a",
+    "fetched_at": "2026-12-07T21:09:25.141595+00:00",
+    "status": "ok"
+   },
+   "surface_hpa": {
+    "cache_hit": false,
+    "content_hash": "700d7fbc6b85d4f3",
+    "fetched_at": "2026-12-07T21:09:25.139913+00:00",
+    "status": "ok"
+   },
+   "surface_uniprot": {
+    "cache_hit": false,
+    "content_hash": "14fe87f42f39301b",
+    "fetched_at": "2026-12-07T21:09:24.247746+00:00",
+    "status": "ok"
+   }
+  },
+  "surface_evidence": {
+   "extracellular_accessibility": {
+    "data": {
+     "basis": "extracellular domain(s) 1-54",
+     "extracellular_domain": true,
+     "observations": [
+      {
+       "assay": "curated sequence features",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "ECO:0000255",
+       "source": "UniProt",
+       "source_id": "Q02223",
+       "source_version": "2026_04"
+      }
+     ],
+     "topology_class": "single_pass_iii",
+     "transmembrane_segments": 1
+    },
+    "status": "ok"
+   },
+   "interpretation": {
+    "extracellular_domain_annotated": true,
+    "note": "None = not established by these sources; never a negative call.",
+    "plasma_membrane_annotated": true,
+    "status_meaning": "A field's status says whether the source returned evidence (acquisition), not whether the protein is on the cell surface.",
+    "surface_detected_by_mass_spec": true,
+    "topology_class": "single_pass_iii",
+    "unspecified_membrane_annotated": false
+   },
+   "membrane_localization": {
+    "data": {
+     "observations": [
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "Q02223",
+       "source_version": "2026_04",
+       "topology": "Single-pass type III membrane protein",
+       "value": "Cell membrane"
+      },
+      {
+       "assay": "curated annotation",
+       "context": {
+        "cell_type_or_line": "",
+        "disease": "",
+        "sample_type": "",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "not stated",
+       "source": "UniProt",
+       "source_id": "Q02223",
+       "source_version": "2026_04",
+       "topology": "Single-pass type III membrane protein",
+       "value": "Endomembrane system"
+      },
+      {
+       "assay": "ICC/IF",
+       "context": {
+        "cell_type_or_line": "A-431, U2OS",
+        "disease": "",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000048462",
+       "source_version": "26",
+       "value": "golgi apparatus (main)"
+      },
+      {
+       "assay": "ICC/IF",
+       "context": {
+        "cell_type_or_line": "A-431, U2OS",
+        "disease": "",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "reliability": "approved",
+       "source": "HPA",
+       "source_id": "ENSG00000048462",
+       "source_version": "26",
+       "value": "mitotic spindle (additional)"
+      }
+     ],
+     "plasma_membrane_annotated": true,
+     "unspecified_membrane_annotated": false
+    },
+    "status": "ok"
+   },
+   "open_questions": [
+    "Antigen density (molecules per cell) is not measured by any source here.",
+    "Surface expression on the disease's own tumour cells (patient samples) is not measured by any source here; cell-line evidence is not patient evidence."
+   ],
+   "related_antigens": [],
+   "source_status": {
+    "surface_cspa": "ok",
+    "surface_hpa": "ok",
+    "surface_uniprot": "ok"
+   },
+   "tissue_protein_expression": {
+    "data": null,
+    "reason": "no HPA IHC normal-tissue data",
+    "status": "unavailable"
+   },
+   "verified_surface_expression": {
+    "data": {
+     "category": "1 - high confidence",
+     "observations": [
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "U2932",
+        "disease": "B lymphocyte",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q02223",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "3"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "HBL-1",
+        "disease": "mature B-cell lymphoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q02223",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "2"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "MedB-1",
+        "disease": "diffuse large B-cell lymphoma",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "1",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q02223",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "2"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "P493-6",
+        "disease": "lymphoblastoid cell line EREB2-5 transfected with pmyc (EbbsteinBarr virus)",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99990000000000001",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q02223",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "2"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "SU-DHL-6",
+        "disease": "B lymphocyte",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.98950000000000005",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q02223",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "1"
+      },
+      {
+       "assay": "Cell Surface Capture LC-MS/MS (N-glycoproteins)",
+       "context": {
+        "cell_type_or_line": "SU4 (SU-DHL-4)",
+        "disease": "B lymphocyte",
+        "sample_type": "cell line",
+        "species": "Homo sapiens",
+        "tissue": ""
+       },
+       "protein_probability": "0.99250000000000005",
+       "reliability": "1 - high confidence",
+       "source": "CSPA",
+       "source_id": "Q02223",
+       "source_version": "CSPA 2015 (Bausch-Fluck et al., PLoS One 10:e0121314), S1_File",
+       "unique_peptides": "1"
+      }
+     ]
+    },
+    "status": "ok"
+   }
+  }
+ }
+}

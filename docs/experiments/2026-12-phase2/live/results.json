@@ -1,0 +1,114 @@
+{
+ "S1_counts": {
+  "cspa_file_download": 1,
+  "cspa_lookup": 7,
+  "hpa": 7,
+  "uniprot_topology": 7
+ },
+ "S2_all_cache_hits": {
+  "B4GALNT1": true,
+  "CD276": true,
+  "FGFR4": true,
+  "GPC2": true,
+  "GPRC5D": true,
+  "MYCN": true,
+  "TNFRSF17": true
+ },
+ "S2_counts": {},
+ "S2_identical": {
+  "B4GALNT1": true,
+  "CD276": true,
+  "FGFR4": true,
+  "GPC2": true,
+  "GPRC5D": true,
+  "MYCN": true,
+  "TNFRSF17": true
+ },
+ "S3": {
+  "nb": {
+   "genes": [
+    "B4GALNT1",
+    "CD276",
+    "GPC2",
+    "MYCN"
+   ],
+   "records_unchanged_by_disabled_stage": {
+    "B4GALNT1": true,
+    "CD276": true,
+    "GPC2": true,
+    "MYCN": true
+   },
+   "report": {
+    "bytes": 109609,
+    "llm_free": true,
+    "status_meaning_note": true,
+    "surface_sections": 4
+   },
+   "scored_fields_identical": true,
+   "surface_attached_to": [
+    "MYCN",
+    "CD276",
+    "GPC2",
+    "B4GALNT1"
+   ],
+   "tsv_disabled_equals_frozen_baseline": true,
+   "tsv_sha256": "87645b3fd2495e27052d5cdc2c6654f0b73825a0bf307abc44a38bb037f43a77",
+   "tsv_with_surface_equals_frozen_baseline": true
+  },
+  "rms": {
+   "genes": [
+    "CD276",
+    "FGFR4",
+    "GPC3",
+    "MYOD1",
+    "SIX1"
+   ],
+   "records_unchanged_by_disabled_stage": {
+    "CD276": true,
+    "FGFR4": true,
+    "GPC3": true,
+    "MYOD1": true,
+    "SIX1": true
+   },
+   "report": {
+    "bytes": 150625,
+    "llm_free": true,
+    "status_meaning_note": true,
+    "surface_sections": 2
+   },
+   "scored_fields_identical": true,
+   "surface_attached_to": [
+    "FGFR4",
+    "CD276"
+   ],
+   "tsv_disabled_equals_frozen_baseline": true,
+   "tsv_sha256": "828552cf717234105338abe872be80e59c977d5bfb0517e8ae623c66cf376bdb",
+   "tsv_with_surface_equals_frozen_baseline": true
+  }
+ },
+ "S3_counts": {},
+ "cache_dir_fresh": true,
+ "cspa_file": {
+  "existed_before": false,
+  "matches_pin": true,
+  "path": "refs/cspa/S1_File.xlsx",
+  "pinned": "7502646155bf3f17e8c9b2a1edfbe9f27a169f83534baebe8d4c2e9a7206bf5a",
+  "sha256": "7502646155bf3f17e8c9b2a1edfbe9f27a169f83534baebe8d4c2e9a7206bf5a",
+  "size": 2721208
+ },
+ "genes": [
+  "CD276",
+  "GPC2",
+  "FGFR4",
+  "MYCN",
+  "B4GALNT1",
+  "TNFRSF17",
+  "GPRC5D"
+ ],
+ "llm_calls": 0,
+ "log": {
+  "lines": 31,
+  "mentions_api_key_param": false,
+  "secrets_found": 0
+ }
+}
