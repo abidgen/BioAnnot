@@ -290,3 +290,16 @@ def test_main_end_to_end_on_fakes(world, monkeypatch, tmp_path):
     world.reset_counts()
     asyncio.run(pipeline.main())
     assert sum(world.llm.values()) == 0 and sum(world.fetches.values()) == 0
+
+
+def test_panel_missing_a_validated_gene_is_a_transient_failure(world):
+    # Panel built while TP53's identity check was failing (e.g. NCBI 429):
+    # "unavailable" would be wrong and would be cached with the assembly.
+    world.data["identity"]["xrefs"] = {"entrez_id": {"value": "7157", "status": "ok"}}
+    cfg = world.config(enable_cbioportal=True, cbioportal_study="s")
+    ctx = pipeline.RunContext(panel=_panel(["MYCN"]))
+    first = asyncio.run(pipeline.run_gene("TP53", cfg, pipeline.RunStats(), ctx))
+    assert first["evidence_status"]["cbioportal"] == "failed"
+    assert "Entrez" in first["cbioportal"]["reason"]
+    again = asyncio.run(pipeline.run_gene("TP53", cfg, pipeline.RunStats(), ctx))
+    assert again.get("_from_cache") is not True

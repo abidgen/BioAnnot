@@ -632,8 +632,17 @@ async def run_report_stage(
 
     if cfg.enable_cbioportal:
         panel = (context.panel or {}).get("data")
+        entrez = validated(identity, "entrez_id")
         if panel is None:
             record["cbioportal"] = envelope("failed", None, context.panel_error)
+            record_status(record, "cbioportal", "failed")
+        elif entrez and panel["genes"].get(gene) is None:
+            # The panel was built while this gene's identity check was failing
+            # (e.g. an NCBI 429), so "unavailable" would be wrong — and cached.
+            # Record a transient failure so the next run retries it.
+            record["cbioportal"] = envelope(
+                "failed", None, "cBioPortal panel was built without this gene's "
+                "Entrez ID (identity check failed at panel time); retried next run")
             record_status(record, "cbioportal", "failed")
         else:
             # Per-gene summary keyed on study + profiles + this gene's Entrez ID
