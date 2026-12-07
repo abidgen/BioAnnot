@@ -94,6 +94,17 @@ now." Record the checked combination in the fix's commit message either way.
   family (the Model Selection table below) — only once 0b has been running cleanly and the measured
   refusal rate is known, not bundled into the same release as the protocol migration.
 
+  > **Status 2026-12-06 — code ready, model move not made.** Built and mock-tested:
+  > `src/models.py` (per-model prices and request behaviour), `LLM_EFFORT`,
+  > `THINKING_HEADROOM_TOKENS`, a client-side `REFUSAL_FALLBACK_MODEL` (the 5.5 server-side
+  > fallback skips `bio` declines and the Batch API rejects it), per-model run cost, and
+  > `CONFIDENCE_THRESHOLD_BY_MODEL`. Measured on 5 RMS genes: 0 refusals on Sonnet 4.6 and on
+  > Sonnet 5.5 (effort `low`); Batch API path verified (5/5 + 5/5, final pass 0 live calls).
+  > **Blocker:** Sonnet 5.5 self-rates confidence lower (UniProt/OpenTargets 0.40–0.60 vs
+  > 0.62–0.88), and confidence multiplies the composite, so its scores and ranking shift
+  > (unmerged single-source genes rank up). Defaults stay on `claude-sonnet-4-6` until
+  > confidence's role in scoring is decided and 5.5 is checked against the control set.
+
 - Stop sending `temperature` entirely, everywhere, now — reproducibility must come from the cache
   design (Step 1), not decoding determinism, which no current model offers.
 - **Use native structured outputs (`output_config.format`) for calls that only ever produce a record —

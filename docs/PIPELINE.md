@@ -118,6 +118,7 @@ OpenTargets pathways and tractability, and UniProt GO-BP terms, are routed
 
 ### 3.3 Confidence gate (in `run_gene`, at consumption)
 Sources below `CONFIDENCE_THRESHOLD` (default 0.65) are dropped **here**, not at extract time.
+Models rate their own confidence on different scales, so `CONFIDENCE_THRESHOLD_BY_MODEL` (e.g. `claude-sonnet-5-5=0.45`) overrides the cutoff per model, keyed on the model that *served* each extraction (`pipeline.gate_sources`, shared with the batch path). Empty by default.
 This is deliberate: the raw cache stores the *unfiltered* extractions, so changing the
 threshold takes effect on a re-merge (it is part of `full_key`) without re-extracting. See
 [§5](#5-five-layer-cache).

@@ -22,9 +22,10 @@ lives in [`src/llm.py`](src/llm.py); and all pathway canonicalization (exact / s
 fuzzy matching) is shared from [`src/pathways.py`](src/pathways.py). The orchestrator adds
 an on-disk **resume cache** (re-runs skip genes already computed under the same inputs), a
 **progress bar**, and an end-of-run **report** summarizing gene outcomes, pathway quality,
-LLM token usage, estimated cost, and runtime. A `tests/` suite (95 tests) covers config,
-caching, pathway matching, retry, network scoring, the two-tier GTEx safety filter, the HTML
-report, and the run-stats accounting.
+LLM token usage, estimated cost (priced per call at the answering model's rates), and
+runtime. A `tests/` suite (440+ tests, no network or API calls) covers config, caching,
+pathway matching, retry, network scoring, the two-tier GTEx safety filter, the HTML report,
+and the run-stats accounting.
 
 > For the full per-stage logic, the composite-score model, the cache internals, and the
 > **caveats** that affect how to read the outputs, see [`docs/PIPELINE.md`](docs/PIPELINE.md).
@@ -220,12 +221,16 @@ Fill these into your `.env` file (never commit it — it is git-ignored):
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | Yes | Authenticates the Anthropic API used by the extractor and merger | <https://console.anthropic.com/> → API Keys |
 | `NCBI_EMAIL` | Yes | NCBI Entrez policy requires a contact email on every request | Your own email address |
-| `NCBI_API_KEY` | Optional | Raises the NCBI rate limit from 3 → 10 requests/sec | NCBI account → Settings → API Key Management |
+| `NCBI_API_KEY` | Optional | Raises the NCBI rate limit from 3 → 10 requests/sec (all NCBI calls share one limiter, `src/ncbi.py`) | NCBI account → Settings → API Key Management |
 | `CONFIDENCE_THRESHOLD` | Optional | Drops extractions below this confidence (default `0.65`) | — |
+| `CONFIDENCE_THRESHOLD_BY_MODEL` | Optional | Per-model cutoffs, e.g. `claude-sonnet-5-5=0.45`; models score their own confidence differently. Applies to the model that answered | — |
 | `DISEASE_CONTEXT` | Optional | Single disease label that focuses the run (default `cancer`; e.g. `fibrosis`, `neurodegeneration`) | — |
 | `DISEASE_TERMS` | Optional | Comma-separated synonym list for the context (default `cancer,tumor,carcinoma,sarcoma,lymphoma,leukemia`) | — |
 | `EXTRACTION_MODEL` | Optional | Model for per-source extraction (default `claude-opus-4-8`; runs shown here use `claude-sonnet-4-6`) | — |
 | `MERGE_MODEL` | Optional | Model for multi-source merge (default `claude-sonnet-4-6`) | — |
+| `LLM_EFFORT` | Optional | Reasoning effort (`low`…`max`) for extraction/merge; sent only to models that support the level. Blank = model default | — |
+| `THINKING_HEADROOM_TOKENS` | Optional | Added to `MAX_TOKENS` for models that think by default (5.5 family) so thinking can't truncate the record (default `8000`) | — |
+| `REFUSAL_FALLBACK_MODEL` | Optional | Resend a declined request once to this model (e.g. `claude-sonnet-4-6`); the run records which model answered. Blank = off | — |
 | `ENABLE_CELLXGENE` | Optional | Toggle the CellxGene Census single-cell step (default `true`) | — |
 | `CENSUS_VERSION` | Optional | Pinned CellxGene Census release for reproducibility (default `2024-07-01`) | — |
 | `CENSUS_TISSUE` | Optional | `tissue_general` to query for single-cell expression (default `lung`). **Must exactly match** a Census `tissue_general` category — the filter is a case-sensitive string equality, so `adrenal gland` works but `Adrenal gland` or `muscle` (the muscle category is `musculature`) silently return zero cells | — |
@@ -240,7 +245,7 @@ Fill these into your `.env` file (never commit it — it is git-ignored):
 | `PRUNE_CACHE` / `CACHE_MAX_AGE_DAYS` | Optional | Age-based eviction of shared cache files older than `CACHE_MAX_AGE_DAYS` (default `true` / `90`). Safe: each run directory keeps the evidence it used | — |
 | `REFUSAL_MAX_ATTEMPTS` | Optional | Total attempts for one exact request the model declined before it is left for human review (default `2`) | — |
 | `SCORING_PROFILE` / `COMPARE_SCORING_PROFILES` | Optional | `baseline_v1` (default) or `experimental_v2`; a comma list writes `profile_comparison.tsv` | — |
-| `ENABLE_CBIOPORTAL`, `ENABLE_DEPMAP`, `ENABLE_CHEMBL`, `ENABLE_CLINICAL_TRIALS` | Optional | Report-only evidence sources, all off by default; settings in [`docs/AGENTIC.md`](docs/AGENTIC.md) | — |
+| `ENABLE_CBIOPORTAL`, `ENABLE_DEPMAP`, `ENABLE_CHEMBL`, `ENABLE_CLINICAL_TRIALS` | Optional | Report-only evidence sources, all off by default; settings in [`docs/AGENTIC.md`](docs/AGENTIC.md). DepMap's portal is behind a browser check, so its release files are downloaded by hand into `refs/depmap/DepMap_Public_<release>/` (`DEPMAP_RELEASE`, `DEPMAP_DIR`) | DepMap portal → Downloads |
 | `ENABLE_ADAPTIVE_LOOP`, `ENABLE_DISCOVERY` | Optional | Report-only investigation loop; automatic target discovery (both off by default) | — |
 | `FUZZY_THRESHOLD` | Optional | Min rapidfuzz score to accept a fuzzy canonical pathway match (default `85`) | — |
 | `AUTO_UPDATE_SYNONYMS` | Optional | After a run, refresh `refs/pathway_synonyms.json` from this run's NON-CANONICAL names (default `false`) | — |
@@ -713,7 +718,7 @@ These are enforced automatically by the pipeline:
 
 | Gate | Rule | Action |
 |---|---|---|
-| Confidence filter | Drop extractions < 0.65 (`CONFIDENCE_THRESHOLD`) | Log warning, skip source |
+| Confidence filter | Drop extractions < 0.65 (`CONFIDENCE_THRESHOLD`, or the answering model's `CONFIDENCE_THRESHOLD_BY_MODEL` entry) | Log, skip source |
 | PMID validation | Only digits, 7–8 chars | Drop invalid, log |
 | Pathway canonicity | Resolve vs Reactome reference: exact → synonym map → gene-token-guarded fuzzy | Map to canonical name; unresolved get `NON-CANONICAL: ` prefix |
 | Source agreement | Pathway needs ≥2 sources unless confidence ≥ 0.85 | Merger rule |
@@ -884,6 +889,14 @@ The following extension is still planned:
   different low-confidence tail. In normal operation the five-layer cache freezes results, so
   variance only surfaces when a stage actually re-runs (a `FORCE_RERUN`/`EXTRACT_PROMPT_VERSION`
   bump for extraction, or any final-cache-invalidating change for merge).
+
+- **Confidence is on each model's own scale, and it multiplies the composite score.**
+  Measured 2026-12-06 on 5 rhabdomyosarcoma genes: Sonnet 5.5 rated the same UniProt /
+  OpenTargets text 0.40–0.60 where Sonnet 4.6 gave 0.62–0.88. `CONFIDENCE_THRESHOLD_BY_MODEL`
+  stops the gate from dropping every structured source, but merged confidence (and so every
+  score) is still lower, and single-source genes can rank above merged ones. Scores and
+  rankings are therefore only comparable between runs on the same model; the defaults stay on
+  `claude-sonnet-4-6` until this is resolved.
 
 - **Remaining `NON-CANONICAL` flags are mostly informal signaling names.** Canonicalization
   now goes well beyond exact matching — case-insensitive comparison, Reactome `(R-HSA-…)`

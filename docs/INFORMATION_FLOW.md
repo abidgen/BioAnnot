@@ -136,13 +136,16 @@ timestamped directory `outputs/runs/{timestamp}/` (also reachable as `outputs/la
 
 ## 3. Filter — the confidence gate
 
-`pipeline.py` keeps only sources at or above the threshold
-(`CONFIDENCE_THRESHOLD = 0.65`):
+`pipeline.gate_sources` keeps only sources at or above the threshold
+(`CONFIDENCE_THRESHOLD = 0.65`) of the model that answered:
 
 ```python
-sources = [a for a in [pubmed_ann, uniprot_ann, ot_ann]
-           if a and a.get("confidence", 0) >= config.confidence_threshold]
+cutoff = cfg.confidence_threshold_for(model)   # per-model override, else 0.65
+if ann.get("confidence", 0) >= cutoff:
+    kept.append(ann)
 ```
+
+Models rate their own confidence on different scales, so `CONFIDENCE_THRESHOLD_BY_MODEL` (e.g. `claude-sonnet-5-5=0.45`) overrides the cutoff per model, keyed on the model that *served* each extraction (`pipeline.gate_sources`, shared with the batch path). Empty by default.
 
 For **FOXF1**: PubMed (0.88) passes; UniProt (0.55) and OpenTargets (0.55) are
 **dropped**. → **only 1 source survives.** This is why FOXF1's final record shows

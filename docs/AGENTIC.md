@@ -18,7 +18,9 @@ an external service defaults **off**.
 | Orchestration | `src/specialists.py`, `src/orchestrator.py` | dependencies; bounded report-only investigation |
 | Discovery | `src/discovery.py` | OpenTargets multi-channel candidates |
 | Interfaces | `agent_cli.py`, `src/agent_tools.py`, `batch_pipeline.py` | CLI assistant; Batch API mode |
-| Async helpers | `src/aio.py` | `loop_local` primitives, `RateLimiter` (NCBI) |
+| Async helpers | `src/aio.py` | `loop_local` primitives, `RateLimiter` |
+| NCBI access | `src/ncbi.py` | every E-utilities call goes through `ncbi_get` — one shared rate limiter (3/s, 10/s with a key) |
+| Model profiles | `src/models.py` | per-model prices, thinking/effort support, request settings |
 | Report | `scripts/report_sections.py` | evidence envelopes + Co-alteration tab |
 
 ## LLM protocol (Step 0)
