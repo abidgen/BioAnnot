@@ -1,0 +1,31 @@
+{
+  "extraction_model": "claude-sonnet-4-6",
+  "merge_model": "claude-sonnet-4-6",
+  "adaptive_judge_model": "claude-sonnet-4-6",
+  "adaptive_policy": "llm",
+  "enable_adaptive_loop": true,
+  "adaptive_precheck_confidence": 1.01,
+  "adaptive_run_budget_calls": 16,
+  "adaptive_max_passes": 2,
+  "extract_prompt_version": "14",
+  "orchestrator_policy_version": 2,
+  "refusal_fallback_model": "(none)",
+  "llm_effort": "(none)",
+  "confidence_threshold": 0.65,
+  "confidence_threshold_by_model": {},
+  "scoring_profile": "baseline_v1",
+  "disease_context": "neuroblastoma",
+  "sources": {
+    "enable_cellxgene": true,
+    "enable_cbioportal": true,
+    "enable_depmap": true,
+    "enable_chembl": true,
+    "enable_clinical_trials": true
+  },
+  "cbioportal_study": "nbl_target_2018_pub",
+  "depmap_release": "DepMap Public 26Q3",
+  "cache_dir": "outputs/cache_phase1_D",
+  "gene_list": "docs/experiments/2026-12-phase1/nbl_genes.txt",
+  "gene_list_sha256": "16db3f25af2376dc3f1d4e8f1fc8d477a89d053853ef166a6d556a2ff1ee3b46",
+  "config_hash": "7ef3d68ac728263d"
+}

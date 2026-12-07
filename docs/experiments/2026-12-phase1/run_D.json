@@ -1,0 +1,393 @@
+{
+  "budget_remaining": 6,
+  "label": "deterministic integration (not a scientific run)",
+  "mode": "fresh (D)",
+  "stub_model_calls": [
+    "decide(B4GALNT1, pass 0)",
+    "decide(CD276, pass 0)",
+    "decide(GPC2, pass 0)",
+    "decide(MYCN, pass 0)",
+    "decide(MYCN, pass 3)"
+  ],
+  "supplements": {
+    "B4GALNT1": {
+      "loop_trace": [
+        {
+          "decision": {
+            "invoke": [
+              {
+                "action": "chembl_include_homology",
+                "param": "min_confidence=8"
+              },
+              {
+                "action": "trials_wide",
+                "param": "max_results=50"
+              }
+            ],
+            "rationale": "deterministic integration stub",
+            "sufficient": false
+          },
+          "pass": 1
+        },
+        {
+          "action": "chembl_include_homology",
+          "new_evidence": false,
+          "param": "min_confidence=8",
+          "pass": 1,
+          "result_hash": "6005c0283e17ea6d"
+        },
+        {
+          "action": "trials_wide",
+          "new_evidence": false,
+          "param": "max_results=50",
+          "pass": 1,
+          "result_hash": "931167944ceca2e6"
+        }
+      ],
+      "note": "Report-only investigation; never used in the priority score.",
+      "outcome": "no_new_evidence",
+      "policy": "llm",
+      "policy_version": 2,
+      "results": {
+        "chembl_include_homology": {
+          "summary": null
+        },
+        "trials_wide": {
+          "n_studies": 0,
+          "queries": [
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "B4GALNT1",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "SPG26",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "beta-1,4-N-acetyl-galactosaminyltransferase 1",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "GALNACT",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "GD2 synthase",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "GM2/GD2 synthase",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "GM2 synthase",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "beta-1,4-N-acetylgalactosaminyltransferase 1",
+              "retrieved_count": 0,
+              "total_count": 0
+            }
+          ]
+        }
+      }
+    },
+    "CD276": {
+      "loop_trace": [
+        {
+          "decision": {
+            "invoke": [
+              {
+                "action": "chembl_include_homology",
+                "param": "min_confidence=8"
+              },
+              {
+                "action": "trials_wide",
+                "param": "max_results=50"
+              }
+            ],
+            "rationale": "deterministic integration stub",
+            "sufficient": false
+          },
+          "pass": 1
+        },
+        {
+          "action": "chembl_include_homology",
+          "new_evidence": false,
+          "param": "min_confidence=8",
+          "pass": 1,
+          "result_hash": "35c0995768bf9720"
+        },
+        {
+          "action": "trials_wide",
+          "new_evidence": false,
+          "param": "max_results=50",
+          "pass": 1,
+          "result_hash": "a8e4a0ba93ff80e2"
+        }
+      ],
+      "note": "Report-only investigation; never used in the priority score.",
+      "outcome": "no_new_evidence",
+      "policy": "llm",
+      "policy_version": 2,
+      "results": {
+        "chembl_include_homology": {
+          "summary": {
+            "best_pchembl": null,
+            "direct_records": 0,
+            "homology_records": 0,
+            "n_compounds": 0,
+            "n_records": 0,
+            "top_compounds": []
+          }
+        },
+        "trials_wide": {
+          "n_studies": 15,
+          "queries": [
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (3)",
+              "query": "CD276",
+              "retrieved_count": 3,
+              "total_count": 3
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (12)",
+              "query": "B7-H3",
+              "retrieved_count": 12,
+              "total_count": 12
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (3)",
+              "query": "B7H3",
+              "retrieved_count": 3,
+              "total_count": 3
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "4Ig-B7-H3",
+              "retrieved_count": 0,
+              "total_count": 0
+            }
+          ]
+        }
+      }
+    },
+    "GPC2": {
+      "loop_trace": [
+        {
+          "decision": {
+            "invoke": [
+              {
+                "action": "chembl_include_homology",
+                "param": "min_confidence=8"
+              },
+              {
+                "action": "trials_wide",
+                "param": "max_results=50"
+              }
+            ],
+            "rationale": "deterministic integration stub",
+            "sufficient": false
+          },
+          "pass": 1
+        },
+        {
+          "action": "chembl_include_homology",
+          "new_evidence": false,
+          "param": "min_confidence=8",
+          "pass": 1,
+          "result_hash": "6005c0283e17ea6d"
+        },
+        {
+          "action": "trials_wide",
+          "new_evidence": false,
+          "param": "max_results=50",
+          "pass": 1,
+          "result_hash": "5b154b42fee99b7a"
+        }
+      ],
+      "note": "Report-only investigation; never used in the priority score.",
+      "outcome": "no_new_evidence",
+      "policy": "llm",
+      "policy_version": 2,
+      "results": {
+        "chembl_include_homology": {
+          "summary": null
+        },
+        "trials_wide": {
+          "n_studies": 2,
+          "queries": [
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (2)",
+              "query": "GPC2",
+              "retrieved_count": 2,
+              "total_count": 2
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (1)",
+              "query": "glypican 2",
+              "retrieved_count": 1,
+              "total_count": 1
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (1)",
+              "query": "glypican-2",
+              "retrieved_count": 1,
+              "total_count": 1
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (1)",
+              "query": "cerebroglycan",
+              "retrieved_count": 1,
+              "total_count": 1
+            }
+          ]
+        }
+      }
+    },
+    "MYCN": {
+      "loop_trace": [
+        {
+          "decision": {
+            "invoke": [
+              {
+                "action": "chembl_include_homology",
+                "param": "min_confidence=8"
+              },
+              {
+                "action": "trials_wide",
+                "param": "max_results=50"
+              }
+            ],
+            "rationale": "deterministic integration stub",
+            "sufficient": false
+          },
+          "pass": 1
+        },
+        {
+          "action": "chembl_include_homology",
+          "new_evidence": false,
+          "param": "min_confidence=8",
+          "pass": 1,
+          "result_hash": "35c0995768bf9720"
+        },
+        {
+          "action": "trials_wide",
+          "new_evidence": true,
+          "param": "max_results=50",
+          "pass": 1,
+          "result_hash": "eab00aa8c27bbc12"
+        },
+        {
+          "decision": {
+            "invoke": [],
+            "rationale": "deterministic integration stub: nothing to pick",
+            "sufficient": true
+          },
+          "pass": 2
+        }
+      ],
+      "note": "Report-only investigation; never used in the priority score.",
+      "outcome": "completed",
+      "policy": "llm",
+      "policy_version": 2,
+      "results": {
+        "chembl_include_homology": {
+          "summary": {
+            "best_pchembl": null,
+            "direct_records": 0,
+            "homology_records": 0,
+            "n_compounds": 0,
+            "n_records": 0,
+            "top_compounds": []
+          }
+        },
+        "trials_wide": {
+          "n_studies": 36,
+          "queries": [
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (33)",
+              "query": "MYCN",
+              "retrieved_count": 33,
+              "total_count": 33
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (4)",
+              "query": "N-myc",
+              "retrieved_count": 4,
+              "total_count": 4
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "NMYC",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "MYCN proto-oncogene, bHLH transcription factor",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "FGLDS1",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (0)",
+              "query": "ODED",
+              "retrieved_count": 0,
+              "total_count": 0
+            },
+            {
+              "condition": "neuroblastoma",
+              "label": "complete (8)",
+              "query": "neuroblastoma MYC",
+              "retrieved_count": 8,
+              "total_count": 8
+            }
+          ]
+        }
+      }
+    }
+  }
+}

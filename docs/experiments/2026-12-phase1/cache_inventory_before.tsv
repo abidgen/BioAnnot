@@ -1,0 +1,20 @@
+# Cache inventory before Phase 1B (2026-12-07T19:17:57Z)
+# layer<TAB>files
+extract	40
+final	20
+merge	19
+panels/cbioportal	2
+sources/cbioportal_gene	7
+sources/cellxgene	5
+sources/chembl	5
+sources/clinicaltrials	5
+sources/depmap	5
+sources/identity	5
+sources/opentargets	5
+sources/pubmed	5
+sources/string	5
+sources/uniprot	5
+# attempts.jsonl lines: 59
+# decisions layer present: no
+# manifests layer present: no
+# outputs/cache_phase1_D present: no

@@ -1,0 +1,177 @@
+{
+  "genes": [
+    "B4GALNT1",
+    "CD276",
+    "GPC2",
+    "MYCN"
+  ],
+  "caveat": "A, B and C share one cache: equality shows the adaptive loop writes no scored field; it does not measure fresh-run variability.",
+  "A_vs_B": {
+    "canonical_records_equal": true,
+    "scored_fields_equal": true,
+    "ranked_table_equal": true,
+    "per_gene_record_digest_equal": {
+      "B4GALNT1": true,
+      "CD276": true,
+      "GPC2": true,
+      "MYCN": true
+    }
+  },
+  "A_vs_C": {
+    "canonical_records_equal": true,
+    "scored_fields_equal": true,
+    "ranked_table_equal": true,
+    "per_gene_record_digest_equal": {
+      "B4GALNT1": true,
+      "CD276": true,
+      "GPC2": true,
+      "MYCN": true
+    }
+  },
+  "B_vs_C": {
+    "canonical_records_equal": true,
+    "scored_fields_equal": true,
+    "ranked_table_equal": true,
+    "per_gene_record_digest_equal": {
+      "B4GALNT1": true,
+      "CD276": true,
+      "GPC2": true,
+      "MYCN": true
+    }
+  },
+  "B_vs_C_supplements_equal": true,
+  "ranking": {
+    "A": [
+      [
+        "MYCN",
+        0.7304
+      ],
+      [
+        "GPC2",
+        0.6285
+      ],
+      [
+        "CD276",
+        0.3888
+      ],
+      [
+        "B4GALNT1",
+        0.3514
+      ]
+    ],
+    "B": [
+      [
+        "MYCN",
+        0.7304
+      ],
+      [
+        "GPC2",
+        0.6285
+      ],
+      [
+        "CD276",
+        0.3888
+      ],
+      [
+        "B4GALNT1",
+        0.3514
+      ]
+    ],
+    "C": [
+      [
+        "MYCN",
+        0.7304
+      ],
+      [
+        "GPC2",
+        0.6285
+      ],
+      [
+        "CD276",
+        0.3888
+      ],
+      [
+        "B4GALNT1",
+        0.3514
+      ]
+    ]
+  },
+  "record_digests": {
+    "A": {
+      "B4GALNT1": "c365b1bc82a644ba",
+      "CD276": "35bb08cd2b0bc560",
+      "GPC2": "8fdde3c33a20a6a8",
+      "MYCN": "b75e18e055a17275"
+    },
+    "B": {
+      "B4GALNT1": "c365b1bc82a644ba",
+      "CD276": "35bb08cd2b0bc560",
+      "GPC2": "8fdde3c33a20a6a8",
+      "MYCN": "b75e18e055a17275"
+    },
+    "C": {
+      "B4GALNT1": "c365b1bc82a644ba",
+      "CD276": "35bb08cd2b0bc560",
+      "GPC2": "8fdde3c33a20a6a8",
+      "MYCN": "b75e18e055a17275"
+    }
+  },
+  "evidence_status": {
+    "B4GALNT1": {
+      "cbioportal_gene": "observed_zero",
+      "cellxgene": "ok",
+      "chembl": "unavailable",
+      "clinicaltrials": "observed_zero",
+      "depmap": "ok",
+      "gtex": "ok",
+      "identity": "ok",
+      "opentargets": "ok",
+      "pubmed": "ok",
+      "string": "ok",
+      "tractability": "ok",
+      "uniprot": "ok"
+    },
+    "CD276": {
+      "cbioportal_gene": "observed_zero",
+      "cellxgene": "ok",
+      "chembl": "observed_zero",
+      "clinicaltrials": "ok",
+      "depmap": "ok",
+      "gtex": "ok",
+      "identity": "ok",
+      "opentargets": "ok",
+      "pubmed": "ok",
+      "string": "ok",
+      "tractability": "ok",
+      "uniprot": "ok"
+    },
+    "GPC2": {
+      "cbioportal_gene": "observed_zero",
+      "cellxgene": "ok",
+      "chembl": "unavailable",
+      "clinicaltrials": "ok",
+      "depmap": "ok",
+      "gtex": "ok",
+      "identity": "ok",
+      "opentargets": "ok",
+      "pubmed": "ok",
+      "string": "ok",
+      "tractability": "ok",
+      "uniprot": "ok"
+    },
+    "MYCN": {
+      "cbioportal_gene": "ok",
+      "cellxgene": "ok",
+      "chembl": "observed_zero",
+      "clinicaltrials": "ok",
+      "depmap": "ok",
+      "gtex": "ok",
+      "identity": "ok",
+      "opentargets": "ok",
+      "pubmed": "ok",
+      "string": "ok",
+      "tractability": "ok",
+      "uniprot": "ok"
+    }
+  }
+}

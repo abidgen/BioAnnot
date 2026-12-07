@@ -1,0 +1,26 @@
+# Cache inventory after Phase 1B (2026-12-07T19:29:08Z)
+## outputs/cache
+decisions	1
+extract	50
+final	24
+manifests	4
+merge	22
+panels/cbioportal	3
+sources/cbioportal_gene	11
+sources/cellxgene	9
+sources/chembl	9
+sources/chembl_antigen	1
+sources/clinicaltrials	9
+sources/clinicaltrials_antigen	1
+sources/depmap	9
+sources/identity	8
+sources/opentargets	8
+sources/pubmed	9
+sources/string	8
+sources/uniprot	8
+## outputs/cache_phase1_D
+decisions	5
+manifests	4
+sources/chembl	4
+sources/clinicaltrials	4
+sources/identity	4
