@@ -175,6 +175,60 @@ def _trials(d: dict) -> str:
                                     "(kept separate from this gene)"))
 
 
+_SURFACE_FIELDS = (
+    ("membrane_localization", "Membrane localization"),
+    ("extracellular_accessibility", "Extracellular accessibility (topology)"),
+    ("tissue_protein_expression", "Tissue protein expression — HPA IHC, normal tissue"),
+    ("verified_surface_expression", "Verified surface expression — CSPA mass spectrometry"),
+)
+
+
+def _ctx(c: dict) -> str:
+    parts = [c.get("tissue"), c.get("cell_type_or_line"), c.get("disease")]
+    kind = c.get("sample_type")
+    return esc(" · ".join(p for p in parts if p)) + (f" <b>[{esc(kind)}]</b>" if kind else "")
+
+
+def _obs_table(obs: list[dict]) -> str:
+    rows = [[esc(o.get("source")), esc(o.get("source_version")), esc(o.get("source_id")),
+             esc(o.get("assay")), esc(o.get("reliability")), esc(o.get("value", "")),
+             _ctx(o.get("context") or {})] for o in obs]
+    return table(["Source", "Version", "ID", "Assay", "Reliability", "Value", "Context"], rows)
+
+
+def _surface_field(name: str, env: dict) -> str:
+    status, data = env.get("status", "unavailable"), env.get("data") or {}
+    reason = f"<p class='ev-note'>{esc(env.get('reason'))}</p>" if env.get("reason") else ""
+    head = ""
+    if name == "extracellular_accessibility" and data.get("topology_class"):
+        dom = data.get("extracellular_domain")
+        head = (f"<p>Topology: <b>{esc(data['topology_class'])}</b>"
+                + ("" if dom is None else f" — extracellular domain: <b>{'yes' if dom else 'no'}</b>")
+                + (f" ({esc(data.get('basis'))})" if data.get("basis") else "") + "</p>")
+    for key in ("summary", "note", "category"):
+        if data.get(key):
+            head += f"<p class='ev-note'>{esc(key)}: {esc(data[key])}</p>"
+    body = _obs_table(data["observations"]) if data.get("observations") and status != "failed" else ""
+    return f"<div class='ev-sub'>{esc(dict(_SURFACE_FIELDS)[name])}{badge(status)}</div>{reason}{head}{body}"
+
+
+def render_surface_section(gene: dict) -> str:
+    """The four surface fields kept separate; cell-line context always labelled."""
+    ev = gene.get("surface_evidence")
+    if not ev:
+        return ""
+    fields = "".join(_surface_field(n, ev[n]) for n, _ in _SURFACE_FIELDS if ev.get(n))
+    related = "".join(
+        f"<p class='ev-note'>Related antigen: <b>{esc(r.get('antigen'))}</b> "
+        f"({esc(r.get('relationship'))}) — {esc(r.get('note'))}</p>"
+        for r in ev.get("related_antigens") or [])
+    questions = "".join(f"<li>{esc(q)}</li>" for q in ev.get("open_questions") or [])
+    return (f"<div class='section'><h3>Surface evidence</h3>"
+            f"<p class='ev-note'>Report only — not used in the priority score. "
+            f"&ldquo;no record&rdquo; never means &ldquo;not on the surface&rdquo;.</p>"
+            f"{fields}{related}<div class='ev-sub'>Open questions</div><ul>{questions}</ul></div>")
+
+
 def render_evidence_sections(gene: dict) -> str:
     """All report-only source sections for one gene panel."""
     modality = (gene.get("modality") or {}).get("modality_class")
@@ -187,6 +241,7 @@ def render_evidence_sections(gene: dict) -> str:
         envelope_section("Compound activity — ChEMBL", gene.get("chembl"), _chembl),
         envelope_section("Clinical trials — ClinicalTrials.gov", gene.get("clinical_trials"),
                          _trials),
+        render_surface_section(gene),
     ])
 
 

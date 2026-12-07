@@ -34,6 +34,9 @@ SOURCE_TTL_DAYS: dict[str, float | None] = {
     "chembl_antigen": 90,
     "clinicaltrials": 14,
     "clinicaltrials_antigen": 14,
+    "surface_uniprot": 90,
+    "surface_hpa": None,   # pinned by hpa_release in the query key
+    "surface_cspa": None,  # static 2015 dataset, pinned by checksum
     "identity": 180,
 }
 

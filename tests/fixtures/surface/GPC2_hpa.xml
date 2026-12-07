@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2"><entry version="26" url="https://v26.proteinatlas.org/ENSG00000213420"><name>GPC2</name>
+		<identifier id="ENSG00000213420" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="Q8N158" db="Uniprot/SWISSPROT" />
+			<xref id="221914" db="NCBI GeneID" />
+		</identifier>
+		</entry></proteinAtlas>

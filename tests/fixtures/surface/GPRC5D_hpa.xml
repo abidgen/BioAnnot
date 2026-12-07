@@ -1,0 +1,527 @@
+<?xml version='1.0' encoding='utf-8'?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2"><entry version="26" url="https://v26.proteinatlas.org/ENSG00000111291"><name>GPRC5D</name>
+		<identifier id="ENSG00000111291" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="Q9NZD1" db="Uniprot/SWISSPROT" />
+			<xref id="55507" db="NCBI GeneID" />
+		</identifier>
+		<tissueExpression source="HPA" technology="IHC" assayType="tissue">
+			<summary type="tissue">Ubiquitous cytoplasmic and membranous expression.</summary>
+			<verification type="reliability" description="Low consistency between antibody staining and RNA expression data. ">approved</verification>
+			<data>
+				<tissue organ="Connective &amp; soft tissue" ontologyTerms="UBERON:0001013">Adipose tissue</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Adipocytes</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Endocrine tissues" ontologyTerms="UBERON:0002369">Adrenal gland</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Bone marrow &amp; lymphoid tissues" ontologyTerms="UBERON:0013689">Appendix</tissue>
+				<level type="expression">high</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Lymphoid tissue</cellType>
+					<level type="expression">high</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Bone marrow &amp; lymphoid tissues" ontologyTerms="UBERON:0002371">Bone marrow</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Hematopoietic cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0000310,UBERON:0001911">Breast</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Adipocytes</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Myoepithelial cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Respiratory system" ontologyTerms="UBERON:0002185">Bronchus</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Respiratory epithelial cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Brain" ontologyTerms="UBERON:0001873">Caudate</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Glial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Neuronal cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Brain" ontologyTerms="UBERON:0002037">Cerebellum</tissue>
+				<level type="expression">high</level>
+				<tissueCell>
+					<cellType>Cells in granular layer</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Cells in molecular layer</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Purkinje cells</cellType>
+					<level type="expression">high</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Brain" ontologyTerms="UBERON:0000956">Cerebral cortex</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Endothelial cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Glial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Neuronal cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Neuropil</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0000002">Cervix</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Squamous epithelial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0001155">Colon</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Endothelial cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Peripheral nerve/ganglion</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0002114">Duodenum</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0001295">Endometrium 1</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Cells in endometrial stroma</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues">Endometrium 2</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Cells in endometrial stroma</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Male tissues" ontologyTerms="UBERON:0001301">Epididymis</tissue>
+				<level type="expression">high</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">high</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Proximal digestive tract" ontologyTerms="UBERON:0001043">Esophagus</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Squamous epithelial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0003889">Fallopian tube</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Liver &amp; gallbladder" ontologyTerms="UBERON:0002110">Gallbladder</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Muscle &amp; vascular tissue" ontologyTerms="UBERON:0000948,UBERON:0001133">Heart muscle</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Cardiomyocytes</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Brain" ontologyTerms="UBERON:0002305">Hippocampus</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Neuronal cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Kidney &amp; urinary bladder" ontologyTerms="UBERON:0002113">Kidney</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Cells in glomeruli</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Cells in tubules</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Liver &amp; gallbladder" ontologyTerms="UBERON:0002107">Liver</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Cholangiocytes</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Hepatocytes</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Respiratory system" ontologyTerms="UBERON:0002048">Lung</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Alveolar cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Macrophages</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Bone marrow &amp; lymphoid tissues" ontologyTerms="UBERON:0000029">Lymph node</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Germinal center cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Non-germinal center cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Respiratory system" ontologyTerms="UBERON:0001728">Nasopharynx</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Respiratory epithelial cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Proximal digestive tract" ontologyTerms="UBERON:0003343">Oral mucosa</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Squamous epithelial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0000992">Ovary</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Follicle cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Ovarian stroma cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Pancreas" ontologyTerms="UBERON:0001264">Pancreas</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Exocrine glandular cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Pancreatic endocrine cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Endocrine tissues" ontologyTerms="UBERON:0001132">Parathyroid gland</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0001987">Placenta</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Decidual cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Trophoblastic cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Male tissues" ontologyTerms="UBERON:0002367">Prostate</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0001052">Rectum</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Proximal digestive tract" ontologyTerms="UBERON:0001044">Salivary gland</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Male tissues" ontologyTerms="UBERON:0000998">Seminal vesicle</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Muscle &amp; vascular tissue" ontologyTerms="UBERON:0001134">Skeletal muscle</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Myocytes</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Skin" ontologyTerms="UBERON:0000014,UBERON:0001003">Skin 1</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Fibroblasts</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Keratinocytes</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Langerhans</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Melanocytes</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Skin" ontologyTerms="UBERON:0000014">Skin 2</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Epidermal cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0002108">Small intestine</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Muscle &amp; vascular tissue" ontologyTerms="UBERON:0001135">Smooth muscle</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Smooth muscle cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Connective &amp; soft tissue" ontologyTerms="UBERON:0003104">Soft tissue 1</tissue>
+				<level type="expression">high</level>
+				<tissueCell>
+					<cellType>Fibroblasts</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Peripheral nerve</cellType>
+					<level type="expression">high</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Connective &amp; soft tissue">Soft tissue 2</tissue>
+				<level type="expression">high</level>
+				<tissueCell>
+					<cellType>Fibroblasts</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Peripheral nerve</cellType>
+					<level type="expression">high</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Bone marrow &amp; lymphoid tissues" ontologyTerms="UBERON:0002106">Spleen</tissue>
+				<level type="expression">high</level>
+				<tissueCell>
+					<cellType>Cells in red pulp</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Cells in white pulp</cellType>
+					<level type="expression">high</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Gastrointestinal tract" ontologyTerms="UBERON:0000945">Stomach 1</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Gastrointestinal tract">Stomach 2</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Male tissues" ontologyTerms="UBERON:0000473">Testis</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Cells in seminiferous ducts</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Leydig cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Endocrine tissues" ontologyTerms="UBERON:0002046">Thyroid gland</tissue>
+				<level type="expression">low</level>
+				<tissueCell>
+					<cellType>Glandular cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Bone marrow &amp; lymphoid tissues" ontologyTerms="UBERON:0002372">Tonsil</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Germinal center cells</cellType>
+					<level type="expression">low</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Non-germinal center cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+				<tissueCell>
+					<cellType>Squamous epithelial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Kidney &amp; urinary bladder" ontologyTerms="UBERON:0001255">Urinary bladder</tissue>
+				<level type="expression">medium</level>
+				<tissueCell>
+					<cellType>Urothelial cells</cellType>
+					<level type="expression">medium</level>
+				</tissueCell>
+			</data>
+			<data>
+				<tissue organ="Female tissues" ontologyTerms="UBERON:0000996">Vagina</tissue>
+				<level type="expression">not detected</level>
+				<tissueCell>
+					<cellType>Squamous epithelial cells</cellType>
+					<level type="expression">not detected</level>
+				</tissueCell>
+			</data>
+		</tissueExpression>
+		<antibody id="HPA071909" releaseVersion="14.0" releaseDate="2015-10-16" RRID="AB_2686470" clonality="pAb" /></entry></proteinAtlas>

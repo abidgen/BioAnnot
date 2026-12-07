@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='utf-8'?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2"><entry version="26" url="https://v26.proteinatlas.org/ENSG00000134323"><name>MYCN</name>
+		<identifier id="ENSG00000134323" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="P04198" db="Uniprot/SWISSPROT" />
+			<xref id="4613" db="NCBI GeneID" />
+		</identifier>
+		<cellExpression source="HPA" technology="ICC/IF">
+			<summary>Mainly localized to the nucleoli. In addition localized to the nucleoplasm.</summary>
+			<verification type="reliability">approved</verification>
+			<data>
+				<location status="main" GOId="GO:0005730">nucleoli</location>
+				<location status="additional" GOId="GO:0005654">nucleoplasm</location>
+			</data>
+		</cellExpression>
+		<antibody id="HPA057420" releaseVersion="16.0" releaseDate="2016-12-04" RRID="AB_2683434" clonality="pAb"><cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">supported</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line Rh30 shows localization to nucleoli.">
+						<imageUrl>https://images.proteinatlas.org/57420/1610_C12_1_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Gastrointestinal tract" cellosaurusID="CVCL_0025">CACO-2</cellLine>
+						<location GOId="GO:0005654">nucleoplasm</location>
+						<location GOId="GO:0005730">nucleoli</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801145µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/57420/1722_H5_1_cr57f7a786a1060_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801145µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/57420/1722_H5_8_cr57f7a790bcd1c_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0041">Rh30</cellLine>
+						<location GOId="GO:0005730">nucleoli</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/57420/1610_C12_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/57420/1610_C12_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<location GOId="GO:0005654">nucleoplasm</location>
+						<location GOId="GO:0005730">nucleoli</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/57420/1055_G11_1_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/57420/1055_G11_2_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+			</antibody></entry></proteinAtlas>

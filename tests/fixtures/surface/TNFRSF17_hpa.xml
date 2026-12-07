@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='utf-8'?>
+<proteinAtlas xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://v26.proteinatlas.org/download/proteinatlas.xsd" schemaVersion="3.2"><entry version="26" url="https://v26.proteinatlas.org/ENSG00000048462"><name>TNFRSF17</name>
+		<identifier id="ENSG00000048462" db="Ensembl" version="109" assembly="GRCh38.p13" gencodeVersion="43">
+			<xref id="Q02223" db="Uniprot/SWISSPROT" />
+			<xref id="608" db="NCBI GeneID" />
+		</identifier>
+		<cellExpression source="HPA" technology="ICC/IF">
+			<summary>Mainly localized to the Golgi apparatus. In addition localized to the mitotic spindle.</summary>
+			<verification type="reliability">approved</verification>
+			<data>
+				<location status="main" GOId="GO:0005794">golgi apparatus</location>
+				<location status="additional" GOId="GO:0072686">mitotic spindle</location>
+			</data>
+		</cellExpression>
+		<antibody id="HPA010569" releaseVersion="6.0" releaseDate="2010-03-26" RRID="AB_10602482" clonality="pAb"><cellExpression source="HPA" technology="ICC/IF">
+				<subAssay type="human" subtype="human cell lines">
+					<verification type="validation">approved</verification>
+					<image imageType="selected" description="Immunofluorescent staining of human cell line A-431 shows localization to the Golgi apparatus and mitotic spindle.">
+						<imageUrl>https://images.proteinatlas.org/10569/2190_A2_4_selected.jpg</imageUrl>
+					</image>
+					<data>
+						<cellLine organ="Skin" cellosaurusID="CVCL_0037">A-431</cellLine>
+						<location GOId="GO:0005794">golgi apparatus</location>
+						<location GOId="GO:0072686" singleCellVariationIntensity="true">mitotic spindle</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/10569/2190_A2_3_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/10569/2190_A2_4_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+					<data>
+						<cellLine organ="Mesenchymal" cellosaurusID="CVCL_0042">U2OS</cellLine>
+						<location GOId="GO:0005794">golgi apparatus</location>
+						<assayImage>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/10569/2227_F1_3_blue_red_green.jpg</imageUrl>
+							</image>
+							<image imageType="sampleImage" scale="0.0801276µm/px">
+								<channel color="blue">Nucleus</channel>
+								<channel color="red">Microtubules</channel>
+								<channel color="green">Target protein</channel>
+								<channel color="yellow">ER</channel>
+								<imageUrl>https://images.proteinatlas.org/10569/2227_F1_4_blue_red_green.jpg</imageUrl>
+							</image>
+						</assayImage>
+					</data>
+				</subAssay>
+			</cellExpression>
+			</antibody></entry></proteinAtlas>

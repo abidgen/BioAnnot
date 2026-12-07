@@ -29,6 +29,7 @@ PUBMED, UNIPROT, OPENTARGETS = "source:pubmed", "source:uniprot", "source:openta
 STRING, CELLXGENE = "source:string", "source:cellxgene"
 CBIOPORTAL = "source:cbioportal"
 DEPMAP, CHEMBL, TRIALS = "source:depmap", "source:chembl", "source:clinicaltrials"
+SURFACE_HPA = "source:surface_hpa"
 EXTRACT, MERGE, ASSEMBLY = "extract", "merge", "assembly"
 SCORING, DERIVED, REPORT = "scoring", "derived", "report"
 
@@ -106,6 +107,9 @@ CONFIG_FIELD_LAYERS: dict[str, frozenset[str]] = {
         "chembl_min_assay_confidence": {CHEMBL},
         "enable_clinical_trials": {TRIALS, ASSEMBLY},
         "clinical_trials_max_results": {TRIALS},
+        # Gates the surface snapshots; hpa_release pins the HPA snapshot key.
+        "enable_surface_evidence": {ASSEMBLY},
+        "hpa_release": {SURFACE_HPA},
         "enable_adaptive_loop": {REPORT},
         "adaptive_policy": {REPORT},
         "adaptive_judge_model": {REPORT},

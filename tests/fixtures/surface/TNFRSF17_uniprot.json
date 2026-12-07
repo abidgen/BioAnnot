@@ -1,0 +1,107 @@
+{
+ "entryType": "UniProtKB reviewed (Swiss-Prot)",
+ "primaryAccession": "Q02223",
+ "genes": [
+  {
+   "geneName": {
+    "value": "TNFRSF17"
+   }
+  }
+ ],
+ "comments": [
+  {
+   "commentType": "SUBCELLULAR LOCATION",
+   "note": {
+    "texts": [
+     {
+      "value": "Perinuclear Golgi-like structures"
+     }
+    ]
+   },
+   "subcellularLocations": [
+    {
+     "location": {
+      "value": "Cell membrane",
+      "id": "SL-0039"
+     },
+     "topology": {
+      "value": "Single-pass type III membrane protein",
+      "id": "SL-9907"
+     }
+    },
+    {
+     "location": {
+      "value": "Endomembrane system",
+      "id": "SL-0147"
+     },
+     "topology": {
+      "value": "Single-pass type III membrane protein",
+      "id": "SL-9907"
+     }
+    }
+   ]
+  }
+ ],
+ "features": [
+  {
+   "type": "Topological domain",
+   "location": {
+    "start": {
+     "value": 1,
+     "modifier": "EXACT"
+    },
+    "end": {
+     "value": 54,
+     "modifier": "EXACT"
+    }
+   },
+   "description": "Extracellular",
+   "evidences": [
+    {
+     "evidenceCode": "ECO:0000255"
+    }
+   ]
+  },
+  {
+   "type": "Transmembrane",
+   "location": {
+    "start": {
+     "value": 55,
+     "modifier": "EXACT"
+    },
+    "end": {
+     "value": 77,
+     "modifier": "EXACT"
+    }
+   },
+   "description": "Helical; Signal-anchor for type III membrane protein",
+   "evidences": [
+    {
+     "evidenceCode": "ECO:0000255"
+    }
+   ]
+  },
+  {
+   "type": "Topological domain",
+   "location": {
+    "start": {
+     "value": 78,
+     "modifier": "EXACT"
+    },
+    "end": {
+     "value": 184,
+     "modifier": "EXACT"
+    }
+   },
+   "description": "Cytoplasmic",
+   "evidences": [
+    {
+     "evidenceCode": "ECO:0000255"
+    }
+   ]
+  }
+ ],
+ "extraAttributes": {
+  "uniParcId": "UPI000013C562"
+ }
+}

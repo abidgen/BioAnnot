@@ -1,0 +1,28 @@
+{
+ "entryType": "UniProtKB reviewed (Swiss-Prot)",
+ "primaryAccession": "P04198",
+ "genes": [
+  {
+   "geneName": {
+    "value": "MYCN"
+   }
+  }
+ ],
+ "comments": [
+  {
+   "commentType": "SUBCELLULAR LOCATION",
+   "subcellularLocations": [
+    {
+     "location": {
+      "value": "Nucleus",
+      "id": "SL-0191"
+     }
+    }
+   ]
+  }
+ ],
+ "features": [],
+ "extraAttributes": {
+  "uniParcId": "UPI000012FAF8"
+ }
+}

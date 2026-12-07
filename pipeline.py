@@ -75,6 +75,10 @@ from src.cbioportal import per_gene_frequency, run_panel_analysis
 from src.fetchers.depmap import DepMapRelease, ensure_release, gene_dependency, parse_lineage_map
 from src.fetchers.chembl import fetch_direct_target_evidence, fetch_related_antigen_evidence
 from src.fetchers.clinicaltrials import fetch_trials
+from src.fetchers.surface import (
+    CSPA_SHA256, fetch_cspa, fetch_hpa, fetch_uniprot_topology, load_cspa_context,
+)
+from src.surface import build_surface_evidence
 from src.modality import ESSENTIALITY_RELEVANCE, SPARSE_CHEMBL_NOTE, classify_modality
 from src.orchestrator import RunBudget, investigate, make_action_runner
 from src import discovery, scoring
@@ -813,7 +817,59 @@ async def run_report_stage(
             record["clinical_trials"]["data"]["related_antigen_evidence"] = {
                 "relationships": antigens, **snap["data"]}
 
+    if cfg.enable_surface_evidence:
+        used.update(await run_surface_stage(gene, record, cfg, policy, identity, antigens))
+
     return {k: v for k, v in used.items() if v is not None}
+
+
+# Which surface snapshots each surface field is built from: a failed snapshot
+# marks its fields ``failed`` (retried next run), never ``unavailable``.
+SURFACE_FIELD_SOURCES = {
+    "membrane_localization": ("surface_uniprot", "surface_hpa"),
+    "extracellular_accessibility": ("surface_uniprot",),
+    "tissue_protein_expression": ("surface_hpa",),
+    "verified_surface_expression": ("surface_cspa",),
+}
+
+
+async def run_surface_stage(
+    gene: str, record: dict, cfg: PipelineConfig, policy: CachePolicy,
+    identity: dict, antigens: list[dict],
+) -> dict[str, dict]:
+    """Phase 2 surface evidence: three deterministic snapshots (UniProt topology,
+    HPA, CSPA) → ``record["surface_evidence"]``. Report-only; no LLM call."""
+    accession = validated(identity, "uniprot_accession")
+    ensembl = validated(identity, "ensembl_id")
+    specs = {
+        "surface_uniprot": ({"id": accession}, lambda: fetch_uniprot_topology(accession)),
+        "surface_hpa": ({**config_slice(cfg, "source:surface_hpa"), "id": ensembl},
+                        lambda: fetch_hpa(ensembl, cfg.hpa_release)),
+        "surface_cspa": ({"id": accession, "sha256": CSPA_SHA256},
+                         lambda: fetch_cspa(accession)),
+    }
+    snaps: dict[str, dict | None] = {}
+    errors: dict[str, str] = {}
+    for source, (query, fetch) in specs.items():
+        try:
+            snaps[source] = await fetch_snapshot(policy, source, gene, query, fetch,
+                                                 classify_record)
+            record_status(record, source, snaps[source]["status"])
+        except Exception as exc:  # noqa: BLE001 — report-only source
+            log.warning("%s for %s failed: %s", source, gene, exc)
+            snaps[source], errors[source] = None, str(exc)[:300]
+            record_status(record, source, "failed")
+    data = {s: (snap or {}).get("data") or None for s, snap in snaps.items()}
+    evidence = build_surface_evidence(
+        gene, data["surface_uniprot"], data["surface_hpa"], data["surface_cspa"],
+        load_cspa_context(), antigens)
+    for name, sources in SURFACE_FIELD_SOURCES.items():
+        failed = [s for s in sources if s in errors]
+        if failed:
+            evidence[name] = envelope("failed", evidence[name].get("data"), "; ".join(
+                f"{s} fetch failed: {errors[s]}" for s in failed))
+    record["surface_evidence"] = evidence
+    return {s: snap for s, snap in snaps.items() if snap is not None}
 
 
 @dataclass

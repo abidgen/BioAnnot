@@ -334,6 +334,13 @@ class PipelineConfig:
     clinical_trials_max_results: int = field(
         default_factory=lambda: int(os.getenv("CLINICAL_TRIALS_MAX_RESULTS", "20")))
 
+    # Surface evidence (V2 Phase 2) — UniProt topology, HPA, CSPA; report-only,
+    # deterministic (no LLM); off by default.
+    enable_surface_evidence: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_SURFACE_EVIDENCE", "false").lower() == "true")
+    # HPA release the per-gene XML must report; a different served release fails.
+    hpa_release: str = field(default_factory=lambda: os.getenv("HPA_RELEASE", "26"))
+
     # Bounded orchestration over report-only depth (plan Step 5). Off by default;
     # never changes any scored field.
     enable_adaptive_loop: bool = field(

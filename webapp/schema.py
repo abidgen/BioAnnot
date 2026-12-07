@@ -294,6 +294,14 @@ FIELDS: tuple[FormField, ...] = (
        "Extra data sources", "Trials per search", "number",
        "When a search matches more, the report says it is showing a partial list.",
        minimum=1, maximum=100, step=1),
+    _f("enable_surface_evidence", "ENABLE_SURFACE_EVIDENCE", "Extra data sources",
+       "Add surface-protein evidence", "checkbox",
+       "Adds membrane topology (UniProt), tissue staining (Human Protein Atlas) and "
+       "mass-spectrometry surface detection in cell lines (CSPA). Does not change the "
+       "ranking."),
+    _f("hpa_release", "HPA_RELEASE", "Extra data sources",
+       "Human Protein Atlas release", "text",
+       "The run fails this source rather than mix releases if HPA serves another one."),
     # ---- Target discovery ---------------------------------------------
     _f("enable_discovery", "ENABLE_DISCOVERY", "Target discovery",
        "Find candidate targets automatically", "checkbox",

@@ -1,0 +1,332 @@
+{
+ "P22455": {
+  "category": "1 - high confidence",
+  "rows": [
+   {
+    "ENTREZ gene symbol": "FGFR4",
+    "Experiment tag": "Rh28",
+    "ID_link": "P22455",
+    "num unique peps": "2",
+    "protein probability": "0.99980000000000002"
+   },
+   {
+    "ENTREZ gene symbol": "FGFR4",
+    "Experiment tag": "RD",
+    "ID_link": "P22455",
+    "num unique peps": "1",
+    "protein probability": "0.99719999999999998"
+   },
+   {
+    "ENTREZ gene symbol": "FGFR4",
+    "Experiment tag": "RH4",
+    "ID_link": "P22455",
+    "num unique peps": "1",
+    "protein probability": "0.99619999999999997"
+   }
+  ]
+ },
+ "Q02223": {
+  "category": "1 - high confidence",
+  "rows": [
+   {
+    "ENTREZ gene symbol": "TNFRSF17",
+    "Experiment tag": "U2932",
+    "ID_link": "Q02223",
+    "num unique peps": "3",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "TNFRSF17",
+    "Experiment tag": "HBL-1",
+    "ID_link": "Q02223",
+    "num unique peps": "2",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "TNFRSF17",
+    "Experiment tag": "MedB-1",
+    "ID_link": "Q02223",
+    "num unique peps": "2",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "TNFRSF17",
+    "Experiment tag": "P493-6",
+    "ID_link": "Q02223",
+    "num unique peps": "2",
+    "protein probability": "0.99990000000000001"
+   },
+   {
+    "ENTREZ gene symbol": "TNFRSF17",
+    "Experiment tag": "SU-DHL-6",
+    "ID_link": "Q02223",
+    "num unique peps": "1",
+    "protein probability": "0.98950000000000005"
+   },
+   {
+    "ENTREZ gene symbol": "TNFRSF17",
+    "Experiment tag": "SU4 (SU-DHL-4)",
+    "ID_link": "Q02223",
+    "num unique peps": "1",
+    "protein probability": "0.99250000000000005"
+   }
+  ]
+ },
+ "Q5ZPR3": {
+  "category": "1 - high confidence",
+  "rows": [
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "U-251 MG",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "24",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "IMR-32",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "20",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Glioblastoma exvivo",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "19",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "LN-18",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "18",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "U-2 OS",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "15",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "HeLa",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "14",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "A-431",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "13",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "PASMC",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "13",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "SDM104",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "13",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "HEK",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "10",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "L-540",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "10",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "LN-229",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "10",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "SDM5",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "9",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "U-87 MG",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "9",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "HDLM-2",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "7",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Melanoma Adh",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "7",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "P493-6",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "7",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "RD",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "7",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Rh28",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "7",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "T98G",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "7",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "CaLu-3",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "6",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "HCC4012",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "6",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "LNT-229",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "6",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Melanoma NSph",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "6",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "SDM4",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "6",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "ZL55 MPM",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "6",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Adipocytes",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "5",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "HL-60",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "5",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "NB4",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "5",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Ruch-2",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "5",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "hMSC",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "3",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "MedB-1",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "3",
+    "protein probability": "0.97009999999999996"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "RH4",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "3",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "786-O",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "2",
+    "protein probability": "1"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "Lymphoma",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "2",
+    "protein probability": "0.99980000000000002"
+   },
+   {
+    "ENTREZ gene symbol": "CD276",
+    "Experiment tag": "SDM34",
+    "ID_link": "Q5ZPR3",
+    "num unique peps": "1",
+    "protein probability": "0.99790000000000001"
+   }
+  ]
+ }
+}

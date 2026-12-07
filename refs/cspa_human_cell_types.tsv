@@ -1,0 +1,53 @@
+# Cell Surface Protein Atlas (CSPA) human sample annotation, derived from S1 Table
+# Bausch-Fluck D et al. (2015) A Mass Spectrometric-Derived Cell Surface Protein Atlas.
+# PLoS One 10: e0121314. doi:10.1371/journal.pone.0121314. Licence: CC0 1.0 (public domain).
+# Source file: https://wollscheidlab.org/CSPA/data/S1_Table.xls sha256=5e5f4eceac0d490bb322b980f1d8ea6b1e3f95da301ec057d7790063fa461242
+# experiment_tag = the sample name as it appears in S1_File.xlsx Table_A; other columns verbatim.
+experiment_tag	s1_table_name	sample_type	description	origin	reference	germ_layer
+786-O	786-O	line	renal cell adenocarcinoma		ATCC: CRL-1932™	Endoderm
+A-431	A-431	line	epithelial carcinoma		ATCC: CRL-1555™	Endoderm
+Adipocytes	Adipocytes human	primary	primary (liposucksion)		primary	Mesoderm
+B-All	B-ALL	primary	primary, expanded in SCID mice	B cell acute lymphoblastic leukemia	primary, expanded in mice	Mesoderm
+Braintumor	Braintumor	primary			primary	Ectoderm
+CaLu-3	CaLu-3	line	adenocarcinoma, epithelial	pleural effusion	ATCC: HTB-55™	Endoderm
+CD4+, CD25- Tcells	CD4+, CD25- Tcells	primary	primary		primary	Mesoderm
+Glioblastoma exvivo	Glioblastoma exvivo	primary	primary, expanded exvivo		primary, exvivo	Ectoderm
+HBL-1	HBL-1	line	mature B-cell lymphoma	pleural effusion	Gaidano G. et al, Leukemia. 1993 Oct;7(10):1621-9	Mesoderm
+HCC4012	HCC4012	line	pleural mesothelium		Cerciello, 2013, Clin Proteomics	Mesoderm
+HDLM-2	HDLM-2	line	hodgkin lymphoma	pleural effusion	Drexler, Hum Cell. 1992 Mar;5(1):42-53	Mesoderm
+HEK	HEK	line	embryonic kidney	adenovirus transfected, fetus	ATCC: CRL-1573	Mesoderm
+HeLa	HeLa	line	cervical cancer	biopsie	ATCC: CCL-2™	Mesoderm
+HL-60	HL-60	line	promyelocytic leukemia		ATCC: CCL-240™	Mesoderm
+hMSC	hMSC	line	mesenchymal stromal cells		primary, expaned in mouse?	Mesoderm
+IMR-32	IMR-32	line	neuroblast / fibroblast	neuroblastoma, 13month	ATCC: CCL-127™	Ectoderm
+Jurkat (clone E6-1)	Jurkat (clone E6-1)	line	T lymphocyte	acute T-cell leukemia	ATCC: TIB-152™	Mesoderm
+KM-H2	KM-H2	line	hodgkin lymphoma, malignant neoplastic cells	Hodgkin and Reed-Sternberg (H-RS)	Drexler, Hum Cell. 1992 Mar;5(1):42-53	Mesoderm
+L-428	L-428	line	hodgkin lymphoma	pleural effusion	Drexler, Hum Cell. 1992 Mar;5(1):42-53	Mesoderm
+L-540	L-540	line	hodgkin lymphoma	bone marrow	Drexler, Hum Cell. 1992 Mar;5(1):42-53	Mesoderm
+LN-18	LN-18	line	malignant glioma (grade IV)		ATCC: CRL-2610™	Mesoderm
+LN-229	LN-229	line	glioblastoma	PubMed. 10416987	ATCC: CRL-2611™	Ectoderm
+LNT-229	LNT-229	line			Friese MA. et al, Cancer Research 64, 7596-7603, October 15, 2004	Ectoderm
+Lymphoma	Lymphoma	primary	primary		primary	Mesoderm
+MedB-1	MedB-1	line	diffuse large B-cell lymphoma		Möller P. et al., Int J Cancer. 2001 May 1;92(3):348-53	Mesoderm
+Melanoma Adh	Melanoma Adh	primary	differentiated melanoma culture	biopsies	primary, expanded in mice	Ectoderm
+Melanoma NSph	Melanoma NSph	primary	spheroid melanoma culture	biopsies	primary, expanded in mice	Ectoderm
+NB4	NB4	line	acute promyelocytic leukemia		Lanotte M. et al, Blood. 1991 Mar 1;77(5):1080-6	Mesoderm
+NK cells	NK cells	primary	primary natural killer Tcells		primary	Mesoderm
+P493-6	P493-6	line	lymphoblastoid cell line EREB2-5 transfected with pmyc (EbbsteinBarr virus)		Pajic A. et al, Int J Cancer. 2000 Sep 15;87(6):787-93	Mesoderm
+PASMC	PASMC	line	pulmonary artery smooth muscle cells		Lonza: CC-2581	Mesoderm
+RD	RD	line	embryonal rhabdomyosarcoma		ATCC: CCL-136™	Mesoderm
+Rh28	Rh28	line	alveolar rhabdomyosarcoma	alveolar rhabdomyosarcoma	Shapiro DN. et al, Cancer Res 50, 6002-6009, Sep 15, 1990	Mesoderm
+RH4	RH4	line	alveolar rhabdomyosarcoma		Fletcher JM. et al., Cloning Stem Cells. 2006 Winter;8(4):319-34	Mesoderm
+Ruch-2	Ruch-2	line	embryonal rhabdomyosarcoma	primary botryoid rhabdomyosarcoma	Scholl FA. et al, Br J Cancer. 2000 Mar;82(6):1239-45	Mesoderm
+SDM104	SDM104	line	primary	pleural mesothelium	Cerciello, 2013, Clin Proteomics	Mesoderm
+SDM34	SDM34	line	primary	biphasic malignant pleural mesothelioma	Thurneysen c. et al, 2009 May;64(2):140-7	Mesoderm
+SDM4	SDM4	line	primary	biphasic malignant pleural mesothelioma	Belyanskaya LL. et al, Mol Cancer. 2007 Oct 22;6:66	Mesoderm
+SDM5	SDM5	line	primary	epithelial malignant pleural mesothelioma	Thurneysen c. et al, 2009 May;64(2):140-7	Mesoderm
+SU-DHL-6	SU-DHL-6	line	B lymphocyte	large B cell lymphoma	ATCC: CRL-2959™	Mesoderm
+SU4 (SU-DHL-4)	SU4 (SU-DHL-4)	line	B lymphocyte	diffuse large B cell lymphoma	Burkhead DL. et al, Proc. Am. Assoc. Cancer Baa. 30. 2141, 1990	Mesoderm
+T98G	T98G	line	multiforme glioblastoma		ATCC: CRL-1690™	Ectoderm
+U-2 OS	U-2 OS	line	osteosarcoma		ATCC: HTB-96™	Mesoderm
+U-251 MG	U-251 MG	line	glioblastoma, astrocytoma, epithelial morphology		JCRB: IFO50285	Ectoderm
+U-87 MG	U-87 MG	line	glioblastoma, astocytoma (grade IV)	biopsy	ATCC: HTB-14™	Ectoderm
+U2932	U2932	line	B lymphocyte	diffuse large B cell lymphoma	Amini RM. et al, Leuk Lymphoma. 2002 Nov;43(11):2179-89	Mesoderm
+ZL55 MPM	ZL55 MPM	line	epithelial malignant pleural mesothelioma		Schmitter D. et al, Int J Cancer 51, 290-301 (1992)	Mesoderm
