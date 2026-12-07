@@ -37,6 +37,12 @@ CONFIG_FIELD_LAYERS: dict[str, frozenset[str]] = {
         "extraction_model": {EXTRACT},
         "merge_model": {MERGE},
         "max_tokens": {EXTRACT, MERGE},
+        # Request-shaping for the 5.5 family (src/models.py): effort and the
+        # thinking headroom enter the request hash when they change what is
+        # sent; a fallback model changes who answered a refused request.
+        "llm_effort": {EXTRACT, MERGE},
+        "thinking_headroom_tokens": {EXTRACT, MERGE},
+        "refusal_fallback_model": {EXTRACT, MERGE},
         "extraction_max_words": {EXTRACT},
         "confidence_threshold": {ASSEMBLY},
         "pubmed_max_results": {PUBMED},

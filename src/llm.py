@@ -29,6 +29,8 @@ import logging
 import anthropic
 
 from src.aio import loop_local
+from src.config import config
+from src.models import request_settings
 from src.cache.llm_cache import (
     CACHED_USAGE, PLACEHOLDER, current_recorder, current_scope, llm_request_hash,
 )
@@ -192,6 +194,10 @@ async def call_tool(
     ``(record_dict, usage_dict)`` on success.
     """
     schema = tool_schema(tools, tool_name)
+    # Model-dependent request fields (src/models.py): thinking headroom on
+    # max_tokens, and effort only where the model accepts it.
+    settings = request_settings(model, max_tokens, config.llm_effort,
+                                config.thinking_headroom_tokens)
 
     # Inside an llm_cache_scope (the pipeline's extract/merge stages), serve an
     # identical earlier request from the cache and record new results; outside
@@ -199,13 +205,16 @@ async def call_tool(
     scope = current_scope()
     transport = {"timeout": timeout, "max_retries": max_retries}
     if scope is None:
-        return await _call_api(model, system_prompt, messages, schema, max_tokens, label,
-                               **transport)
+        return await _call_with_fallback(model, system_prompt, messages, schema,
+                                         settings, label, transport)
 
-    request_hash = llm_request_hash({
-        "model": model, "system": system_prompt, "messages": messages,
-        "schema": schema, "max_tokens": max_tokens,
-    })
+    # "effort" enters the request only when sent, so requests that send none
+    # keep the hash (and the cached results) they had before it existed.
+    request = {"model": model, "system": system_prompt, "messages": messages,
+               "schema": schema, "max_tokens": settings["max_tokens"]}
+    if settings["effort"]:
+        request["effort"] = settings["effort"]
+    request_hash = llm_request_hash(request)
     cached = scope.lookup(request_hash)
     if cached is not None:
         log.info("%s: LLM cache hit (%s)", label, request_hash)
@@ -213,17 +222,15 @@ async def call_tool(
 
     recorder = current_recorder()
     if recorder is not None:
-        recorder.add(scope, request_hash, label, {
-            "model": model, "system": system_prompt, "messages": messages,
-            "schema": schema, "max_tokens": max_tokens,
-        })
+        recorder.add(scope, request_hash, label, dict(request))
         return dict(PLACEHOLDER), dict(CACHED_USAGE)
 
     scope.check_refusal_budget(request_hash, label)
     try:
-        data, usage = await _call_api(
-            model, system_prompt, messages, schema, max_tokens, label, **transport
-        )
+        data, usage = await _call_with_fallback(
+            model, system_prompt, messages, schema, settings, label, transport,
+            on_refusal=lambda exc: scope.log_attempt(request_hash, label, "refused",
+                                                     str(exc)))
     except LLMCallError as exc:
         outcome = "refused" if isinstance(exc, RefusalError) else type(exc).__name__
         scope.log_attempt(request_hash, label, outcome, str(exc))
@@ -233,6 +240,36 @@ async def call_tool(
     return data, usage
 
 
+async def _call_with_fallback(
+    model: str, system_prompt: str, messages: list[dict], schema: dict,
+    settings: dict, label: str, transport: dict, on_refusal=None,
+) -> tuple[dict, dict]:
+    """``_call_api`` on ``model``; if it refuses and ``REFUSAL_FALLBACK_MODEL``
+    names a different model, resend once there (with that model's own
+    settings). The served model is in ``usage["model"]`` and the declining one
+    in ``usage["fallback_from"]``. ``on_refusal`` records the first decline
+    before the fallback runs; a refusal by the fallback too propagates."""
+    try:
+        return await _call_api(model, system_prompt, messages, schema,
+                               settings["max_tokens"], label, effort=settings["effort"],
+                               **transport)
+    except RefusalError as exc:
+        fallback = config.refusal_fallback_model
+        if not fallback or fallback == model:
+            raise
+        if on_refusal is not None:
+            on_refusal(exc)
+        log.warning("%s: %s declined (category=%s); retrying on fallback model %s",
+                    label, model, exc.category, fallback)
+        fb = request_settings(fallback, settings["base_max_tokens"], config.llm_effort,
+                              config.thinking_headroom_tokens)
+        data, usage = await _call_api(fallback, system_prompt, messages, schema,
+                                      fb["max_tokens"], f"{label}[fallback]",
+                                      effort=fb["effort"], **transport)
+        usage["fallback_from"] = model
+        return data, usage
+
+
 async def _call_api(
     model: str,
     system_prompt: str,
@@ -240,6 +277,7 @@ async def _call_api(
     schema: dict,
     max_tokens: int,
     label: str,
+    effort: str = "",
     timeout: float | None = None,
     max_retries: int | None = None,
 ) -> tuple[dict, dict]:
@@ -261,7 +299,8 @@ async def _call_api(
                     "format": {
                         "type": "json_schema",
                         "schema": schema,
-                    }
+                    },
+                    **({"effort": effort} if effort else {}),
                 },
                 messages=messages,
             )
@@ -306,4 +345,6 @@ async def _call_api(
     except json.JSONDecodeError as exc:
         raise SchemaValidationError(label, str(exc)) from exc
 
-    return data, usage.__dict__
+    out = dict(usage.__dict__)
+    out["model"] = getattr(response, "model", None) or model
+    return data, out

@@ -458,6 +458,20 @@ FIELDS: tuple[FormField, ...] = (
        "If the model declines a request, it is retried on later runs up to this "
        "many attempts in total, then left for a person to review.",
        minimum=1, maximum=5, step=1),
+    _f("llm_effort", "LLM_EFFORT", "Models", "Reasoning effort", "select",
+       "How hard newer models think before answering. Blank uses the model's "
+       "default. Lower is cheaper and faster; only sent to models that support it.",
+       choices=("", "low", "medium", "high", "xhigh", "max")),
+    _f("thinking_headroom_tokens", "THINKING_HEADROOM_TOKENS", "Models",
+       "Extra tokens for model thinking", "number",
+       "Added to the reply limit for models that think before answering (the 5.5 "
+       "family), so their thinking can't cut the annotation short.",
+       minimum=0, maximum=64000, step=1000),
+    _f("refusal_fallback_model", "REFUSAL_FALLBACK_MODEL", "Models",
+       "Fallback model for declined requests", "text",
+       "If a model declines a request, send it once to this model instead. Leave "
+       "blank for no fallback. The report records which model answered.",
+       suggestions=MODEL_SUGGESTIONS),
     _f("cache_dir", "CACHE_DIR", "Cache", "Cache directory", "text",
        "Shared across runs, so caching survives from one run to the next."),
 

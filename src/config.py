@@ -370,6 +370,21 @@ class PipelineConfig:
     refusal_max_attempts: int = field(
         default_factory=lambda: int(os.getenv("REFUSAL_MAX_ATTEMPTS", "2"))
     )
+    # Plan Step 0c (5.5-family models). Effort for extraction/merge calls
+    # (output_config.effort): "" sends none (the model's default). Sent only to
+    # models that accept the level (src/models.py).
+    llm_effort: str = field(
+        default_factory=lambda: os.getenv("LLM_EFFORT", "").strip().lower())
+    # Added to max_tokens for models that think by default (5.5 family), so
+    # thinking tokens can't truncate the structured record. 0 on Sonnet 4.6.
+    thinking_headroom_tokens: int = field(
+        default_factory=lambda: int(os.getenv("THINKING_HEADROOM_TOKENS", "8000")))
+    # When a call is declined (stop_reason "refusal"), resend it once to this
+    # model and record which model answered. "" = no fallback. The 5.5 family's
+    # server-side fallback does not retry "bio" declines — the category a
+    # biomedical pipeline is likely to hit — so this is client-side.
+    refusal_fallback_model: str = field(
+        default_factory=lambda: os.getenv("REFUSAL_FALLBACK_MODEL", "").strip())
 
     def __post_init__(self):
         total = (self.weight_betweenness + self.weight_degree +

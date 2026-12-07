@@ -61,14 +61,33 @@ def test_estimated_cost_zero_when_empty():
     assert RunStats().estimated_cost_usd == 0.0
 
 
+MTOK = {"input_tokens": 1_000_000, "output_tokens": 1_000_000,
+        "cache_read_input_tokens": 1_000_000, "cache_creation_input_tokens": 1_000_000}
+
+
 def test_estimated_cost_pricing():
     s = RunStats()
-    s.input_tokens = 1_000_000
-    s.output_tokens = 1_000_000
-    s.cache_read_tokens = 1_000_000
-    s.cache_created_tokens = 1_000_000
-    # 3.0 + 15.0 + 0.30 + 3.75
+    s.add_usage(dict(MTOK), "claude-sonnet-4-6")
+    # 3.0 + 15.0 + 0.30 + 3.75 — unchanged from the old hard-coded Sonnet 4.6 rates
     assert abs(s.estimated_cost_usd - 22.05) < 1e-9
+
+
+def test_cost_uses_the_serving_model_not_the_requested_one():
+    s = RunStats()
+    s.add_usage({**MTOK, "model": "claude-sonnet-5-5"}, "claude-sonnet-4-6")
+    assert abs(s.estimated_cost_usd - (2.0 + 10.0 + 0.10 + 2.50)) < 1e-9
+
+
+def test_unknown_model_is_counted_not_mispriced():
+    s = RunStats()
+    s.add_usage({**MTOK, "model": "claude-imaginary-9"})
+    assert s.estimated_cost_usd == 0.0 and s.unpriced_calls == 1
+
+
+def test_fallback_calls_are_counted():
+    s = RunStats()
+    s.add_usage({**MTOK, "model": "claude-sonnet-4-6", "fallback_from": "claude-sonnet-5-5"})
+    assert s.fallback_calls == 1
 
 
 # --- runtime_seconds ---

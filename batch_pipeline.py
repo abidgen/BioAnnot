@@ -88,8 +88,12 @@ def batch_request(request_hash: str, params: dict) -> dict:
             "max_tokens": params["max_tokens"],
             "system": [{"type": "text", "text": params["system"],
                         "cache_control": {"type": "ephemeral"}}],
+            # Same effort as the live call (src/llm.py) — it is part of the
+            # request hash, so a mismatch would make batch results unusable.
             "output_config": {"format": {"type": "json_schema",
-                                         "schema": params["schema"]}},
+                                         "schema": params["schema"]},
+                              **({"effort": params["effort"]}
+                                 if params.get("effort") else {})},
             "messages": params["messages"],
         },
     }

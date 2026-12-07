@@ -33,6 +33,7 @@ from tqdm import tqdm
 load_dotenv()
 
 from src.config import config, PipelineConfig
+from src.models import call_cost
 from src.utils import (
     setup_logging, load_gene_list, load_ref_set, load_disease_context,
 )
@@ -217,9 +218,24 @@ class RunStats:
     extraction_model: str = ""
     merge_model: str = ""
     prompt_version: str = ""
+    # Per-call pricing by the model that actually served the call
+    # (src/models.py); calls on a model missing from that table are counted
+    # here instead of being priced at a wrong rate.
+    cost_usd: float = 0.0
+    unpriced_calls: int = 0
+    fallback_calls: int = 0
 
-    def add_usage(self, usage: dict) -> None:
+    def add_usage(self, usage: dict, model: str = "") -> None:
+        """``model`` is the requested model, used when the usage dict doesn't
+        name the serving model (older cached usage)."""
         self.llm_calls += 1
+        cost = call_cost(usage.get("model") or model, usage)
+        if cost is None:
+            self.unpriced_calls += 1
+        else:
+            self.cost_usd += cost
+        if usage.get("fallback_from"):
+            self.fallback_calls += 1
         self.input_tokens += usage.get("input_tokens", 0)
         self.output_tokens += usage.get("output_tokens", 0)
         self.cache_read_tokens += usage.get(
@@ -240,14 +256,8 @@ class RunStats:
 
     @property
     def estimated_cost_usd(self) -> float:
-        # Sonnet 4.6 pricing: $3/$15 per 1M in/out
-        # Cache read: $0.30/1M, cache write: $3.75/1M
-        input_cost = (self.input_tokens / 1_000_000) * 3.0
-        output_cost = (self.output_tokens / 1_000_000) * 15.0
-        cache_read_cost = (self.cache_read_tokens / 1_000_000) * 0.30
-        cache_write_cost = (
-            self.cache_created_tokens / 1_000_000) * 3.75
-        return input_cost + output_cost + cache_read_cost + cache_write_cost
+        """Sum of per-call costs at each serving model's rates (src/models.py)."""
+        return self.cost_usd
 
     def _alias_rows(self) -> list[str]:
         """Report rows for PubMed alias resolution, or [] when not derived.
@@ -353,7 +363,10 @@ class RunStats:
             _row(f"   Output:     {self.output_tokens:<8} tokens"),
             _row(f"   Cache read: {self.cache_read_tokens:<8} tokens"),
             _row(f"   Cache hit:  {self.cache_hit_rate*100:.1f}%"),
-            _row(f"   Est. cost:  ${self.estimated_cost_usd:.4f}"),
+            _row(f"   Est. cost:  ${self.estimated_cost_usd:.4f}"
+                 + (f" (+{self.unpriced_calls} unpriced)" if self.unpriced_calls else "")),
+            *([_row(f"   Fallbacks:  {self.fallback_calls} declined → fallback model")]
+              if self.fallback_calls else []),
             _divider(),
             _row(f" Runtime: {mins}m {secs}s"),
             _divider("╚", "╝"),
@@ -956,7 +969,7 @@ async def run_gene(
     extracted = await run_extract_stage(gene, snapshots, config, policy)
     for usage in extracted.usages:
         if not usage.get("served_from_cache"):
-            stats.add_usage(usage)
+            stats.add_usage(usage, config.extraction_model)
 
     sources = [a for a in extracted.extractions
                if a.get("confidence", 0) >= config.confidence_threshold]
@@ -966,7 +979,7 @@ async def run_gene(
                                   "sources": snapshots, "llm": extracted.llm_records})
         return None
     if merge_usage and not merge_usage.get("served_from_cache"):
-        stats.add_usage(merge_usage)
+        stats.add_usage(merge_usage, config.merge_model)
 
     merged = assemble(gene, merged, snapshots, extracted)
     enriched, enrich_snapshots = await run_enrich_stage(gene, merged, config, policy)

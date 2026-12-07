@@ -31,6 +31,22 @@ every object). No `temperature` is sent anywhere. Outcomes are distinct:
 `SchemaValidationError`, or the SDK's own transport exceptions. Only the CLI
 assistant uses real tool calling (`tool_choice: auto`, `strict` schemas).
 
+**Model settings (Step 0c preparation).** `src/models.py` holds each model's
+price and request behaviour. `call_tool` adds `THINKING_HEADROOM_TOKENS`
+(default 8000) to `max_tokens` for models that think by default (the 5.5
+family), and sends `LLM_EFFORT` as `output_config.effort` only to models that
+accept that level. Effort enters the request hash only when sent, so requests
+for the current Sonnet 4.6 setup hash — and hit the cache — exactly as before.
+`REFUSAL_FALLBACK_MODEL` resends a declined request once to another model; the
+usage records the serving model and `fallback_from`, and the run summary counts
+fallbacks. This is client-side on purpose: the 5.5 family's server-side
+fallback does not retry `bio` declines, the category a biomedical pipeline is
+likely to hit, and the Batch API rejects the server-side parameter. Batch
+requests carry the same effort as live ones (it is part of the hash); a
+batch-refused request falls back in the final live pass. Run cost is summed
+per call at the serving model's rates; calls on a model missing from the table
+are counted as unpriced rather than priced wrongly.
+
 ## Evidence statuses (Step 1a)
 
 `ok` · `observed_zero` (queried, measured nothing) · `unavailable` (no record) ·
