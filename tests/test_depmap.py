@@ -53,6 +53,30 @@ def test_checksum_failure_raises_and_leaves_no_file(tmp_path):
     assert not list(dm.release_dir(tmp_path, "R1").glob("*.csv*"))
 
 
+def test_browser_check_page_asks_for_manual_download(tmp_path):
+    page = "<!DOCTYPE html><html><title>DepMap — Verification</title></html>"
+    client = httpx.AsyncClient(transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, text=page, headers={"content-type": "text/html"})))
+
+    async def go():
+        async with client:
+            await dm.ensure_release("DepMap Public 24Q4", tmp_path, client)
+    with pytest.raises(dm.DepMapManualDownloadRequired) as err:
+        asyncio.run(go())
+    msg = str(err.value)
+    assert dm.GENE_EFFECT in msg and "DepMap_Public_24Q4" in msg and dm.DATA_PAGE in msg
+
+
+def test_manually_placed_files_skip_the_network(tmp_path):
+    target = dm.release_dir(tmp_path, "R1")
+    target.mkdir()
+    for name, body in FILES.items():
+        (target / name).write_text(body)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(
+        lambda r: pytest.fail(f"unexpected request {r.url}")))
+    assert asyncio.run(dm.ensure_release("R1", tmp_path, client)) == target
+
+
 @pytest.fixture
 def release(tmp_path):
     for name, body in FILES.items():

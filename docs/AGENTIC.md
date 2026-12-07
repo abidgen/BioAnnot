@@ -93,14 +93,25 @@ All four attach as envelopes and never reach the score.
 
 - **cBioPortal** (`ENABLE_CBIOPORTAL`, one `CBIOPORTAL_STUDY`): one panel fetch
   per run; one sample per patient (primary first, then smallest ID — independent
-  of panel); profiled-sample denominators; per-gene summary snapshotted per gene
+  of panel); profiled-sample denominators **per alteration type** — the primary
+  "any alteration" result counts only patients profiled for every configured type
+  (a patient with no copy-number data is unknown, not "not amplified"), and each
+  type is also reported alone on its own denominator, as its own BH family (e.g.
+  `nbl_target_2018_pub`: MYCN 11/59 any, CNA 11/59, mutation 3/1076); per-gene
+  summary snapshotted per gene
   so growing the panel never invalidates other genes. Pairwise: two-sided Fisher
   on raw counts, Haldane–Anscombe OR + Woolf CI as a separate estimator, BH FDR
   over pairs with ≥ `CBIOPORTAL_MIN_PROFILED_SAMPLES` jointly profiled.
   `CBIOPORTAL_HYPERMUTATION_TMB > 0` adds a labeled sensitivity analysis.
   Output: `cbioportal_pairwise.json` + the report's Co-alteration tab.
-- **DepMap** (`ENABLE_DEPMAP`, pinned `DEPMAP_RELEASE`): downloaded once in
-  `main()` under a lock, MD5 + structure checked, atomic rename. Chronos <
+- **DepMap** (`ENABLE_DEPMAP`, pinned `DEPMAP_RELEASE`): files already in
+  `DEPMAP_DIR/<release>/` (`CRISPRGeneEffect.csv`, `Model.csv`,
+  `CRISPRInferredCommonEssentials.csv`) are used as-is. **Since 2026-12 the
+  portal's file listing is behind a browser check**, so place them by hand from
+  the DepMap data page; the run then reports `DepMapManualDownloadRequired` with
+  the exact path instead of failing obscurely. The automatic path (once in
+  `main()` under a lock, MD5 + structure checked, atomic rename) remains for
+  when the listing is reachable. Chronos <
   `DEPMAP_DEPENDENCY_THRESHOLD`; disease lineage (explicit `DEPMAP_LINEAGE_MAP`)
   vs other lineages with n / CI; common-essential flag; modality relevance note.
 - **ChEMBL** (`ENABLE_CHEMBL`): SINGLE PROTEIN, human, B/F assays, no validity

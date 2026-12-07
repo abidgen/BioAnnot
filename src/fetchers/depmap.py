@@ -1,6 +1,8 @@
 """DepMap gene essentiality (plan Step 3a) — report-only, pinned release.
 
-Download discipline: the release's files are fetched **once, in main(),
+Download discipline: files already present under ``refs/depmap/<release>/``
+are used as-is (the portal's listing currently sits behind a browser check, so
+manual placement is the normal path). Otherwise the release's files are fetched **once, in main(),
 before gene processing** (:func:`ensure_release`), behind an ``asyncio.Lock``,
 streamed to a ``.part`` file, integrity-checked (MD5 when the release listing
 publishes one, plus a header/structure check), then atomically renamed. Never
@@ -36,6 +38,7 @@ from src.aio import loop_local
 log = logging.getLogger("bio_annot.depmap")
 
 FILES_LISTING = "https://depmap.org/portal/api/download/files"
+DATA_PAGE = "https://depmap.org/portal/data_page/?tab=allData"
 GENE_EFFECT = "CRISPRGeneEffect.csv"
 MODELS = "Model.csv"
 COMMON_ESSENTIALS = "CRISPRInferredCommonEssentials.csv"
@@ -48,6 +51,18 @@ _COLUMN = re.compile(r"^(?P<symbol>[^ ]+) \((?P<entrez>\d+)\)$")
 
 class DepMapIntegrityError(RuntimeError):
     """A downloaded file failed its checksum or structure check."""
+
+
+class DepMapManualDownloadRequired(RuntimeError):
+    """The portal answered with a browser check page instead of the file listing
+    (seen live 2026-12-06: Cloudflare Turnstile), so files must be placed by hand."""
+
+
+def manual_download_message(release: str, target: Path, missing: list[str]) -> str:
+    return (f"DepMap's download listing needs a browser check and can't be fetched "
+            f"automatically. Download {', '.join(missing)} for release {release!r} from "
+            f"{DATA_PAGE} and save them in {target}/ — the pipeline uses files found "
+            f"there without downloading.")
 
 
 def release_dir(root: Path, release: str) -> Path:
@@ -107,6 +122,10 @@ async def ensure_release(release: str, root: Path,
         try:
             resp = await client.get(FILES_LISTING)
             resp.raise_for_status()
+            if ("html" in resp.headers.get("content-type", "").lower()
+                    or resp.text.lstrip()[:1] == "<"):
+                raise DepMapManualDownloadRequired(
+                    manual_download_message(release, target, missing))
             # dtype=str: an all-digit MD5 would otherwise parse as an int and skip the check.
             listing = pd.read_csv(io.StringIO(resp.text), dtype=str)
             rows = listing[listing["release"] == release]
