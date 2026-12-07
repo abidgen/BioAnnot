@@ -120,10 +120,16 @@ set may only shrink.
 - **A model-supplied argument is not user approval.** The cap comes from the user: either an
   MCP elicitation prompt answered by the user, or a server-side ceiling the user sets at
   launch (e.g. `BIOANNOT_MCP_MAX_USD`). The model may request at most that ceiling, never raise it.
-- **Since Phase 1C:** every billed call is priced at the call boundary ("calculated API
-  cost", decisions and `broaden_literature` included), which is what a Phase 3 cap can
-  enforce against. `RunBudget` also counts `paid_model_calls`, separately from the
-  decision-step budget. Still no dollar cap in code.
+- **Since Phase 1C:** every billed response through `call_tool` is priced at the call
+  boundary ("calculated API cost", decisions and `broaden_literature` included), which is
+  what a Phase 3 cap can enforce against. `RunBudget` also counts `paid_model_calls`,
+  separately from the decision-step budget. Still no dollar cap in code.
+- **Phase 3 prerequisite (cost coverage):** the Batch API (`batch_pipeline.py`), the
+  `AUTO_UPDATE_SYNONYMS` subprocess (`scripts/build_synonyms.py`) and `agent_cli.py` call
+  the API through their own clients and report nothing to the cost ledger
+  (`src/llm.py:usage_sink`). They must report into it before any dollar cap claims to
+  cover them; until then a cap covers `call_tool` calls only and must say so. Transport
+  failures after a request was sent (below) must also be flagged as incomplete first.
 
 ---
 
@@ -174,8 +180,9 @@ $0.09 per gene). Each paid phase states an exact budget before running.
 
 ### Phase 1C — Remediation of Phase 1B findings (free, offline)
 
-The Phase 1B record (`docs/experiments/2026-12-phase1.md`) is unchanged. No paid calls,
-no runs, no threshold changes. F3 (pre-check skips most genes) and F4 (ClinicalTrials.gov
+The Phase 1B record (`docs/experiments/2026-12-phase1.md`) is unchanged and stays the
+**policy-v2 record**; it is not rerun under policy v3. No paid calls, no runs, no
+threshold changes. F3 (pre-check skips most genes) and F4 (ClinicalTrials.gov
 429s recovered by retry) are deliberately left as they are.
 
 **What Phase 1 did and did not establish.** Run B (model-chosen) and run D (stub-chosen)
@@ -197,17 +204,42 @@ are reported separately and must stay separate:
 | F6 credentials in logs | `src/redact.py` `RedactingFormatter` on every handler, so message, arguments and tracebacks are redacted (`api_key`, `email`, `token`, `access_token`, `authorization`, `sk-ant-` keys); `httpx`/`httpcore` at WARNING; `outputs/` gitignored; `scripts/redact_logs.py` cleaned 20 `outputs/runs/*/pipeline.log` in place (only `api_key` and `email` values matched, 311 each) | `tests/test_redact.py` (fake credentials only) |
 | F1 cost under-reported | `src/llm.py:usage_sink` reports every billed response at the `call_tool` boundary, including refusals, truncations, invalid outputs and fallbacks; `RunStats.add_call` prices them ("calculated API cost") with a per-call-site breakdown; local replays are $0 and counted apart; missing usage and unpriced models are flagged, never $0; `pipeline.main` installs the sink before the helper derivations | `tests/test_cost_accounting.py`: the 15 Phase 1 calls replayed through `call_tool` reconcile per run with `tally_cost.py` (A $0.2602, B $0.0048, planted $0.0050, total $0.2700) |
 | F2 ineligible action offered | `ACTION_ELIGIBILITY`: `chembl_include_homology` offered only when `evidence_status.chembl` is `ok` or `observed_zero`; `POLICY_VERSION` 2 → 3 | `tests/test_action_eligibility.py` (GPC2 regression, status table, rule policy) |
-| F5 pass labels, budget semantics | labels use the loop pass (`decide(G, pass 1)`); `RunBudget` documents two counters: the decision-step budget (replays reserve, so replay is exact) and `paid_model_calls` (replays never count); both logged at run end | `tests/test_decision_budget.py`: warm rerun takes identical actions; a tight budget stops at the same step on replay |
+| F5 pass labels, budget semantics | labels use the loop pass (`decide(G, pass 1)`); `RunBudget` documents two counters: the decision-step budget (replays reserve, so replay is exact) and `paid_model_calls` (defined below); both logged at run end | `tests/test_decision_budget.py`: warm rerun takes identical actions; a tight budget stops at the same step on replay |
+
+**Tests:** 54 added, by collected count (`pytest --co`): 25 redaction
+(`test_redact.py`), 12 cost (`test_cost_accounting.py`), 12 eligibility
+(`test_action_eligibility.py`, including the policy-version check), 4 budget
+(`test_decision_budget.py`), and +1 in `test_stats.py` (12 → 13: the no-usage test was
+split into "missing, not $0" and "partial keys default to zero"). Full suite 462 → 516
+passed. (The checkpoint report's "43" was wrong.)
+
+**What `paid_model_calls` counts, exactly:** every API response returned through
+`call_tool` while a gene's adaptive loop runs (`orchestrator.investigate`, after the
+pre-check) — so **all model calls the loop makes, not only decision requests**:
+decision requests, `broaden_literature` extractions, refused, truncated or invalid-output
+attempts, and fallback resends. It excludes local cache replays, the pre-check (no call),
+and transport failures (no response reaches the ledger; see below). It is one run-wide
+total, not per gene.
+
+**Transport failures have unknown cost, not $0.** A timeout, dropped connection or 5xx
+*after* the request was sent may or may not have been billed (the SDK's own retries
+included). The current code reports nothing for them, so neither the calculated API cost
+nor `paid_model_calls` marks the run incomplete. Open item: report them as
+*cost-unknown* entries that flag the total incomplete — required before Phase 3. A failure
+before sending (connection refused, DNS) costs nothing.
 
 **Cache compatibility:** no extraction, merge or helper request changed. Decision request
 hashes change only where the offered menu changed: for the Phase 1 panel, MYCN and CD276
-still replay; GPC2 and B4GALNT1 (`chembl: unavailable`) are re-decided. A rerun of run B's
-configuration would therefore make 1 new decision call (GPC2, about $0.005).
+still replay; GPC2 and B4GALNT1 (`chembl: unavailable`) would be re-decided under policy
+v3. Phase 1B is not rerun.
 
-**Cost gaps remaining:** the Batch API (`batch_pipeline.py` prices nothing), the
-`AUTO_UPDATE_SYNONYMS` subprocess (`scripts/build_synonyms.py`) and `agent_cli.py` use
-their own clients and are outside the calculated cost. Phase 3 must close the ones it can
-trigger.
+**Credential history:** the public history (74 commits, all branches) was checked clean by
+the user. The 8 local commits ahead of `origin/main` at the time of writing (Phase 1B
+record + Phase 1C) were scanned before push: no credential values and no log, `outputs/`
+or `.env` files (only parameter names in prose and fake test credentials).
+
+**Cost gaps remaining:** Batch API, `AUTO_UPDATE_SYNONYMS` and `agent_cli.py` — see the
+Phase 3 prerequisite in §3a.
 
 ### Phase 2 — Deterministic surface-protein evidence (free)
 

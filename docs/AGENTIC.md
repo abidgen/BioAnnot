@@ -53,13 +53,16 @@ returns it or raises (refusal, truncation, bad output — all billed). The run
 summary (`RunStats.add_call`) prices each at the serving model's rates, provider
 cache reads and writes at their own, and breaks the total down by call site
 (extraction, merge, decisions, helper derivations, `broaden_literature`).
-Local LLM-cache replays count as $0 and are reported separately; transport
-failures return no response and are not billed. A call on a model missing from
+Local LLM-cache replays count as $0 and are reported separately. A transport
+failure after the request was sent (timeout, dropped connection, 5xx) has
+unknown cost; it is not reported yet, so the total is not marked incomplete for
+it (open item, required before Phase 3). A call on a model missing from
 the price table is counted as *unpriced*, and a response without usage data as
 *missing* — never as $0 — and either marks the total incomplete. Not included:
 the Batch API (`batch_pipeline.py` prices nothing yet), the
 `AUTO_UPDATE_SYNONYMS` subprocess, and `agent_cli.py`, which use their own
-clients.
+clients; they must report into the ledger before any dollar cap claims to cover
+them.
 
 **Per-model confidence gate.** Models rate their own confidence on different
 scales: on 2026-12-06 Sonnet 5.5 rated the same UniProt/OpenTargets text
@@ -196,8 +199,10 @@ needs ChEMBL to have resolved a target (`ok` or `observed_zero`), not
 step, 1 + retries units, whether the model answers or the cache replays it —
 so a warm rerun stops at the same step and takes the same actions. It limits
 loop steps, not spending. **`paid_model_calls`** counts billed model calls the
-loop made (decisions and action extractions, refused attempts included); cache
-replays never raise it. Both are logged at the end of a run.
+loop made — all model calls, not only decision requests: decisions,
+`broaden_literature` extractions, refused/truncated/invalid attempts and
+fallback resends. Cache replays, the pre-check and transport failures never
+raise it. Both are logged at the end of a run.
 
 ## CLI and discovery (Steps 7–8)
 
