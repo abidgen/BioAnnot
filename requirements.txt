@@ -25,3 +25,5 @@ ndex2>=3.11.0
 # Local launcher UI (webapp/) — see start_bioannot.sh
 fastapi>=0.110.0
 uvicorn[standard]>=0.29.0
+# Read-only MCP server (mcp_server.py, V2 Phase 3A). 2.x API (MCPServer).
+mcp==2.3.0
