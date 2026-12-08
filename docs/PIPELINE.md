@@ -207,6 +207,40 @@ No LLM call.
 Sources: UniProt (CC BY 4.0), HPA (CC BY 4.0) and CSPA (Bausch-Fluck et al., PLoS One
 2015, CC0). Validation: `docs/experiments/2026-12-phase2/results.md`.
 
+### 3.6c Claim provenance (`src/claims.py`) — report-only, after scoring
+Flag: `ENABLE_CLAIM_PROVENANCE`, default off. V2 Phase 4A.
+
+What it does:
+- Splits each merged record into claims:
+  - functions;
+  - cellular states;
+  - diseases;
+  - interactors;
+  - druggability sentences;
+  - `pathway_details`.
+- Gives each claim an ID: `cl_` plus a hash of gene, field and normalized text. List positions are stored separately.
+- Records four separate things for each claim:
+  - **extraction lineage:** which stored extraction holds the claim. Sources are recovered by re-rendering the request hashes offline.
+  - **merge lineage**;
+  - **candidate source spans:** every candidate is kept, ambiguous ones included;
+  - **`verification: null`**.
+
+Output:
+- `<run>/claim_provenance.json`.
+- The `claims/` cache layer, keyed on:
+  - record content;
+  - source snapshot hashes;
+  - extraction hashes;
+  - the abstract text shown to the extractor;
+  - disease context;
+  - schema and rules version.
+
+It makes no LLM or network call. It never touches records, scored fields, rankings or decision keys.
+
+A match means the text occurs in the source, not that the source supports the claim. Abstract titles were never shown to the extractor, so they are recorded as `cached_metadata_not_shown` and never counted.
+
+Validation: `docs/experiments/2026-12-phase4a/results.md`.
+
 ### 3.7 Network & scoring (`src/network.py`)
 A `MultiDiGraph` (so typed edges coexist) with target nodes carrying the full annotation, plus
 STRING satellite interactor nodes. Edge types: `pathway_comembership` (≥1 shared

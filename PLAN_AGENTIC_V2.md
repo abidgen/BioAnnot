@@ -433,7 +433,28 @@ approved:
 - **Correction to the brief:** the extract cache records hold neither their source nor
   PMIDs. The source is recoverable deterministically: 27/27 extractions mapped by
   re-rendering their request hash.
-- **Waiting for your choice of option.**
+- **Option B approved (2026-12-07)** in separate stages: 4A (B-det), 4B (B-model) and
+  4-INJ, each approved on its own.
+- **Phase 4A (B-det) implemented, uncommitted:**
+  - Code: `src/claims.py`, plus the claim stage in `pipeline.py`.
+  - Flag: `ENABLE_CLAIM_PROVENANCE`, default off.
+  - Report-only cache layer: `claims/`, schema `claim_provenance/1`, rules v1.
+  - Tests: `tests/test_claims.py`, 29.
+  - Offline pilot: [`docs/experiments/2026-12-phase4a/results.md`](docs/experiments/2026-12-phase4a/results.md).
+    - 520 claims.
+    - Lineage recovered for 507.
+    - Literature attribution: 85 claims to exactly one PMID, 40 kept ambiguous.
+    - 154 claims left for B-model.
+    - The 27/27, 264/274 and 30/32 figures were reproduced.
+  - Records, `SCORED_FIELDS`, rankings and decision keys are unchanged.
+  - **Evidence type is not assigned.** It is recorded as `not_established`, and is left to
+    B-model or Phase 5. The sources hold no GO evidence codes and no OpenTargets
+    evidence-type breakdown.
+- **Phase 4-INJ is still separate and not started.** Hardening the extraction and merge
+  prompts changes every primary extraction and merge request hash, so the extract and merge
+  caches miss. It needs an `EXTRACT_PROMPT_VERSION` bump and may regenerate the annotations
+  themselves, which would also regenerate claim IDs whose text changes. Those prompts were
+  not touched in 4A.
 
 - **First deliverable:** a design note comparing:
   - **(a)** replacing the primary schema: re-extract everything, every cache invalidated, baseline risk

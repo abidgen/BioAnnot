@@ -14,7 +14,11 @@ Build it in two steps:
 Phase 4-INJ, which hardens the extraction and merge prompts, is a separate, separately
 approved step (§6).
 
-**Your choice of option is still needed before any implementation.**
+**Status (2026-12-07):**
+- Option B is approved.
+- **B-det is implemented as Phase 4A.** Code: `src/claims.py`. Results:
+  `docs/experiments/2026-12-phase4a/results.md`.
+- B-model (4B) and Phase 4-INJ each still need their own approval.
 
 ---
 
