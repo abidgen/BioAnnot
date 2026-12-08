@@ -40,6 +40,7 @@ DOWNLOADABLE = (
     "prioritized_targets.tsv",
     "annotations.jsonl",
     "run_config.json",
+    "claim_provenance.json",
     "target_genes.txt",
     "pipeline.log",
     "target_network.gpickle",

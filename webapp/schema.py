@@ -302,6 +302,11 @@ FIELDS: tuple[FormField, ...] = (
        "Adds membrane topology (UniProt), tissue staining (Human Protein Atlas) and "
        "mass-spectrometry surface detection in cell lines (CSPA). Does not change the "
        "ranking."),
+    _f("enable_claim_provenance", "ENABLE_CLAIM_PROVENANCE", "Extra data sources",
+       "Record claim provenance", "checkbox",
+       "Writes claim_provenance.json: each annotation claim with the extraction it came "
+       "from and the source passages that contain it. Deterministic, no model calls. "
+       "A match is not a verification. Does not change the annotations or the ranking."),
     _f("hpa_release", "HPA_RELEASE", "Extra data sources",
        "Human Protein Atlas release", "text",
        "The run fails this source rather than mix releases if HPA serves another one."),

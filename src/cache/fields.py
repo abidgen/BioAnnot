@@ -111,6 +111,9 @@ CONFIG_FIELD_LAYERS: dict[str, frozenset[str]] = {
         # Gates the surface snapshots; hpa_release pins the HPA snapshot key.
         "enable_surface_evidence": {ASSEMBLY},
         "hpa_release": {SURFACE_HPA},
+        # Gates the run-level claim-provenance artifact; the claim cache key is
+        # built from the claims' own inputs (src/claims.py:ClaimInputs.key).
+        "enable_claim_provenance": {REPORT},
         "enable_adaptive_loop": {REPORT},
         "adaptive_policy": {REPORT},
         "adaptive_judge_model": {REPORT},

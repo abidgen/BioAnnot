@@ -341,6 +341,11 @@ class PipelineConfig:
     # HPA release the per-gene XML must report; a different served release fails.
     hpa_release: str = field(default_factory=lambda: os.getenv("HPA_RELEASE", "26"))
 
+    # Claim provenance (V2 Phase 4A) — deterministic, report-only claim inventory
+    # written to <run>/claim_provenance.json; never touches a record. Off by default.
+    enable_claim_provenance: bool = field(
+        default_factory=lambda: os.getenv("ENABLE_CLAIM_PROVENANCE", "false").lower() == "true")
+
     # Bounded orchestration over report-only depth (plan Step 5). Off by default;
     # never changes any scored field.
     enable_adaptive_loop: bool = field(

@@ -78,6 +78,7 @@ from src.fetchers.clinicaltrials import fetch_trials
 from src.fetchers.surface import (
     CSPA_SHA256, fetch_cspa, fetch_hpa, fetch_uniprot_topology, load_cspa_context,
 )
+from src.claims import CLAIM_RULES_VERSION, CLAIM_SCHEMA, ClaimInputs, cached_claim_layer
 from src.surface import build_surface_evidence, interpret_surface_evidence
 from src.modality import ESSENTIALITY_RELEVANCE, SPARSE_CHEMBL_NOTE, classify_modality
 from src.orchestrator import RunBudget, investigate, make_action_runner
@@ -87,7 +88,8 @@ from src.cache import assembly
 from src.cache.fields import config_slice, recordable_config
 from src.cache.hashing import file_fingerprint
 from src.cache.layers import CachePolicy
-from src.cache.llm_cache import LLMCacheScope, RefusalNeedsReview, llm_cache_scope
+from src.cache.llm_cache import (LLMCacheScope, RefusalNeedsReview, RequestRecorder,
+                                 llm_cache_scope, recording)
 from src.cache.sources import fetch_snapshot
 from src.cache.store import CacheLayer, atomic_write_json
 from src.network import (
@@ -828,6 +830,105 @@ async def run_report_stage(
     return {k: v for k, v in used.items() if v is not None}
 
 
+# ── Claim provenance (V2 Phase 4A; src/claims.py, docs/PHASE4_CLAIM_PROVENANCE.md) ──
+
+async def reconstruct_extraction_sources(gene: str, snapshots: dict,
+                                         cfg: PipelineConfig) -> dict[str, str]:
+    """``{llm_request_hash: source}`` for this gene's extraction calls.
+
+    The cached extraction records carry neither their source nor their PMIDs (all
+    three share the label ``extract_from_text(<gene>)``). The same code path that
+    made them, :func:`run_extract_stage`, is re-run on the cached snapshots under a
+    :class:`RequestRecorder` with the cache disabled: nothing is read or written and
+    the recorder answers every call with a placeholder, so no model is called. The
+    calls run in a fixed order (PubMed, then UniProt and OpenTargets when present),
+    which names each recorded hash."""
+    recorder = RequestRecorder()
+    with recording(recorder):
+        await run_extract_stage(gene, snapshots, cfg,
+                                CachePolicy(root=Path(cfg.cache_dir), enabled=False))
+    present = ["pubmed"] + [s for s in ("uniprot", "opentargets")
+                            if (snapshots.get(s) or {}).get("data")]
+    hashes = list(recorder.requests)
+    if len(hashes) != len(present):
+        raise ValueError(f"{gene}: rendered {len(hashes)} extraction requests for "
+                         f"{len(present)} sources")
+    return dict(zip(hashes, present))
+
+
+async def claim_inputs(gene: str, record: dict, raw: dict, cfg: PipelineConfig) -> ClaimInputs:
+    """A gene's claim-layer inputs from its run evidence (``raw/<gene>_raw.json``)."""
+    snapshots = raw.get("sources") or {}
+    mapping = await reconstruct_extraction_sources(gene, snapshots, cfg)
+    extractions: dict[str, dict] = {}
+    unmapped: list[str] = []
+    for rec in raw.get("llm") or []:
+        if not str(rec.get("label", "")).startswith("extract_from_text"):
+            continue
+        source = mapping.get(rec.get("llm_request_hash"))
+        if source is None:
+            unmapped.append(rec.get("llm_request_hash"))
+            continue
+        model = (rec.get("usage") or {}).get("model") or cfg.extraction_model
+        confidence = (rec.get("result") or {}).get("confidence", 0)
+        extractions[source] = {
+            "request_hash": rec["llm_request_hash"], "result_hash": rec.get("llm_result_hash"),
+            "result": rec.get("result") or {}, "model": model, "confidence": confidence,
+            "gated": confidence >= cfg.confidence_threshold_for(model)}
+    merges = [r for r in raw.get("llm") or []
+              if str(r.get("label", "")).startswith("merge_annotations")]
+    gated = sorted(s for s, e in extractions.items() if e["gated"])
+    merge = {"mode": "llm_merge" if merges else
+             ("single_source_passthrough" if len(gated) == 1 else "unknown"),
+             "request_hash": merges[-1]["llm_request_hash"] if merges else None,
+             "sources": gated}
+    pubmed = (snapshots.get("pubmed") or {}).get("data") or {}
+    return ClaimInputs(gene=gene, record=record, snapshots=snapshots,
+                       extractions=extractions, merge=merge,
+                       shown_pubmed_text=pubmed_text(pubmed.get("abstracts") or [],
+                                                     cfg.extraction_max_words),
+                       unmapped_extractions=unmapped)
+
+
+async def run_claim_stage(run_dir: Path, cfg: PipelineConfig, policy: CachePolicy) -> dict:
+    """Write ``<run_dir>/claim_provenance.json`` from the run's own artifacts.
+
+    Reads ``final_annotations.json`` and ``raw/``; writes only the artifact and the
+    ``claims`` cache layer. Returns ``{"genes", "cache_hits", "cache_misses"}``."""
+    final = json.loads((run_dir / "final_annotations.json").read_text(encoding="utf-8"))
+    genes: dict[str, dict] = {}
+    hits = misses = 0
+    for gene in sorted(final):
+        raw_path = run_dir / "raw" / f"{gene}_raw.json"
+        if not raw_path.is_file():
+            genes[gene] = {"status": "failed", "reason": "no run evidence (raw/) for this gene"}
+            continue
+        raw = json.loads(raw_path.read_text(encoding="utf-8"))
+        inputs = await claim_inputs(gene, final[gene], raw, cfg)
+        layer, hit = cached_claim_layer(policy, inputs)
+        hits, misses = hits + hit, misses + (not hit)
+        genes[gene] = {"status": "ok", **layer}
+    atomic_write_json(run_dir / "claim_provenance.json", {
+        "provenance_schema": CLAIM_SCHEMA, "rules_version": CLAIM_RULES_VERSION,
+        "run_id": run_dir.name, "report_only": True, "genes": genes})
+    return {"genes": len(genes), "cache_hits": hits, "cache_misses": misses}
+
+
+async def report_claim_provenance(run_dir: Path, cfg: PipelineConfig) -> dict | None:
+    """The run's claim stage when ``ENABLE_CLAIM_PROVENANCE`` is on; else nothing
+    runs and nothing is written. A failure never fails the run."""
+    if not cfg.enable_claim_provenance:
+        return None
+    try:
+        out = await run_claim_stage(run_dir, cfg, CachePolicy.from_config(cfg))
+        log.info("Wrote claim provenance (%d genes; %d cached, %d built)",
+                 out["genes"], out["cache_hits"], out["cache_misses"])
+        return out
+    except Exception:  # noqa: BLE001 — report-only artifact
+        log.exception("Claim provenance failed (annotations and ranking are unaffected)")
+        return None
+
+
 # Which surface snapshots each surface field is built from: a failed snapshot
 # marks its fields ``failed`` (retried next run), never ``unavailable``.
 SURFACE_FIELD_SOURCES = {
@@ -1411,6 +1512,10 @@ async def _run(stats: RunStats) -> None:
         scoring.compare(G, compared, config.disease_context).to_csv(
             RUN_DIR / "profile_comparison.tsv", sep="\t", index=False)
     log.info("Top 5 targets: %s", [s["gene"] for s in scores[:5]])
+
+    # Report-only claim inventory, after scoring: it reads the written records and
+    # never changes them (src/claims.py).
+    await report_claim_provenance(RUN_DIR, config)
 
     # Build the report's supporting assets, then the self-contained HTML itself.
     # visualize_network.py (PNG plots) and export_cytoscape.py (network JSON) run
